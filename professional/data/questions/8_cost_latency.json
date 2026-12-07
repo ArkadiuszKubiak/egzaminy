@@ -1,0 +1,605 @@
+{
+  "module": "Moduł 8: Cost and Latency Optimization at Scale",
+  "questions": [
+    {
+      "id": "p8-q01",
+      "topic": "Choosing a model by evals",
+      "question": "Your team must choose a model for a new support-ticket classifier. What is the recommended way to decide?",
+      "options": {
+        "A": "Build an eval, then keep the cheapest model that passes.",
+        "B": "Always pick the most capable model available, because higher quality is never wasted in production.",
+        "C": "Always pick the cheapest model, because classification is a simple task for any modern model.",
+        "D": "Pick the model with the largest context window, since tickets can occasionally be long."
+      },
+      "correct": "A",
+      "explanation_pl": "Poprawna jest **A**: wybór modelu opiera się na ewaluacji. Zaczynasz od mocnego modelu, potem testujesz tańsze i zostawiasz najtańszy, który spełnia próg jakości. **B**: przepłacanie bez dowodu potrzeby. **C**: założenie bez pomiaru. **D**: okno kontekstu nie jest tu kryterium.",
+      "explanation_en": "**A** is correct: model choice is based on an eval. You start with a strong model, then test cheaper ones and keep the cheapest that meets the quality bar. **B**: overpaying without evidence of need. **C**: an assumption without measurement. **D**: context window isn't the criterion here.",
+      "difficulty": "standard"
+    },
+    {
+      "id": "p8-q02",
+      "topic": "Cost per successful task",
+      "question": "Model X costs half as much per token as model Y, but on your agent task X needs three times as many turns and fails twice as often. Which metric should decide?",
+      "options": {
+        "A": "Price per million input tokens, because input dominates most agent workloads.",
+        "B": "Cost per successful task.",
+        "C": "Price per million output tokens, because output is the more expensive token type.",
+        "D": "The model's position on public leaderboards."
+      },
+      "correct": "B",
+      "explanation_pl": "Poprawna jest **B**: liczy się całkowity koszt udanego wykonania zadania (wszystkie tury, ponowienia, porażki). Tańszy token może dać droższe zadanie. **A** i **C**: cena tokena pomija liczbę tur i skuteczność. **D**: rankingi nie mierzą Twojego zadania.",
+      "explanation_en": "**B** is correct: what counts is the total cost of a successful task completion (all turns, retries, failures). A cheaper token can produce a pricier task. **A** and **C**: token price ignores turn count and success rate. **D**: leaderboards don't measure your task.",
+      "difficulty": "standard"
+    },
+    {
+      "id": "p8-q03",
+      "topic": "Model routing",
+      "question": "80% of incoming requests are simple FAQ lookups and 20% are complex multi-step questions. How can you cut cost without hurting quality on hard requests?",
+      "options": {
+        "A": "Send everything to the most capable model and lower max_tokens to save output tokens.",
+        "B": "Send everything to the smallest model and add 'think harder' to the prompt for hard cases.",
+        "C": "Route: a small model for simple cases, escalate hard ones.",
+        "D": "Answer only the simple requests and reject the complex ones."
+      },
+      "correct": "C",
+      "explanation_pl": "Poprawna jest **C**: routing według trudności daje tani model większości ruchu, a mocny model tylko tam, gdzie jest potrzebny. Skuteczność routera sprawdza się ewaluacją. **A**: przepłacasz za 80% ruchu. **B**: ryzyko jakości w trudnych przypadkach. **D**: nie rozwiązuje problemu.",
+      "explanation_en": "**C** is correct: routing by difficulty gives most traffic to a cheap model and the strong model only where it's needed. Router accuracy is checked with an eval. **A**: you overpay for 80% of traffic. **B**: quality risk on hard cases. **D**: doesn't solve the problem.",
+      "difficulty": "standard"
+    },
+    {
+      "id": "p8-q04",
+      "topic": "Output vs input price",
+      "question": "Which statement about Claude token pricing is generally true?",
+      "options": {
+        "A": "Input and output tokens are billed at the same rate on all current Claude models.",
+        "B": "Input tokens cost more than output tokens, since the model has to read the whole prompt.",
+        "C": "Only output tokens are billed; input tokens are free up to the context window limit.",
+        "D": "Output tokens cost several times more than input tokens."
+      },
+      "correct": "D",
+      "explanation_pl": "Poprawna jest **D**: tokeny wyjściowe są kilka razy droższe od wejściowych (zwykle ok. 5×). Dlatego krótsze odpowiedzi i kontrola myślenia (płatnego jak output) mają duży wpływ na koszt. **A**, **B** i **C**: błędny model cennika.",
+      "explanation_en": "**D** is correct: output tokens cost several times more than input tokens (usually about 5×). That's why shorter answers and controlling thinking (billed as output) strongly affect cost. **A**, **B** and **C**: a wrong pricing model.",
+      "difficulty": "standard"
+    },
+    {
+      "id": "p8-q05",
+      "topic": "Effort basics",
+      "question": "What does the effort setting control?",
+      "options": {
+        "A": "The maximum number of tool calls the model may make in a single turn.",
+        "B": "How much the model thinks and how thorough it is.",
+        "C": "The size of the context window available to the model for this request.",
+        "D": "The temperature of sampling."
+      },
+      "correct": "B",
+      "explanation_pl": "Poprawna jest **B**: `effort` reguluje głębokość myślenia i staranność. Wyższy daje więcej tokenów i czasu oraz zwykle lepszy wynik w trudnych zadaniach, niższy jest szybszy i tańszy. **A** i **C**: inne parametry. **D**: `effort` to nie temperatura.",
+      "explanation_en": "**B** is correct: `effort` sets thinking depth and thoroughness. Higher means more tokens and time and usually a better result on hard tasks; lower is faster and cheaper. **A** and **C**: other parameters. **D**: `effort` isn't temperature.",
+      "difficulty": "standard"
+    },
+    {
+      "id": "p8-q06",
+      "topic": "Effort in Claude Code",
+      "question": "In Claude Code, you mostly do quick renames and small edits, but occasionally debug a hard race condition. How should you use effort?",
+      "options": {
+        "A": "Lower effort for routine edits, raise it for hard debugging.",
+        "B": "Keep max effort on permanently, since the extra cost is negligible compared with developer time.",
+        "C": "Keep low effort on permanently and switch to a different model for any hard problem instead.",
+        "D": "Effort can't be changed in Claude Code; it's fixed by the model choice."
+      },
+      "correct": "A",
+      "explanation_pl": "Poprawna jest **A**: `effort` dobiera się do zadania. Niski przy prostych edycjach (szybciej, taniej), wysoki przy trudnym debugowaniu, gdzie głębsze rozumowanie się opłaca. W Claude Code zmienisz go np. `/effort`. **B**: przepłacanie i wolniejsza praca przy prostych zadaniach. **C**: zmiana modelu to nie jedyna dźwignia. **D**: fałsz.",
+      "explanation_en": "**A** is correct: `effort` is matched to the task. Low for simple edits (faster, cheaper), high for hard debugging, where deeper reasoning pays off. In Claude Code you change it e.g. with `/effort`. **B**: overpaying and slower work on simple tasks. **C**: switching models isn't the only lever. **D**: false.",
+      "difficulty": "standard"
+    },
+    {
+      "id": "p8-q07",
+      "topic": "Thinking billing",
+      "question": "You set thinking display to 'omitted' so users don't see the reasoning. How does this affect cost?",
+      "options": {
+        "A": "Cost drops to zero for thinking, since nothing is returned to the client.",
+        "B": "Cost drops by half, because omitted thinking is billed at the input-token rate.",
+        "C": "Cost increases, because the server must remove the thinking before responding.",
+        "D": "No change: thinking is still billed as output tokens."
+      },
+      "correct": "D",
+      "explanation_pl": "Poprawna jest **D**: model nadal myśli, a tokeny myślenia są płatne jak tokeny wyjściowe. Ustawienie wyświetlania zmienia tylko to, co trafia do klienta. Koszt myślenia kontrolujesz przez `effort`. **A**, **B** i **C**: błędny model rozliczeń.",
+      "explanation_en": "**D** is correct: the model still thinks, and thinking tokens are billed as output tokens. The display setting only changes what reaches the client. You control thinking cost with `effort`. **A**, **B** and **C**: a wrong billing model.",
+      "difficulty": "standard"
+    },
+    {
+      "id": "p8-q08",
+      "topic": "Adaptive thinking",
+      "question": "On current Claude models, what is the recommended thinking configuration?",
+      "options": {
+        "A": "A fixed budget_tokens value tuned per request, so you know the exact thinking cost in advance.",
+        "B": "Adaptive thinking, with depth steered by effort.",
+        "C": "Thinking disabled by default, because it always adds cost without improving quality.",
+        "D": "A system prompt asking the model to 'think step by step'."
+      },
+      "correct": "B",
+      "explanation_pl": "Poprawna jest **B**: na obecnych modelach myślenie jest adaptacyjne (`thinking: {type: \"adaptive\"}`). Model sam decyduje, ile myśleć, a `effort` to ukierunkowuje. **A**: `budget_tokens` jest przestarzały albo odrzucany na nowych modelach. **C**: myślenie poprawia trudne zadania, a na części modeli nie da się go wyłączyć. **D**: nie zastępuje wbudowanego myślenia.",
+      "explanation_en": "**B** is correct: on current models thinking is adaptive (`thinking: {type: \"adaptive\"}`). The model decides how much to think, and `effort` steers it. **A**: `budget_tokens` is deprecated or rejected on new models. **C**: thinking improves hard tasks, and on some models it can't be disabled. **D**: doesn't replace built-in thinking.",
+      "difficulty": "standard"
+    },
+    {
+      "id": "p8-q09",
+      "topic": "Opus 5.5 thinking control",
+      "question": "On Claude Opus 5.5, a team wants less thinking for a simple, high-volume extraction task. What should they change?",
+      "options": {
+        "A": "Send thinking: {type: 'disabled'} so the model skips reasoning entirely.",
+        "B": "Lower the effort parameter; on Opus 5.5 it is the only control of thinking depth.",
+        "C": "Set budget_tokens to a small value such as 1024 for every request.",
+        "D": "Remove the system prompt."
+      },
+      "correct": "B",
+      "explanation_pl": "Poprawna jest **B**: na Opus 5.5 myślenia nie da się wyłączyć, a `effort` jest jedynym pokrętłem (domyślnie `medium`). Niższy `effort` zmniejsza ilość myślenia. **A**: nieobsługiwane na tym modelu. **C**: `budget_tokens` jest odrzucany na nowych modelach. **D**: niezwiązane.",
+      "explanation_en": "**B** is correct: on Opus 5.5 thinking can't be disabled, and `effort` is the only knob (default `medium`). Lower `effort` reduces the amount of thinking. **A**: unsupported on this model. **C**: `budget_tokens` is rejected on new models. **D**: unrelated.",
+      "difficulty": "standard"
+    },
+    {
+      "id": "p8-q10",
+      "topic": "Where tool-loop cost comes from",
+      "question": "An agent makes 25 turns per task, and each tool returns ~20K tokens. Why is the bill so high even though the final answers are short?",
+      "options": {
+        "A": "Tool calls are billed separately at a premium rate on top of normal token prices.",
+        "B": "Short final answers trigger a minimum output charge on every single turn.",
+        "C": "The server charges for each tool definition only once per conversation.",
+        "D": "Each turn re-sends the history, including every past tool result."
+      },
+      "correct": "D",
+      "explanation_pl": "Poprawna jest **D**: każda tura wysyła cały kontekst, czyli wszystkie wcześniejsze wyniki narzędzi. 25 tur z rosnącą historią mnoży tokeny wejściowe. Pomaga przycinanie wyników, caching, context editing i mniej tur. **A** i **B**: nie ma takich opłat. **C**: definicje są wysyłane w każdym żądaniu.",
+      "explanation_en": "**D** is correct: every turn sends the whole context, i.e. all previous tool results. 25 turns with a growing history multiply input tokens. Trimming results, caching, context editing and fewer turns help. **A** and **B**: no such charges. **C**: definitions are sent with every request.",
+      "difficulty": "standard"
+    },
+    {
+      "id": "p8-q11",
+      "topic": "Trimming tool results",
+      "question": "A 'get_customer' tool returns the full 15K-token customer record, but the agent only ever needs name, plan and status. What is the best fix?",
+      "options": {
+        "A": "Return only the needed fields (or a field selector).",
+        "B": "Keep the full record but ask the model in the system prompt to ignore irrelevant fields.",
+        "C": "Switch to a model with a larger context window so the full records fit comfortably.",
+        "D": "Call the tool less often by caching its output on disk."
+      },
+      "correct": "A",
+      "explanation_pl": "Poprawna jest **A**: zwracanie tylko potrzebnych pól (albo parametr wyboru pól) zmniejsza tokeny w każdej kolejnej turze i ogranicza rozproszenie modelu. **B**: tokeny dalej trafiają do kontekstu. **C**: większe okno nie obniża kosztu. **D**: nie zmienia rozmiaru wyniku w kontekście.",
+      "explanation_en": "**A** is correct: returning only the needed fields (or a field-selection parameter) cuts tokens in every later turn and reduces model distraction. **B**: the tokens still enter the context. **C**: a bigger window doesn't lower cost. **D**: doesn't change the size of the result in the context.",
+      "difficulty": "standard"
+    },
+    {
+      "id": "p8-q12",
+      "topic": "Tool search",
+      "question": "An agent has access to 400 tools, but uses only a handful per task. Sending all definitions every turn costs ~60K tokens. What feature addresses this?",
+      "options": {
+        "A": "Prompt caching alone, because cached definitions are completely free to send.",
+        "B": "Splitting the tools across five different API keys to spread the load.",
+        "C": "Tool search with deferred loading (defer_loading: true).",
+        "D": "Shortening every tool name to a single letter."
+      },
+      "correct": "C",
+      "explanation_pl": "Poprawna jest **C**: tool search z `defer_loading: true` ładuje definicje narzędzi dopiero wtedy, gdy model ich szuka, zamiast wysyłać wszystkie w każdej turze. **A**: caching pomaga, ale odczyt z cache nie jest darmowy, a definicje nadal zajmują kontekst. **B**: nie zmienia liczby tokenów. **D**: pogarsza wybór narzędzi przy znikomej oszczędności.",
+      "explanation_en": "**C** is correct: tool search with `defer_loading: true` loads tool definitions only when the model searches for them, instead of sending all of them every turn. **A**: caching helps, but cache reads aren't free and definitions still occupy the context. **B**: doesn't change the token count. **D**: hurts tool selection for a negligible saving.",
+      "difficulty": "standard"
+    },
+    {
+      "id": "p8-q13",
+      "topic": "Cache breakers",
+      "question": "Prompt caching is enabled, but the cache hit rate is near zero. The system prompt starts with 'Current time: 2026-12-07 14:03:22'. What is the problem?",
+      "options": {
+        "A": "Caching only works for prompts in English, and the timestamp format confuses it.",
+        "B": "The cache expires after exactly one minute, so every request is a miss anyway.",
+        "C": "Caching requires the system prompt to be shorter than 1,000 tokens in total.",
+        "D": "The changing timestamp alters the prefix on every request."
+      },
+      "correct": "D",
+      "explanation_pl": "Poprawna jest **D**: cache działa na identycznym prefiksie. Zmienny znacznik czasu na początku unieważnia wszystko za nim. Dynamiczne dane trzeba przenieść za stałą część (np. do wiadomości użytkownika). **A**, **B** i **C**: nieprawdziwe ograniczenia.",
+      "explanation_en": "**D** is correct: the cache works on an identical prefix. A changing timestamp at the start invalidates everything after it. Dynamic data must move after the stable part (e.g. into the user message). **A**, **B** and **C**: false limitations.",
+      "difficulty": "standard"
+    },
+    {
+      "id": "p8-q14",
+      "topic": "Batches API",
+      "question": "Every night you generate summaries for 50,000 documents; results are needed by morning. What is the most cost-effective approach?",
+      "options": {
+        "A": "Send all requests synchronously with fast mode so the job finishes as quickly as possible.",
+        "B": "Message Batches API (about 50% cheaper).",
+        "C": "Use the most capable model so each summary needs no retries.",
+        "D": "Send the requests one at a time to stay under rate limits."
+      },
+      "correct": "B",
+      "explanation_pl": "Poprawna jest **B**: Batches API przetwarza żądania asynchronicznie za ok. połowę ceny. Idealne, gdy wynik nie jest potrzebny natychmiast. Wyniki łączy się po `custom_id`. **A**: fast mode podnosi koszt bez potrzeby. **C**: droższe, a model dobiera się ewaluacją. **D**: wolne i bez zniżki.",
+      "explanation_en": "**B** is correct: the Batches API processes requests asynchronously at about half price. Ideal when the result isn't needed immediately. Results are matched by `custom_id`. **A**: fast mode raises cost needlessly. **C**: pricier, and the model is chosen with an eval. **D**: slow and no discount.",
+      "difficulty": "standard"
+    },
+    {
+      "id": "p8-q15",
+      "topic": "Parallel tool calls: returning results",
+      "question": "Claude returns three independent tool_use blocks in one response. How should your code return the results?",
+      "options": {
+        "A": "Run all three concurrently and return all tool_result blocks in one user message.",
+        "B": "Run them one by one and send each result in its own user message as it completes.",
+        "C": "Run only the first call and ask the model to repeat the other two in later turns.",
+        "D": "Merge the three results into one text block without tool_use_id references."
+      },
+      "correct": "A",
+      "explanation_pl": "Poprawna jest **A**: niezależne wywołania wykonuje się współbieżnie, a wszystkie wyniki (po jednym `tool_result` na `tool_use_id`) odsyła w jednej wiadomości user. **B**: traci opóźnienie i oducza model równoległości. **C**: marnuje tury. **D**: wyniki muszą być powiązane z `tool_use_id`.",
+      "explanation_en": "**A** is correct: independent calls run concurrently, and all results (one `tool_result` per `tool_use_id`) are sent back in one user message. **B**: loses the latency gain and teaches the model to stop parallelising. **C**: wastes turns. **D**: results must be tied to a `tool_use_id`.",
+      "difficulty": "standard"
+    },
+    {
+      "id": "p8-q16",
+      "topic": "When parallel calls are impossible",
+      "question": "Which pair of tool calls cannot be made in parallel?",
+      "options": {
+        "A": "Fetching the weather for Paris and for Tokyo at the same time.",
+        "B": "Searching two unrelated documentation sites for the same keyword.",
+        "C": "lookup_user(email), then get_orders using the user_id returned by that lookup.",
+        "D": "Reading two different files from the repository."
+      },
+      "correct": "C",
+      "explanation_pl": "Poprawna jest **C**: drugie wywołanie potrzebuje wyniku pierwszego (`user_id`), więc muszą iść po kolei. **A**, **B** i **D**: niezależne wywołania, które można wykonać równolegle.",
+      "explanation_en": "**C** is correct: the second call needs the first one's result (`user_id`), so they must run in sequence. **A**, **B** and **D**: independent calls that can run in parallel.",
+      "difficulty": "standard"
+    },
+    {
+      "id": "p8-q17",
+      "topic": "Benefit of parallel calls",
+      "question": "What is the main benefit of parallel tool calling?",
+      "options": {
+        "A": "It lowers the per-token price for responses that contain several tool calls at once.",
+        "B": "Fewer round trips and turns, so lower latency.",
+        "C": "It removes the need to validate tool inputs, because the server does it for parallel calls.",
+        "D": "It increases the model's context window."
+      },
+      "correct": "B",
+      "explanation_pl": "Poprawna jest **B**: kilka wywołań w jednej turze to mniej rund do modelu, czyli niższe opóźnienie. Jest też mniej ponownego wysyłania kontekstu, więc i koszt spada. **A**: cena tokena się nie zmienia. **C**: walidacja nadal należy do Ciebie. **D**: fałsz.",
+      "explanation_en": "**B** is correct: several calls in one turn mean fewer round trips to the model, so lower latency. There are also fewer context re-sends, so cost drops too. **A**: the token price doesn't change. **C**: validation is still yours. **D**: false.",
+      "difficulty": "standard"
+    },
+    {
+      "id": "p8-q18",
+      "topic": "Frozen spinner",
+      "question": "Your app asks Claude to write a 3,000-line file through a 'write_file' tool. Users see a frozen spinner for a long time before anything happens. What helps most?",
+      "options": {
+        "A": "Raise max_tokens so the generation finishes faster on the server side.",
+        "B": "Switch to the Batches API so the request runs in the background overnight.",
+        "C": "Split the file into 3,000 separate one-line tool calls made one after another.",
+        "D": "Stream the response, with eager_input_streaming on the tool."
+      },
+      "correct": "D",
+      "explanation_pl": "Poprawna jest **D**: streaming z `eager_input_streaming: true` przesyła fragmenty wejścia narzędzia na bieżąco, więc UI może pokazywać postęp zamiast „zamrożonego” spinnera. **A**: nie przyspiesza generowania. **B**: dla interaktywnej aplikacji jeszcze gorzej. **C**: ogromny narzut tur i kosztu.",
+      "explanation_en": "**D** is correct: streaming with `eager_input_streaming: true` sends tool-input fragments as they're generated, so the UI can show progress instead of a \"frozen\" spinner. **A**: doesn't speed up generation. **B**: worse still for an interactive app. **C**: huge turn and cost overhead.",
+      "difficulty": "standard"
+    },
+    {
+      "id": "p8-q19",
+      "topic": "Executing streamed tool input",
+      "question": "While streaming, you receive input_json_delta fragments for a 'run_sql' tool. When may you execute the tool?",
+      "options": {
+        "A": "Only after the block is complete and the full input validates against the schema.",
+        "B": "As soon as the first fragment parses as valid JSON, to save time.",
+        "C": "After each fragment, re-running the query with the latest partial input.",
+        "D": "Never; streamed tool calls can't be executed."
+      },
+      "correct": "A",
+      "explanation_pl": "Poprawna jest **A**: częściowy JSON służy tylko do pokazywania postępu. Narzędzie uruchamiasz po zakończeniu bloku, po walidacji wejścia ze schematem i sprawdzeniu `stop_reason` (przy `max_tokens` wejście może być ucięte). **B** i **C**: wykonanie na częściowym, być może uciętym wejściu. **D**: fałsz.",
+      "explanation_en": "**A** is correct: partial JSON is only for showing progress. You run the tool after the block ends, after validating the input against the schema and checking `stop_reason` (with `max_tokens` the input may be truncated). **B** and **C**: execution on partial, possibly truncated input. **D**: false.",
+      "difficulty": "standard"
+    },
+    {
+      "id": "p8-q20",
+      "topic": "Streaming and cost",
+      "question": "A manager hopes that enabling streaming will reduce the API bill. What is accurate?",
+      "options": {
+        "A": "Streaming halves the output price because tokens are delivered incrementally.",
+        "B": "Streaming makes cached tokens free for the rest of the session.",
+        "C": "It improves perceived latency, not token cost.",
+        "D": "Streaming reduces input tokens by compressing the prompt."
+      },
+      "correct": "C",
+      "explanation_pl": "Poprawna jest **C**: streaming skraca czas do pierwszego widocznego tokenu i pozwala pokazywać postęp (oraz unikać timeoutów przy długich odpowiedziach), ale liczba tokenów i koszt się nie zmieniają. **A**, **B** i **D**: fałsz.",
+      "explanation_en": "**C** is correct: streaming shortens the time to the first visible token and lets you show progress (and avoid timeouts on long answers), but token count and cost don't change. **A**, **B** and **D**: false.",
+      "difficulty": "standard"
+    },
+    {
+      "id": "p8-q21",
+      "topic": "Fast mode",
+      "question": "What does fast mode trade off?",
+      "options": {
+        "A": "It uses a smaller model behind the scenes, trading quality for speed.",
+        "B": "It skips thinking entirely, trading reasoning depth for speed.",
+        "C": "It disables tool use, trading capabilities for faster responses.",
+        "D": "The same model generates output faster, in exchange for a higher price per token."
+      },
+      "correct": "D",
+      "explanation_pl": "Poprawna jest **D**: fast mode uruchamia ten sam model z szybszym generowaniem, a płaci się za to wyższą ceną. To dźwignia opóźnienia kupiona za pieniądze, nie za jakość. **A**, **B** i **C**: błędny opis.",
+      "explanation_en": "**D** is correct: fast mode runs the same model with faster generation, paid for with a higher price. It's a latency lever bought with money, not with quality. **A**, **B** and **C**: a wrong description.",
+      "difficulty": "standard"
+    },
+    {
+      "id": "p8-q22",
+      "topic": "Cheapest levers first",
+      "question": "You need to cut an agent's cost by 30% without risking quality. Which levers should you try first?",
+      "options": {
+        "A": "Free wins: caching, trimming results, fewer turns.",
+        "B": "Switch immediately to the smallest model and lowest effort, then fix quality issues later.",
+        "C": "Cut max_tokens in half for every request regardless of how long the answers need to be.",
+        "D": "Remove the system prompt to save input tokens."
+      },
+      "correct": "A",
+      "explanation_pl": "Poprawna jest **A**: najpierw dźwignie, które nie zmieniają zdolności modelu (caching, higiena kontekstu i wyników, mniej tur, Batches). Kompromisy jak mniejszy model czy niższy `effort` przychodzą później i są sprawdzane ewaluacją. **B**: ryzyko jakości bez pomiaru. **C**: ucina odpowiedzi. **D**: psuje zachowanie.",
+      "explanation_en": "**A** is correct: first the levers that don't change model capability (caching, context and result hygiene, fewer turns, Batches). Tradeoffs like a smaller model or lower `effort` come later and are checked with an eval. **B**: quality risk without measurement. **C**: truncates answers. **D**: breaks behaviour.",
+      "difficulty": "standard"
+    },
+    {
+      "id": "p8-q23",
+      "topic": "Measuring usage",
+      "question": "Where do you find the per-request data needed to analyse token spend, including caching?",
+      "options": {
+        "A": "Only in the monthly invoice, which is the single source of truth for token counts.",
+        "B": "By counting words in the response and multiplying by an estimated tokens-per-word ratio.",
+        "C": "In the response's usage field (input, output, cache read/write).",
+        "D": "In the model's stop_reason."
+      },
+      "correct": "C",
+      "explanation_pl": "Poprawna jest **C**: pole `usage` w odpowiedzi podaje tokeny wejściowe i wyjściowe oraz tokeny odczytu i zapisu cache. Loguje się je per żądanie i agreguje per zadanie, żeby liczyć koszt udanego zadania i odsetek trafień cache. **A**: zbyt późno i zbyt ogólnie. **B**: szacunek. **D**: mówi, dlaczego model skończył, a nie ile kosztował.",
+      "explanation_en": "**C** is correct: the `usage` field in the response gives input and output tokens plus cache read and write tokens. Log them per request and aggregate per task to compute cost per successful task and cache hit rate. **A**: too late and too coarse. **B**: an estimate. **D**: says why the model stopped, not what it cost.",
+      "difficulty": "standard"
+    },
+    {
+      "id": "p8-q24",
+      "topic": "Subagent model choice",
+      "question": "An orchestrator agent on a top model delegates many simple file-search subtasks to subagents. How can you reduce cost?",
+      "options": {
+        "A": "Remove subagents so the orchestrator does all the searches itself in its own context.",
+        "B": "Raise the subagents' effort to max so they finish each search in fewer steps.",
+        "C": "Run subagents on a cheaper model, verified by evals.",
+        "D": "Run each subtask twice and compare answers."
+      },
+      "correct": "C",
+      "explanation_pl": "Poprawna jest **C**: proste zadania subagentów (wyszukiwanie, ekstrakcja) często dobrze wykonuje tańszy i szybszy model. Orkiestrator zostaje na mocnym modelu. Wystarczalność potwierdza ewaluacja. **A**: zaśmieca drogi kontekst orkiestratora. **B**: zwykle drożej. **D**: podwaja koszt.",
+      "explanation_en": "**C** is correct: simple subagent tasks (search, extraction) are often done well by a cheaper, faster model. The orchestrator stays on the strong model. An eval confirms it's good enough. **A**: clutters the orchestrator's expensive context. **B**: usually pricier. **D**: doubles cost.",
+      "difficulty": "standard"
+    },
+    {
+      "id": "p8-q25",
+      "topic": "Thinking blocks in tool loops",
+      "question": "In a manual tool loop with thinking enabled, what must you do with the assistant's thinking blocks when sending tool results back?",
+      "options": {
+        "A": "Pass them back unchanged with the assistant turn.",
+        "B": "Strip them to save input tokens, since the model doesn't need its own reasoning again.",
+        "C": "Rewrite them into a shorter summary so the context stays compact across turns.",
+        "D": "Move them into the system prompt."
+      },
+      "correct": "A",
+      "explanation_pl": "Poprawna jest **A**: w pętli z narzędziami bloki myślenia odsyła się bez zmian w turze asystenta. Usuwanie lub edytowanie ich przerywa ciągłość rozumowania i może skończyć się błędem. **B**, **C** i **D**: naruszają ten wymóg.",
+      "explanation_en": "**A** is correct: in a tool loop, thinking blocks are sent back unchanged in the assistant turn. Removing or editing them breaks reasoning continuity and can end in an error. **B**, **C** and **D**: violate that requirement.",
+      "difficulty": "standard"
+    },
+    {
+      "id": "p8-q26",
+      "difficulty": "hard",
+      "topic": "Programmatic tool calling",
+      "question": "An agent must scan 200 log files, each returned in full by a tool, to count error codes. The intermediate data floods the context and costs a lot. Which approach changes the cost structure most?",
+      "options": {
+        "A": "Raise the context window and enable caching so the 200 log files fit in one large request.",
+        "B": "Ask the model to summarise each log file in its reply before reading the next one.",
+        "C": "Switch to the most capable model so it needs fewer turns to read all the logs.",
+        "D": "Programmatic tool calling: code calls the tools and filters, only the result enters context."
+      },
+      "correct": "D",
+      "explanation_pl": "Poprawna jest **D**: przy programmatic tool calling model pisze kod, który wywołuje narzędzia w sandboxie i agreguje wyniki, a do kontekstu trafia tylko wynik końcowy (np. liczniki). Dane pośrednie nie są wysyłane w kolejnych turach. **A**: dalej płacisz za całe logi. **B**: logi i tak trafiają do kontekstu. **C**: drożej, a wolumen zostaje.",
+      "explanation_en": "**D** is correct: with programmatic tool calling, the model writes code that calls tools in a sandbox and aggregates the results, and only the final result (e.g. counts) enters the context. Intermediate data isn't sent in later turns. **A**: you still pay for the full logs. **B**: the logs still enter the context. **C**: pricier, and the volume stays."
+    },
+    {
+      "id": "p8-q27",
+      "difficulty": "hard",
+      "topic": "Caching with tools and order",
+      "question": "Your agent's tool list is built from a Python set, so tool order differs between requests. Caching of the prefix (tools + system prompt) rarely hits. What fixes it?",
+      "options": {
+        "A": "Disable caching for the tools and cache only the final user message in each request.",
+        "B": "Move all tool definitions into the user message so they're excluded from the cached prefix.",
+        "C": "Use a deterministic order (e.g. sorted by name) for byte-identical definitions.",
+        "D": "Add a random suffix to each tool name."
+      },
+      "correct": "C",
+      "explanation_pl": "Poprawna jest **C**: cache wymaga identycznego prefiksu, a definicje narzędzi są jego początkiem. Zmienna kolejność (np. z `set`) zmienia bajty i unieważnia cache. Stałe sortowanie to naprawia. **A**: odwrotność dobrej praktyki. **B**: tracisz natywne narzędzia i stały prefiks. **D**: gwarantuje chybienia.",
+      "explanation_en": "**C** is correct: the cache needs an identical prefix, and tool definitions are its start. A changing order (e.g. from a `set`) changes the bytes and invalidates the cache. A stable sort fixes it. **A**: the opposite of good practice. **B**: you lose native tools and a stable prefix. **D**: guarantees misses."
+    },
+    {
+      "id": "p8-q28",
+      "difficulty": "hard",
+      "topic": "Effort vs model tradeoff",
+      "question": "On your eval, Sonnet at high effort scores 92%, Opus at medium effort scores 93%, and the pass bar is 90%. Sonnet-high costs 40% less per successful task and has similar latency. What should you choose?",
+      "options": {
+        "A": "Opus at medium, because the more capable model is always the safer production choice.",
+        "B": "Sonnet at high effort: it passes and costs less per success.",
+        "C": "Opus at max effort, to get the highest possible score regardless of cost.",
+        "D": "Sonnet at low effort, since it will probably also pass."
+      },
+      "correct": "B",
+      "explanation_pl": "Poprawna jest **B**: wybierasz najtańszą konfigurację, która przechodzi próg z zapasem, przy podobnym opóźnieniu. Model i `effort` oceniasz łącznie. **A** i **C**: przepłacanie bez potrzeby. **D**: „prawdopodobnie” nie jest pomiarem, najpierw trzeba to sprawdzić ewaluacją.",
+      "explanation_en": "**B** is correct: you choose the cheapest configuration that passes the bar with margin, at similar latency. Model and `effort` are judged together. **A** and **C**: overpaying needlessly. **D**: \"probably\" isn't a measurement; check it with an eval first."
+    },
+    {
+      "id": "p8-q29",
+      "difficulty": "hard",
+      "topic": "Latency budget breakdown",
+      "question": "A chat agent takes 25 s per answer. Profiling shows: 4 sequential tool calls of ~3 s each that don't depend on each other, ~8 s of thinking, ~5 s of output. Which first change gives the largest safe latency win?",
+      "options": {
+        "A": "Switch to the smallest model and lowest effort immediately to cut every component at once.",
+        "B": "Enable fast mode for all requests, since it is the only way to reduce generation time.",
+        "C": "Make the 4 independent calls in parallel, executed concurrently.",
+        "D": "Remove the tools so the model answers from memory."
+      },
+      "correct": "C",
+      "explanation_pl": "Poprawna jest **C**: 4 niezależne wywołania po ok. 3 s każde można zrównoleglić, oszczędzając ok. 9 s bez zmiany modelu i jakości. To bezpieczna zmiana pętli. **A**: kompromis jakości, który wymaga ewaluacji. **B**: płatny kompromis, a nie jedyna droga. **D**: niszczy funkcję.",
+      "explanation_en": "**C** is correct: 4 independent calls of about 3 s each can be parallelised, saving about 9 s without changing the model or quality. It's a safe loop change. **A**: a quality tradeoff that needs an eval. **B**: a paid tradeoff, not the only way. **D**: destroys functionality."
+    },
+    {
+      "id": "p8-q30",
+      "difficulty": "hard",
+      "topic": "Context editing in long tool loops",
+      "question": "A long-running research agent accumulates hundreds of old web-fetch results it no longer needs. Cost per turn keeps rising and accuracy is dropping. What is the best remedy?",
+      "options": {
+        "A": "Context editing to clear stale tool results, with compaction as context grows.",
+        "B": "Restart the agent from scratch every 10 turns, discarding all of its findings.",
+        "C": "Raise effort to max so the model can handle the bigger context more carefully.",
+        "D": "Switch to a model with a larger context window and keep everything."
+      },
+      "correct": "A",
+      "explanation_pl": "Poprawna jest **A**: context editing usuwa stare, niepotrzebne wyniki narzędzi, a compaction streszcza historię. Koszt tury spada, a model mniej się rozprasza. Ważne ustalenia warto zapisywać w notatkach lub pamięci. **B**: traci postęp. **C**: drożej, a problem zostaje. **D**: koszt dalej rośnie, a context rot zostaje.",
+      "explanation_en": "**A** is correct: context editing removes old, unneeded tool results, and compaction summarises the history. Cost per turn drops and the model is less distracted. Save key findings in notes or memory. **B**: loses progress. **C**: pricier, and the problem stays. **D**: cost keeps rising and context rot stays."
+    },
+    {
+      "id": "p8-q31",
+      "difficulty": "hard",
+      "topic": "Truncated streamed tool input",
+      "question": "During a streamed response, a 'write_file' tool_use block ends and stop_reason is max_tokens. The partial JSON parser returned an object with a content field. What should the client do?",
+      "options": {
+        "A": "Write the file, since the parser produced a valid object with a content field.",
+        "B": "Write the file but append a comment noting that it may be incomplete.",
+        "C": "Ignore stop_reason; it only matters for text blocks, not for tool calls.",
+        "D": "Don't run it; the input may be truncated. Retry with more max_tokens or return an error."
+      },
+      "correct": "D",
+      "explanation_pl": "Poprawna jest **D**: `max_tokens` znaczy, że generowanie zostało ucięte, więc wejście narzędzia może być niepełne. Tolerancyjny parser potrafi „po cichu” zwrócić ucięty obiekt. Nie wykonuj narzędzia, tylko ponów z większym limitem albo zgłoś błąd. **A** i **B**: zapisują uszkodzony plik. **C**: fałsz.",
+      "explanation_en": "**D** is correct: `max_tokens` means generation was cut off, so the tool input may be incomplete. A tolerant parser can \"silently\" return a truncated object. Don't run the tool; retry with a higher limit or report an error. **A** and **B**: write a corrupted file. **C**: false."
+    },
+    {
+      "id": "p8-q32",
+      "difficulty": "hard",
+      "topic": "Model choice for latency-sensitive routing",
+      "question": "A voice assistant must route each utterance to one of 12 intents within 300 ms; the current Opus-based router is accurate but too slow and costly. What should you try first?",
+      "options": {
+        "A": "Keep Opus but raise effort, since better reasoning will shorten the answers.",
+        "B": "A small, fast model (e.g. Haiku) at low effort, checked by an eval.",
+        "C": "Move the router to the Batches API to lower the cost of each routing decision.",
+        "D": "Ask the model to answer in fewer words."
+      },
+      "correct": "B",
+      "explanation_pl": "Poprawna jest **B**: klasyfikacja intencji to typowe zadanie dla małego, szybkiego modelu na niskim `effort`, z krótką odpowiedzią strukturalną. Ewaluacja dokładności routera potwierdza, że jakość zostaje. **A**: wolniej i drożej. **C**: Batches jest asynchroniczne, więc nie spełni 300 ms. **D**: minimalny wpływ.",
+      "explanation_en": "**B** is correct: intent classification is a classic task for a small, fast model at low `effort`, with a short structured answer. An eval of router accuracy confirms quality holds. **A**: slower and pricier. **C**: Batches is asynchronous, so it can't meet 300 ms. **D**: minimal impact."
+    },
+    {
+      "id": "p8-q33",
+      "difficulty": "hard",
+      "topic": "Encouraging parallel calls",
+      "question": "Your logs show the model almost never issues parallel tool calls, even for clearly independent lookups. Your code sends each tool_result in a separate user message. What should you change?",
+      "options": {
+        "A": "Set disable_parallel_tool_use: true so the model stops trying to parallelise.",
+        "B": "Raise temperature so the model explores more call patterns over time.",
+        "C": "Switch to a smaller model, which parallelises more aggressively by default.",
+        "D": "Return all results in one user message and prompt for parallel independent calls."
+      },
+      "correct": "D",
+      "explanation_pl": "Poprawna jest **D**: wyniki odsyłane w osobnych wiadomościach uczą model, że ma wywoływać narzędzia po jednym. Jedna wiadomość ze wszystkimi `tool_result` i jasna instrukcja zachęcają do równoległości. **A**: robi odwrotnie. **B** i **C**: nie odnoszą się do przyczyny.",
+      "explanation_en": "**D** is correct: results sent back in separate messages teach the model to call tools one at a time. One message with all `tool_result` blocks plus a clear instruction encourages parallelism. **A**: does the opposite. **B** and **C**: don't address the cause."
+    },
+    {
+      "id": "p8-q34",
+      "difficulty": "hard",
+      "topic": "Caching economics",
+      "question": "A 30K-token system prompt plus tools is reused by thousands of requests per hour, while each request adds ~500 new tokens. Which statement about prompt caching is correct?",
+      "options": {
+        "A": "Caching costs more overall, because every request pays the cache-write premium again.",
+        "B": "Caching only helps for prompts larger than the full context window of the model.",
+        "C": "Pay a write premium once; later reads cost a small fraction of the input price.",
+        "D": "Caching reduces output tokens, not input tokens."
+      },
+      "correct": "C",
+      "explanation_pl": "Poprawna jest **C**: zapis do cache kosztuje trochę więcej (np. 1,25× dla 5-minutowego TTL), ale każdy kolejny odczyt to niewielki ułamek ceny wejścia. Przy tysiącach żądań na wspólnym prefiksie oszczędność jest duża, a opóźnienie spada. **A**: dopłata za zapis występuje tylko przy zapisie. **B** i **D**: fałsz.",
+      "explanation_en": "**C** is correct: a cache write costs a bit more (e.g. 1.25× for a 5-minute TTL), but each later read is a small fraction of the input price. With thousands of requests on a shared prefix the saving is large and latency drops. **A**: the write premium applies only on a write. **B** and **D**: false."
+    },
+    {
+      "id": "p8-q35",
+      "difficulty": "hard",
+      "topic": "Tool design to reduce turns",
+      "question": "To answer 'what did customer X order last month?', the agent calls list_customers, get_customer, list_orders, and get_order (once per order), averaging 14 turns. What is the most effective redesign for cost and latency?",
+      "options": {
+        "A": "One task-level tool (e.g. get_customer_orders(email, date_range)) returning needed fields.",
+        "B": "Add five more granular tools so the model has finer control over each lookup step.",
+        "C": "Keep the tools but raise max_tokens so each turn can include more reasoning text.",
+        "D": "Ask the model to be faster."
+      },
+      "correct": "A",
+      "explanation_pl": "Poprawna jest **A**: narzędzie na poziomie zadania, które zwraca tylko potrzebne pola, zamienia kilkanaście tur w jedną. Spada liczba ponownych wysłań kontekstu i rund. To dobry projekt narzędzi pod koszt i opóźnienie. **B**: więcej tur. **C**: nie zmienia liczby tur. **D**: nieskuteczne.",
+      "explanation_en": "**A** is correct: a task-level tool that returns only the needed fields turns a dozen turns into one. Context re-sends and round trips drop. That's good tool design for cost and latency. **B**: more turns. **C**: doesn't change the number of turns. **D**: ineffective."
+    },
+    {
+      "id": "p8-q36",
+      "difficulty": "hard",
+      "topic": "Effort in Claude Code for subagents",
+      "question": "In Claude Code, your custom 'test-runner' subagent just runs the test suite and reports failures, while the main session does complex refactoring. How should you configure effort/model?",
+      "options": {
+        "A": "Give the subagent the same top model and max effort as the main session for consistency.",
+        "B": "Cheaper model / lower effort for the subagent; higher for the main session.",
+        "C": "Disable the subagent and let the main session run tests directly in its context.",
+        "D": "Set effort to max globally."
+      },
+      "correct": "B",
+      "explanation_pl": "Poprawna jest **B**: model i `effort` można ustawić per subagent. Proste zadania pomocnicze (uruchom testy, zrelacjonuj) nie potrzebują głębokiego myślenia, a główna sesja przy trudnej refaktoryzacji tak. **A** i **D**: przepłacanie. **C**: zaśmieca drogi kontekst główny wynikami testów.",
+      "explanation_en": "**B** is correct: model and `effort` can be set per subagent. Simple helper tasks (run tests, report) don't need deep thinking, but the main session on a hard refactor does. **A** and **D**: overpaying. **C**: clutters the expensive main context with test output."
+    },
+    {
+      "id": "p8-q37",
+      "difficulty": "hard",
+      "topic": "Validating cost changes",
+      "question": "After switching a production agent to a cheaper model, the bill dropped 45%. How do you know the change was a success?",
+      "options": {
+        "A": "The eval still passes and cost per successful task dropped.",
+        "B": "The bill dropped, which by itself proves the change was a success for the business.",
+        "C": "Nobody has complained in the first two days after the switch, so quality must be fine.",
+        "D": "The new model responds faster."
+      },
+      "correct": "A",
+      "explanation_pl": "Poprawna jest **A**: sukces to niższy koszt przy utrzymanej jakości. Potwierdza to ewaluacja i metryki produkcyjne (wskaźnik powodzenia, ponowienia, eskalacje). Niższy rachunek przy spadku skuteczności może oznaczać droższe udane zadanie. **B**: patrzy tylko na jedną stronę. **C**: brak skarg to nie pomiar. **D**: szybkość nie mówi o jakości.",
+      "explanation_en": "**A** is correct: success is lower cost with quality maintained. An eval and production metrics (success rate, retries, escalations) confirm it. A lower bill with falling success can mean a pricier successful task. **B**: looks at only one side. **C**: no complaints isn't a measurement. **D**: speed says nothing about quality."
+    },
+    {
+      "id": "p8-q38",
+      "difficulty": "hard",
+      "topic": "Perceived latency with thinking",
+      "question": "Users of a chat app complain that nothing appears for 10+ seconds while the model thinks, but answer quality is good. Which change addresses this with the least quality risk?",
+      "options": {
+        "A": "Lower effort to minimum so thinking almost disappears and the first token arrives sooner.",
+        "B": "Switch to a smaller model with no thinking to make every response fast.",
+        "C": "Add a fixed 10-second loading animation so users expect the delay.",
+        "D": "Stream the response and show summarised thinking or progress."
+      },
+      "correct": "D",
+      "explanation_pl": "Poprawna jest **D**: streaming i streszczone myślenie (lub wskaźnik postępu) skracają odczuwalne oczekiwanie, bo użytkownik od razu widzi, że coś się dzieje. Model i `effort` zostają bez zmian, więc jakość też. **A** i **B**: kompromisy jakości, które wymagają ewaluacji. **C**: maskuje, a nie poprawia.",
+      "explanation_en": "**D** is correct: streaming and summarised thinking (or a progress indicator) shorten the perceived wait, because the user immediately sees something is happening. The model and `effort` stay the same, so quality does too. **A** and **B**: quality tradeoffs that need an eval. **C**: masks rather than improves."
+    },
+    {
+      "id": "p8-q39",
+      "difficulty": "hard",
+      "topic": "Combining batch and caching",
+      "question": "You run a nightly job of 20,000 requests that all share the same 40K-token instructions document. Which combination minimises cost?",
+      "options": {
+        "A": "Synchronous requests with fast mode, so caching has less time to expire between calls.",
+        "B": "Batches API plus caching the shared prefix.",
+        "C": "Put the 40K document in each user message after a unique request ID for tracking.",
+        "D": "Split the document across requests so each gets a different part."
+      },
+      "correct": "B",
+      "explanation_pl": "Poprawna jest **B**: zniżka Batches (~50%) i caching wspólnego prefiksu można łączyć. Kluczowe jest, żeby wspólny dokument był na początku, identyczny w każdym żądaniu. **A**: fast mode podnosi koszt. **C**: unikalny identyfikator przed dokumentem psuje cache. **D**: zmienia zadanie i psuje wyniki.",
+      "explanation_en": "**B** is correct: the Batches discount (~50%) and caching of the shared prefix can be combined. The key is that the shared document is at the start, identical in every request. **A**: fast mode raises cost. **C**: a unique ID before the document breaks the cache. **D**: changes the task and breaks the results."
+    },
+    {
+      "id": "p8-q40",
+      "difficulty": "hard",
+      "topic": "Latency levers by risk",
+      "question": "You must cut p95 latency of an agent. Which order of levers follows the recommended approach of lowest quality risk first?",
+      "options": {
+        "A": "Smaller model first, then lower effort, then caching and streaming if still needed.",
+        "B": "Fast mode first, since paying more is always safer than changing anything else.",
+        "C": "Caching/streaming, then loop changes, then tradeoffs (effort, model, fast mode).",
+        "D": "Remove tools first, then add them back if quality drops."
+      },
+      "correct": "C",
+      "explanation_pl": "Poprawna jest **C**: najpierw ustawienia, które nie zmieniają zdolności modelu (caching, streaming, wyświetlanie myślenia), potem zmiany pętli i wyjścia (równoległość, mniej tur, krótsze odpowiedzi), a dopiero na końcu kompromisy. Każdy krok sprawdza ewaluacja. **A**: zaczyna od najbardziej ryzykownych. **B**: płatny kompromis na start. **D**: niszczy funkcję.",
+      "explanation_en": "**C** is correct: first settings that don't change model capability (caching, streaming, thinking display), then loop and output changes (parallelism, fewer turns, shorter answers), and only last the tradeoffs. An eval checks every step. **A**: starts with the riskiest. **B**: a paid tradeoff to start with. **D**: destroys functionality."
+    }
+  ]
+}

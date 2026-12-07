@@ -1,0 +1,1205 @@
+{
+  "module": "Moduł 1: MSO Foundations",
+  "questions": [
+    {
+      "id": "m1-q01",
+      "topic": "Tokens and pricing",
+      "question": "A product manager estimates API cost by counting the words in typical prompts and responses. Why is this estimate likely to be wrong?",
+      "options": {
+        "A": "Claude bills per request, not per unit of text.",
+        "B": "Claude bills in tokens, and tokens per word vary by language and content type.",
+        "C": "Claude bills only for generated output text, so input words should not be counted at all.",
+        "D": "Claude bills per character, which is always exactly four times the word count for any language."
+      },
+      "correct": "B",
+      "explanation_pl": "Poprawna jest **B**: rozliczenie (i limity, i okno kontekstu) liczone jest w tokenach, a liczba tokenów na słowo zależy od języka (np. polski zużywa ich więcej niż angielski), kodu czy JSON. **A** jest błędna — nie płaci się za zapytanie. **C** — płaci się zarówno za wejście, jak i wyjście (z różnymi stawkami). **D** — rozliczenie nie jest per znak i nie ma stałego przelicznika. Na egzamin: do pomiaru używaj endpointu `count_tokens`.",
+      "explanation_en": "**B** is correct: billing (as well as rate limits and the context window) is measured in tokens, and tokens per word vary by language (e.g. Polish uses more than English), code or JSON. **A** is wrong — you don't pay per request. **C** — both input and output are billed (at different rates). **D** — billing is not per character and there is no fixed ratio. Exam tip: measure with the `count_tokens` endpoint.",
+      "difficulty": "standard"
+    },
+    {
+      "id": "m1-q02",
+      "topic": "Token counting",
+      "question": "Your team needs an accurate token count for a large prompt before sending it, to decide whether to split it. What is the recommended approach?",
+      "options": {
+        "A": "Use an open-source tokenizer from another model provider.",
+        "B": "Divide the character count by four.",
+        "C": "Call the count_tokens endpoint with the same model and content.",
+        "D": "Send the prompt with max_tokens set to 1 and read the error message."
+      },
+      "correct": "C",
+      "explanation_pl": "Poprawna jest **C**: endpoint `count_tokens` liczy tokeny dokładnie tak, jak zrobi to dany model (uwzględnia system, narzędzia, obrazy). **A** — tokenizer innego dostawcy daje inne wyniki. **B** — dzielenie przez 4 to tylko przybliżenie dla angielskiego tekstu. **D** — to obejście kosztuje i nie jest metodą pomiaru.",
+      "explanation_en": "**C** is correct: the `count_tokens` endpoint counts tokens exactly as the given model will (including system, tools, images). **A** — another provider's tokenizer gives different counts. **B** — dividing by 4 is only a rough approximation for English text. **D** — this hack costs money and is not a measurement method.",
+      "difficulty": "standard"
+    },
+    {
+      "id": "m1-q03",
+      "topic": "Context window budget",
+      "question": "Which of the following consumes space in the model's context window for a single request?",
+      "options": {
+        "A": "Only the latest user message.",
+        "B": "Only the system prompt and user messages; tool definitions and attached images are stored server-side and don't count.",
+        "C": "Only input tokens; the model's output and thinking are tracked in a separate window and never count toward this limit.",
+        "D": "System prompt, tool definitions, full history, documents, images and the model's own output including thinking."
+      },
+      "correct": "D",
+      "explanation_pl": "Poprawna jest **D**: okno kontekstu to wspólny budżet dla wszystkiego, co model widzi i generuje w danym zapytaniu — w tym definicji narzędzi i własnej odpowiedzi z myśleniem. **A** — model widzi całą odesłaną historię. **B** — definicje narzędzi też zajmują tokeny. **C** — wyjście (i myślenie) również musi zmieścić się w oknie.",
+      "explanation_en": "**D** is correct: the context window is a shared budget for everything the model sees and generates in a request — including tool definitions and its own output with thinking. **A** — the model sees the full history you resend. **B** — tool definitions also consume tokens. **C** — output (and thinking) must also fit within the window.",
+      "difficulty": "standard"
+    },
+    {
+      "id": "m1-q04",
+      "topic": "Statelessness",
+      "question": "A developer reports: 'Claude forgot what the user said two messages ago.' The code sends only the newest user message on each call. What is the root cause?",
+      "options": {
+        "A": "The Messages API is stateless, so the client must resend the conversation history on every request.",
+        "B": "The model's memory of earlier turns expires after two turns unless prompt caching is enabled to extend it.",
+        "C": "The API key does not have conversation memory permissions.",
+        "D": "The model requires a session ID header to keep history."
+      },
+      "correct": "A",
+      "explanation_pl": "Poprawna jest **A**: Messages API nie przechowuje stanu — rozmowa wieloturowa działa tylko wtedy, gdy klient odsyła całą historię (naprzemienne tury user/assistant). **B** — prompt caching przyspiesza i obniża koszt, ale nie jest pamięcią. **C** i **D** — nie ma takich uprawnień ani nagłówka sesji w Messages API.",
+      "explanation_en": "**A** is correct: the Messages API keeps no state — multi-turn conversation only works when the client resends the full history (alternating user/assistant turns). **B** — prompt caching speeds things up and lowers cost but is not memory. **C** and **D** — there is no such permission or session header in the Messages API.",
+      "difficulty": "standard"
+    },
+    {
+      "id": "m1-q05",
+      "topic": "Context rot",
+      "question": "To be safe, a team adds every document in their knowledge base (500K tokens) to each request, even for narrow questions. Answer quality drops and costs rise. What principle did they violate?",
+      "options": {
+        "A": "The context window must always be filled to at least 80% for best accuracy.",
+        "B": "Documents must always be placed after the question.",
+        "C": "Context should be curated: irrelevant tokens add cost and latency and dilute attention.",
+        "D": "Claude can only read documents uploaded through the Files API."
+      },
+      "correct": "C",
+      "explanation_pl": "Poprawna jest **C**: kontekst to budżet — nieistotne treści zwiększają koszt i opóźnienie oraz rozpraszają uwagę modelu (tzw. context rot). Lepiej dobrać tylko trafne fragmenty (retrieval). **A** — nie ma takiej zasady. **B** — zalecenie jest odwrotne: długie dokumenty na górze, pytanie na końcu. **D** — dokumenty można przekazać też bezpośrednio w treści.",
+      "explanation_en": "**C** is correct: context is a budget — irrelevant content raises cost and latency and dilutes the model's attention (context rot). Better to include only relevant passages (retrieval). **A** — no such rule exists. **B** — the guidance is the opposite: long documents at the top, question at the end. **D** — documents can also be passed inline.",
+      "difficulty": "standard"
+    },
+    {
+      "id": "m1-q06",
+      "topic": "Non-determinism",
+      "question": "A test suite asserts that Claude's response to a fixed prompt is byte-for-byte identical to a stored string. The test is flaky. What is the best fix?",
+      "options": {
+        "A": "Set temperature to 0 in the test configuration, which makes every response from the model fully deterministic.",
+        "B": "Assert on properties of the output (schema validity, required facts, label) or grade it with an eval.",
+        "C": "Retry the test automatically until it passes, since occasional differences are just network noise in the API.",
+        "D": "Switch to the Batches API, which processes requests offline and therefore returns deterministic, repeatable results."
+      },
+      "correct": "B",
+      "explanation_pl": "Poprawna jest **B**: odpowiedzi modelu mogą się różnić między wywołaniami, więc testuje się właściwości wyniku (schemat, kluczowe fakty, etykieta) lub ewaluację z graderami. **A** — parametry samplingu są usunięte w nowych modelach, a nawet wcześniej nie gwarantowały identyczności. **C** — maskuje problem. **D** — Batches API nie zmienia determinizmu, tylko tryb i koszt.",
+      "explanation_en": "**B** is correct: model outputs can differ between calls, so test properties of the output (schema, key facts, label) or use an eval with graders. **A** — sampling parameters are removed on newer models, and even before they did not guarantee identical output. **C** — this hides the problem. **D** — the Batches API changes mode and cost, not determinism.",
+      "difficulty": "standard"
+    },
+    {
+      "id": "m1-q07",
+      "topic": "Sampling parameters",
+      "question": "Code migrated from an older Claude model sends temperature=0.2 to a current model and now receives a 400 error. What is the correct change?",
+      "options": {
+        "A": "Remove the sampling parameter and steer behaviour via the prompt and effort.",
+        "B": "Change temperature to an integer value such as 0, because current models only reject fractional sampling values.",
+        "C": "Move the temperature value into the system prompt as text, so the model applies it to its own sampling.",
+        "D": "Replace temperature with top_k=1, which is still accepted and gives the same deterministic effect."
+      },
+      "correct": "A",
+      "explanation_pl": "Poprawna jest **A**: w obecnych modelach (i nowych wersjach API) `temperature`, `top_p` i `top_k` są usunięte i zwracają 400 — zachowanie kontroluje się promptem i `output_config.effort`. **B** i **D** — każdy z tych parametrów nadal zostanie odrzucony. **C** — wpisanie 'temperature' w prompt nic nie robi.",
+      "explanation_en": "**A** is correct: on current models (and new API versions) `temperature`, `top_p` and `top_k` are removed and return 400 — behaviour is controlled through the prompt and `output_config.effort`. **B** and **D** — any of these parameters is still rejected. **C** — writing 'temperature' in the prompt does nothing.",
+      "difficulty": "standard"
+    },
+    {
+      "id": "m1-q08",
+      "topic": "Hallucination mitigation",
+      "question": "A support bot sometimes invents refund policy details. Which change most directly reduces this?",
+      "options": {
+        "A": "Increase max_tokens so the model has room to be accurate.",
+        "B": "Ask the model to sound more confident.",
+        "C": "Switch to streaming responses.",
+        "D": "Provide the real policy documents, require answers only from them and allow 'I don't know'."
+      },
+      "correct": "D",
+      "explanation_pl": "Poprawna jest **D**: osadzenie w źródłach (grounding), pozwolenie na „nie wiem” i cytaty to główne sposoby ograniczania halucynacji. **A** — długość odpowiedzi nie wpływa na prawdziwość. **B** — pewny ton zwiększa ryzyko przekonujących błędów. **C** — streaming zmienia tylko sposób dostarczenia odpowiedzi.",
+      "explanation_en": "**D** is correct: grounding in sources, permission to say 'I don't know' and citations are the main hallucination mitigations. **A** — length does not affect truthfulness. **B** — a confident tone makes convincing errors more likely. **C** — streaming only changes how the response is delivered.",
+      "difficulty": "standard"
+    },
+    {
+      "id": "m1-q09",
+      "topic": "max_tokens",
+      "question": "A report generator sometimes returns reports that end mid-sentence. The response's stop_reason is max_tokens. What happened and what should you do?",
+      "options": {
+        "A": "The model refused; rephrase the prompt.",
+        "B": "It hit the max_tokens cap; raise the limit (streaming for large values) and handle this stop reason.",
+        "C": "The context window is full; delete the system prompt.",
+        "D": "The network dropped the connection mid-response; retry the request with the same settings until it completes."
+      },
+      "correct": "B",
+      "explanation_pl": "Poprawna jest **B**: `stop_reason: \"max_tokens\"` oznacza, że odpowiedź dobiła do limitu `max_tokens` i została ucięta. Należy zwiększyć limit (dla dużych wartości używać streamingu, by uniknąć timeoutów) i obsługiwać ten przypadek w kodzie. **A** — odmowa ma `stop_reason: \"refusal\"`. **C** — to nie jest problem okna kontekstu. **D** — to nie błąd sieci; ponowienie z tymi samymi ustawieniami da ten sam efekt.",
+      "explanation_en": "**B** is correct: `stop_reason: \"max_tokens\"` means the response hit the `max_tokens` cap and was truncated. Raise the cap (use streaming for large values to avoid timeouts) and handle this case in code. **A** — a refusal has `stop_reason: \"refusal\"`. **C** — this is not a context window issue. **D** — not a network error; retrying with the same settings gives the same result.",
+      "difficulty": "standard"
+    },
+    {
+      "id": "m1-q10",
+      "topic": "Model awareness of max_tokens",
+      "question": "A developer sets max_tokens=300 expecting Claude to write a short, complete summary. Why might this not work as intended?",
+      "options": {
+        "A": "The model doesn't see max_tokens; request length in the prompt and keep max_tokens as a safety cap.",
+        "B": "max_tokens below 1000 is rejected by the API.",
+        "C": "max_tokens only limits the thinking phase, so the visible answer can still be as long as the model decides.",
+        "D": "max_tokens is measured in words, so a limit of 300 is far too long for a short summary and is ignored."
+      },
+      "correct": "A",
+      "explanation_pl": "Poprawna jest **A**: model nie wie o `max_tokens` — to twarde ucięcie po stronie API. Żądaną długość podaje się w prompcie, a `max_tokens` traktuje jako bezpiecznik. **B** — małe wartości są dozwolone. **C** — limit obejmuje całe wyjście, łącznie z myśleniem. **D** — jednostką są tokeny, nie słowa.",
+      "explanation_en": "**A** is correct: the model is unaware of `max_tokens` — it is a hard cutoff on the API side. Request the desired length in the prompt and treat `max_tokens` as a safety cap. **B** — small values are allowed. **C** — the cap covers all output, including thinking. **D** — the unit is tokens, not words.",
+      "difficulty": "standard"
+    },
+    {
+      "id": "m1-q11",
+      "topic": "Model selection",
+      "question": "A team is starting a new, complex document-analysis feature and is unsure which Claude model to use. What is the recommended process?",
+      "options": {
+        "A": "Start with the cheapest model in production and only upgrade if enough users complain about answer quality.",
+        "B": "Pick the model with the largest context window regardless of the task, since a bigger window always yields better answers.",
+        "C": "Start with a capable model to set a quality bar on an eval, then test cheaper models or lower effort.",
+        "D": "Use a different model for every request to average out errors."
+      },
+      "correct": "C",
+      "explanation_pl": "Poprawna jest **C**: najpierw ustala się, co jest osiągalne (mocny model + ewaluacja), a potem optymalizuje koszt, sprawdzając tańsze modele lub niższy `effort` na tym samym zestawie testów. **A** — bez punktu odniesienia nie wiadomo, ile jakości tracisz. **B** — rozmiar okna nie jest jedynym kryterium. **D** — losowe mieszanie modeli utrudnia kontrolę jakości.",
+      "explanation_en": "**C** is correct: first establish what is achievable (capable model + eval), then optimise cost by testing cheaper models or lower `effort` on the same test set. **A** — without a baseline you cannot tell how much quality you lose. **B** — window size is not the only criterion. **D** — randomly mixing models makes quality control harder.",
+      "difficulty": "standard"
+    },
+    {
+      "id": "m1-q12",
+      "topic": "Haiku use case",
+      "question": "You need to classify 2 million short customer messages into 5 categories with low latency and minimal cost. Which model tier is the most natural first candidate to evaluate?",
+      "options": {
+        "A": "Fable, because it is the most capable.",
+        "B": "Haiku, because it is fastest and cheapest for simple, high-volume tasks.",
+        "C": "Opus with maximum effort, because even simple classification needs deep reasoning to be accurate.",
+        "D": "Any model, because cost is the same across tiers."
+      },
+      "correct": "B",
+      "explanation_pl": "Poprawna jest **B**: prosta klasyfikacja o ogromnym wolumenie i niskim opóźnieniu to typowy przypadek dla Haiku — warto go zweryfikować na ewaluacji. **A** i **C** — najmocniejsze modele i maksymalny effort są tu zbyt drogie i wolne. **D** — ceny różnią się znacząco między poziomami modeli.",
+      "explanation_en": "**B** is correct: simple classification at huge volume and low latency is the classic Haiku use case — verify it on an eval. **A** and **C** — top models and maximum effort are too expensive and slow here. **D** — prices differ significantly between model tiers.",
+      "difficulty": "standard"
+    },
+    {
+      "id": "m1-q13",
+      "topic": "Cost per completed task",
+      "question": "Model X costs half as much per request as model Y, but on your agent task it needs three times as many turns and retries to finish. How should you compare them?",
+      "options": {
+        "A": "Model X is cheaper, because a lower per-request price always means a lower total bill regardless of turns.",
+        "B": "Compare only output token prices, since output tokens dominate the cost of agent tasks.",
+        "C": "Compare only the latency of the first request, which predicts the cost of the whole task.",
+        "D": "Compare cost per completed task, including extra turns and retries."
+      },
+      "correct": "D",
+      "explanation_pl": "Poprawna jest **D**: liczy się koszt ukończonego zadania. Tańsze zapytanie, które wymaga wielu dodatkowych tur i ponowień, może w sumie kosztować więcej. **A**, **B**, **C** — patrzą na fragment kosztu zamiast na całość.",
+      "explanation_en": "**D** is correct: what counts is cost per completed task. A cheaper request that needs many extra turns and retries can cost more in total. **A**, **B**, **C** — each looks at a fragment of the cost instead of the whole.",
+      "difficulty": "standard"
+    },
+    {
+      "id": "m1-q14",
+      "topic": "Adaptive thinking",
+      "question": "On current Claude models, how should a developer enable extended reasoning for a hard multi-step problem?",
+      "options": {
+        "A": "thinking: {type: 'enabled', budget_tokens: 32000}, which reserves a fixed reasoning budget",
+        "B": "thinking: {type: 'adaptive'}, with depth controlled via output_config.effort",
+        "C": "Add 'think step by step' to the prompt and set temperature to 1 so the model explores more reasoning paths.",
+        "D": "Prefill the assistant turn with '<thinking>'."
+      },
+      "correct": "B",
+      "explanation_pl": "Poprawna jest **B**: w obecnych modelach używa się adaptive thinking — model sam decyduje, ile myśleć, a głębokość reguluje `effort`. **A** — `budget_tokens` jest przestarzały / odrzucany (400) w nowych modelach. **C** — temperature jest usunięta. **D** — prefill zwraca 400 w obecnych modelach.",
+      "explanation_en": "**B** is correct: current models use adaptive thinking — the model decides how much to think, and `effort` controls depth. **A** — `budget_tokens` is deprecated / rejected (400) on newer models. **C** — temperature is removed. **D** — prefill returns 400 on current models.",
+      "difficulty": "standard"
+    },
+    {
+      "id": "m1-q15",
+      "topic": "Effort parameter",
+      "question": "A chat assistant answers simple FAQ questions but feels slow and token-hungry. Which change is most appropriate?",
+      "options": {
+        "A": "Lower output_config.effort (e.g. to low) and verify quality on an eval.",
+        "B": "Raise effort to max so the model resolves questions in fewer, faster steps overall.",
+        "C": "Remove the system prompt.",
+        "D": "Increase max_tokens to 128K so answers never get cut off and users stop waiting for retries."
+      },
+      "correct": "A",
+      "explanation_pl": "Poprawna jest **A**: niski `effort` zmniejsza ilość myślenia i tokenów — dobry wybór dla prostych zadań, ale zmianę trzeba potwierdzić ewaluacją. **B** — max zwiększa koszt i czas. **C** — usunięcie promptu systemowego pogorszy jakość. **D** — wyższy limit nie przyspiesza odpowiedzi.",
+      "explanation_en": "**A** is correct: low `effort` reduces thinking and tokens — a good fit for simple tasks, but confirm the change with an eval. **B** — max increases cost and time. **C** — removing the system prompt hurts quality. **D** — a higher cap does not speed anything up.",
+      "difficulty": "standard"
+    },
+    {
+      "id": "m1-q16",
+      "topic": "Thinking billing",
+      "question": "A team sets thinking display to 'omitted' to save money. Does this reduce cost?",
+      "options": {
+        "A": "Yes, omitted thinking is free.",
+        "B": "Yes; omitted thinking is never sent back to you, so it is billed at the cheaper input-token rate instead of output.",
+        "C": "No; display only affects visibility, thinking is still billed as output. Lower effort instead.",
+        "D": "No, because thinking is billed per request at a flat fee."
+      },
+      "correct": "C",
+      "explanation_pl": "Poprawna jest **C**: parametr `display` decyduje tylko o tym, czy widać myślenie (lub jego podsumowanie). Myślenie odbywa się i jest płatne jak tokeny wyjściowe. Aby je ograniczyć, obniża się `effort`. **A**, **B**, **D** — błędnie opisują rozliczenie.",
+      "explanation_en": "**C** is correct: `display` only controls whether thinking (or its summary) is visible. Thinking still happens and is billed as output tokens. To reduce it, lower `effort`. **A**, **B**, **D** — misdescribe billing.",
+      "difficulty": "standard"
+    },
+    {
+      "id": "m1-q17",
+      "topic": "Refusal stop reason",
+      "question": "Your code reads response.content[0].text directly. Occasionally it crashes or shows empty output, and the HTTP status is 200. What should the code do first?",
+      "options": {
+        "A": "Retry every request three times and keep the first response that contains any text.",
+        "B": "Check stop_reason and each content block's type before reading the text.",
+        "C": "Switch from the SDK to the REST API, which always returns the text answer as the first content block.",
+        "D": "Wrap the call in a try/except for HTTP 500, since empty output means a server error occurred."
+      },
+      "correct": "B",
+      "explanation_pl": "Poprawna jest **B**: odpowiedź HTTP 200 może zakończyć się odmową (`refusal`), ucięciem (`max_tokens`) lub żądaniem narzędzia (`tool_use`), a pierwszy blok nie musi być tekstem (np. `thinking`). Trzeba sprawdzić `stop_reason` i typ bloku. **A** — ślepe ponawianie nie rozwiązuje przyczyny. **C** — REST zwróci to samo. **D** — to nie jest błąd 500.",
+      "explanation_en": "**B** is correct: an HTTP 200 response can end with a refusal, truncation (`max_tokens`) or a tool request (`tool_use`), and the first block need not be text (e.g. `thinking`). Check `stop_reason` and block type. **A** — blind retries don't fix the cause. **C** — REST returns the same thing. **D** — this is not a 500 error.",
+      "difficulty": "standard"
+    },
+    {
+      "id": "m1-q18",
+      "topic": "Model IDs and capabilities",
+      "question": "How can an application programmatically discover a model's context window and maximum output tokens?",
+      "options": {
+        "A": "Parse the model name string.",
+        "B": "Send increasingly large prompts until one fails.",
+        "C": "It is not possible programmatically; the values must be hardcoded from release notes and updated by hand.",
+        "D": "Query the Models API, which returns max_input_tokens, max_tokens and capabilities."
+      },
+      "correct": "D",
+      "explanation_pl": "Poprawna jest **D**: Models API zwraca m.in. `max_input_tokens` (okno kontekstu), `max_tokens` (limit wyjścia) i `capabilities`. **A** — nazwa nie zawiera tych informacji. **B** — kosztowne i zawodne. **C** — nieprawda, istnieje dedykowany endpoint.",
+      "explanation_en": "**D** is correct: the Models API returns `max_input_tokens` (context window), `max_tokens` (output cap) and `capabilities`, among others. **A** — the name does not contain this information. **B** — expensive and unreliable. **C** — false; there is a dedicated endpoint.",
+      "difficulty": "standard"
+    },
+    {
+      "id": "m1-q19",
+      "topic": "System prompt role",
+      "question": "Where should you place stable instructions such as the assistant's role, tone and policies?",
+      "options": {
+        "A": "In the system prompt, keeping it stable so it can also benefit from prompt caching.",
+        "B": "Repeated at the end of every user message, so the most recent instructions always carry the most weight.",
+        "C": "In the assistant prefill.",
+        "D": "In the description of the max_tokens parameter, which the model reads before each response."
+      },
+      "correct": "A",
+      "explanation_pl": "Poprawna jest **A**: prompt systemowy służy do roli, zasad i stałego kontekstu; jego stałość sprzyja cache'owaniu prefiksu. **B** — powielanie zwiększa koszt i bałagan. **C** — prefill jest niedostępny w obecnych modelach. **D** — nie ma takiego miejsca.",
+      "explanation_en": "**A** is correct: the system prompt holds role, rules and stable context; keeping it stable helps prefix caching. **B** — repetition adds cost and clutter. **C** — prefill is unavailable on current models. **D** — no such place exists.",
+      "difficulty": "standard"
+    },
+    {
+      "id": "m1-q20",
+      "topic": "Few-shot examples",
+      "question": "Outputs are inconsistent in format across edge cases. Which prompting technique is most likely to help?",
+      "options": {
+        "A": "Remove all formatting instructions and rely on the model's defaults, since explicit rules tend to confuse current models.",
+        "B": "Add several diverse, correct examples in <example> tags, covering edge cases.",
+        "C": "Add the same example ten times.",
+        "D": "Use uppercase for every instruction."
+      },
+      "correct": "B",
+      "explanation_pl": "Poprawna jest **B**: few-shot z różnorodnymi, poprawnymi przykładami w tagach silnie kształtuje format i obsługę przypadków brzegowych. **A** — pogarsza spójność. **C** — powtarzanie jednego przykładu powoduje nadmierne dopasowanie do niego. **D** — krzykliwe instrukcje mogą powodować nadreakcję w nowych modelach.",
+      "explanation_en": "**B** is correct: few-shot with diverse, correct examples in tags strongly shapes format and edge-case handling. **A** — reduces consistency. **C** — repeating one example over-fits to it. **D** — shouting instructions can cause over-triggering in new models.",
+      "difficulty": "standard"
+    },
+    {
+      "id": "m1-q21",
+      "topic": "Choosing the tier",
+      "question": "A task is: extract invoice number, date and total from each uploaded invoice. Which architecture is most appropriate?",
+      "options": {
+        "A": "A multi-agent system with an orchestrator and five sub-agents.",
+        "B": "An autonomous agent with web search.",
+        "C": "A single API call per invoice with structured outputs.",
+        "D": "A fine-tuned custom model."
+      },
+      "correct": "C",
+      "explanation_pl": "Poprawna jest **C**: to dobrze zdefiniowana ekstrakcja — wystarczy jedno wywołanie ze structured outputs. Zasada: zaczynaj od najprostszego poziomu. **A** i **B** — agent i multi-agent dodają koszt, opóźnienie i ryzyko bez korzyści. **D** — fine-tuning nie jest potrzebny.",
+      "explanation_en": "**C** is correct: this is well-defined extraction — one call with structured outputs is enough. Rule: start at the simplest tier. **A** and **B** — agents and multi-agent setups add cost, latency and risk without benefit. **D** — fine-tuning is unnecessary.",
+      "difficulty": "standard"
+    },
+    {
+      "id": "m1-q22",
+      "topic": "Structured outputs",
+      "question": "A pipeline asks Claude to 'respond only in JSON' and then parses with json.loads. It fails occasionally. What is the most robust fix?",
+      "options": {
+        "A": "Use structured outputs (output_config.format or messages.parse) so output matches the schema.",
+        "B": "Strip everything before the first '{' and after the last '}' with a regex, then retry the parse when it fails.",
+        "C": "Prefill the assistant message with '{'.",
+        "D": "Add 'IMPORTANT: RESPOND WITH JSON ONLY!!!' to the system prompt, which current models always obey."
+      },
+      "correct": "A",
+      "explanation_pl": "Poprawna jest **A**: structured outputs ograniczają odpowiedź do zgodnej ze schematem — to gwarancja, a nie prośba. **B** — kruche obejście. **C** — prefill zwraca 400 w obecnych modelach. **D** — mocniejsze sformułowanie nie daje gwarancji.",
+      "explanation_en": "**A** is correct: structured outputs constrain the response to match the schema — a guarantee, not a request. **B** — fragile workaround. **C** — prefill returns 400 on current models. **D** — stronger wording gives no guarantee.",
+      "difficulty": "standard"
+    },
+    {
+      "id": "m1-q23",
+      "topic": "Prefill removed",
+      "question": "Legacy code ends the messages array with an assistant message containing '{\"result\":' to force JSON. On a current model this returns 400. What should replace it?",
+      "options": {
+        "A": "Send the prefill as a user message instead.",
+        "B": "Put the prefill in a stop sequence.",
+        "C": "Downgrade to the oldest model available permanently.",
+        "D": "Structured outputs via output_config.format, or clear format instructions in the system prompt."
+      },
+      "correct": "D",
+      "explanation_pl": "Poprawna jest **D**: prefill (ostatnia tura asystenta) jest usunięty w obecnych modelach; format kontroluje się structured outputs lub instrukcjami. **A** — zmienia znaczenie rozmowy i nie wymusza formatu. **B** — stop sequence zatrzymuje generowanie, nie wymusza początku. **C** — rezygnacja z nowych modeli to nie rozwiązanie.",
+      "explanation_en": "**D** is correct: prefill (a final assistant turn) is removed on current models; control format with structured outputs or instructions. **A** — changes the conversation's meaning and doesn't enforce format. **B** — a stop sequence stops generation, it doesn't force a start. **C** — abandoning new models is not a solution.",
+      "difficulty": "standard"
+    },
+    {
+      "id": "m1-q24",
+      "topic": "Message Batches API",
+      "question": "Every night you must summarise 50,000 support tickets; results are needed by morning. What is the most cost-effective approach?",
+      "options": {
+        "A": "Send 50,000 streaming requests in parallel, since streaming is billed at a lower rate than standard requests.",
+        "B": "Use the Message Batches API, processed asynchronously at roughly half the price.",
+        "C": "Concatenate all tickets into one giant prompt.",
+        "D": "Use the highest effort setting so the job finishes faster and the total bill goes down."
+      },
+      "correct": "B",
+      "explanation_pl": "Poprawna jest **B**: praca niepilna i masowa to idealny przypadek dla Batches API — ok. 50% taniej, wyniki asynchronicznie (zwykle w ciągu 24 h). **A** — droższe i uderza w limity zapytań. **C** — przekroczy okno kontekstu i pogorszy jakość. **D** — wyższy effort zwiększa koszt.",
+      "explanation_en": "**B** is correct: non-urgent bulk work is the ideal Batches API case — about 50% cheaper, results asynchronous (usually within 24 h). **A** — more expensive and hits rate limits. **C** — exceeds the context window and hurts quality. **D** — higher effort increases cost.",
+      "difficulty": "standard"
+    },
+    {
+      "id": "m1-q25",
+      "topic": "Batch results ordering",
+      "question": "After a batch ends, a developer maps results to input rows by their position in the results list. Some summaries end up attached to the wrong tickets. Why?",
+      "options": {
+        "A": "Results can arrive in any order; match them using each request's custom_id.",
+        "B": "The batch was corrupted and must be resubmitted.",
+        "C": "The Batches API sorts results alphabetically by content.",
+        "D": "Results are returned in reverse order."
+      },
+      "correct": "A",
+      "explanation_pl": "Poprawna jest **A**: wyniki batcha przychodzą w dowolnej kolejności — należy je łączyć po `custom_id`, nigdy po pozycji. **B**, **C**, **D** — nie opisują rzeczywistego zachowania API.",
+      "explanation_en": "**A** is correct: batch results arrive in any order — join them on `custom_id`, never by position. **B**, **C**, **D** — do not describe actual API behaviour.",
+      "difficulty": "standard"
+    },
+    {
+      "id": "m1-q26",
+      "topic": "Batch result types",
+      "question": "When processing Message Batch results, which result types should your code handle?",
+      "options": {
+        "A": "Only succeeded; other results are silently dropped by the API.",
+        "B": "Only succeeded and errored.",
+        "C": "succeeded, errored, canceled and expired.",
+        "D": "pending and done."
+      },
+      "correct": "C",
+      "explanation_pl": "Poprawna jest **C**: każdy wynik ma typ `succeeded`, `errored`, `canceled` lub `expired` — kod powinien obsłużyć wszystkie (np. ponowić błędne i wygasłe). **A** i **B** — pomijają przypadki. **D** — to nie są typy wyników.",
+      "explanation_en": "**C** is correct: each result is `succeeded`, `errored`, `canceled` or `expired` — code should handle all of them (e.g. retry errored and expired). **A** and **B** — miss cases. **D** — these are not result types.",
+      "difficulty": "standard"
+    },
+    {
+      "id": "m1-q27",
+      "topic": "API authentication",
+      "question": "A developer commits the API key in source code to share the project with a teammate. What is the correct practice?",
+      "options": {
+        "A": "Commit it, but only to a private repository, since private repositories are not exposed and the key stays safe there.",
+        "B": "Base64-encode the key in the source so it can't be read by anyone browsing the repository.",
+        "C": "Paste the key into the system prompt, where only the model can see it and it never reaches git.",
+        "D": "Keep keys out of code (env vars or a secrets manager) and rotate the leaked key."
+      },
+      "correct": "D",
+      "explanation_pl": "Poprawna jest **D**: klucze trzyma się poza kodem (zmienna `ANTHROPIC_API_KEY`, menedżer sekretów), a ujawniony klucz należy unieważnić i wygenerować nowy. **A** — prywatne repo nadal jest ryzykiem. **B** — base64 to nie szyfrowanie. **C** — prompt to nie miejsce na sekrety.",
+      "explanation_en": "**D** is correct: keep keys outside code (`ANTHROPIC_API_KEY`, a secrets manager), and revoke and replace a leaked key. **A** — a private repo is still a risk. **B** — base64 is not encryption. **C** — prompts are not a place for secrets.",
+      "difficulty": "standard"
+    },
+    {
+      "id": "m1-q28",
+      "topic": "REST headers",
+      "question": "Calling the Messages API directly over HTTP, which headers are required besides content-type?",
+      "options": {
+        "A": "Basic auth and x-model.",
+        "B": "x-api-key and anthropic-version.",
+        "C": "x-session-id and x-api-key.",
+        "D": "No headers; the key is passed as a query parameter."
+      },
+      "correct": "B",
+      "explanation_pl": "Poprawna jest **B**: wywołanie REST `POST /v1/messages` wymaga nagłówka `x-api-key` (klucz) oraz `anthropic-version` (wersja API). **A** — model podaje się w treści. **C** — nie ma nagłówka sesji. **D** — klucza nie przekazuje się w URL.",
+      "explanation_en": "**B** is correct: a REST call to `POST /v1/messages` requires `x-api-key` (the key) and `anthropic-version` (API version). **A** — the model goes in the body. **C** — there is no session header. **D** — the key is not passed in the URL.",
+      "difficulty": "standard"
+    },
+    {
+      "id": "m1-q29",
+      "topic": "Response content blocks",
+      "question": "With adaptive thinking enabled, a developer's code assumes response.content[0] is always the text answer. What is wrong?",
+      "options": {
+        "A": "Nothing; text is always first.",
+        "B": "Content is a string, not a list, so indexing content[0] returns only the first character.",
+        "C": "content is a list of typed blocks (thinking, text, tool_use); check each block's type.",
+        "D": "The answer is always in response.thinking when thinking is enabled, and content[0] only holds a summary of it."
+      },
+      "correct": "C",
+      "explanation_pl": "Poprawna jest **C**: `content` to lista bloków różnego typu — przy myśleniu pierwszy blok może być `thinking`, a przy narzędziach pojawia się `tool_use`. Trzeba filtrować po `type`. **A** — nieprawda przy myśleniu. **B** — to lista. **D** — nie ma takiego pola z odpowiedzią.",
+      "explanation_en": "**C** is correct: `content` is a list of typed blocks — with thinking the first block may be `thinking`, with tools there may be `tool_use`. Filter by `type`. **A** — false when thinking is on. **B** — it is a list. **D** — no such answer field exists.",
+      "difficulty": "standard"
+    },
+    {
+      "id": "m1-q30",
+      "topic": "Streaming purpose",
+      "question": "Why should you use streaming for requests with a very large max_tokens (e.g. 64K or more)?",
+      "options": {
+        "A": "Streaming is billed at a lower rate per token, which makes large outputs cheaper to produce.",
+        "B": "Streaming disables thinking, so long responses finish faster and stay within the HTTP timeout.",
+        "C": "Non-streaming requests ignore max_tokens above a certain size, so long outputs are only produced when streaming.",
+        "D": "Long non-streaming requests risk HTTP timeouts; streaming keeps the connection active."
+      },
+      "correct": "D",
+      "explanation_pl": "Poprawna jest **D**: długie generowanie bez streamingu może przekroczyć timeout HTTP; streaming (SSE) utrzymuje połączenie i pozwala pokazywać postęp. SDK wręcz wymagają streamingu dla bardzo dużych `max_tokens`. **A** — cena jest taka sama. **B** — streaming nie wyłącza myślenia. **C** — nieprawda.",
+      "explanation_en": "**D** is correct: long generation without streaming can exceed HTTP timeouts; streaming (SSE) keeps the connection alive and shows progress. SDKs even require streaming for very large `max_tokens`. **A** — same price. **B** — streaming doesn't disable thinking. **C** — false.",
+      "difficulty": "standard"
+    },
+    {
+      "id": "m1-q31",
+      "topic": "Streaming events",
+      "question": "In a streamed Messages response, where do you find the final stop_reason and output token usage?",
+      "options": {
+        "A": "In the message_delta event near the end of the stream.",
+        "B": "In the first content_block_start event, which announces the stop reason and total usage up front.",
+        "C": "In every ping event, which carries a running total of usage and the latest stop reason.",
+        "D": "Only by making a second non-streaming request with the same input after the stream ends."
+      },
+      "correct": "A",
+      "explanation_pl": "Poprawna jest **A**: zdarzenie `message_delta` (przed `message_stop`) zawiera `stop_reason` i końcowe `usage`. **B** — `content_block_start` otwiera blok treści. **C** — `ping` to sygnał podtrzymania połączenia. **D** — nie trzeba; helper `get_final_message()` też to składa.",
+      "explanation_en": "**A** is correct: the `message_delta` event (before `message_stop`) carries `stop_reason` and final `usage`. **B** — `content_block_start` opens a content block. **C** — `ping` is a keep-alive. **D** — unnecessary; the `get_final_message()` helper assembles it too.",
+      "difficulty": "standard"
+    },
+    {
+      "id": "m1-q32",
+      "topic": "SDK helpers",
+      "question": "You stream a response only to avoid timeouts and don't need incremental output. What is the simplest correct way to get the full message in Python?",
+      "options": {
+        "A": "Manually concatenate every raw SSE line and parse JSON yourself.",
+        "B": "Use client.messages.stream(...) and call get_final_message() on the stream.",
+        "C": "Call messages.create twice and merge results.",
+        "D": "Streaming cannot return a full message object."
+      },
+      "correct": "B",
+      "explanation_pl": "Poprawna jest **B**: SDK udostępnia helper `get_final_message()`, który składa pełną wiadomość ze strumienia. Zasada: nie implementuj na nowo tego, co daje SDK. **A** — zbędne i podatne na błędy. **C** — dwa wywołania to podwójny koszt. **D** — nieprawda.",
+      "explanation_en": "**B** is correct: the SDK provides `get_final_message()`, which assembles the full message from the stream. Principle: don't reimplement SDK functionality. **A** — unnecessary and error-prone. **C** — two calls double the cost. **D** — false.",
+      "difficulty": "standard"
+    },
+    {
+      "id": "m1-q33",
+      "topic": "Async client",
+      "question": "A FastAPI service handles many concurrent users and calls Claude in each request handler. Which client choice fits best?",
+      "options": {
+        "A": "The synchronous client protected by a global lock, which serialises calls so rate limits are never exceeded.",
+        "B": "A new synchronous client created for each request, so users never share a connection.",
+        "C": "AsyncAnthropic with await, so concurrent calls don't block the event loop.",
+        "D": "The Batches API for each user message, since it handles concurrency on the server side."
+      },
+      "correct": "C",
+      "explanation_pl": "Poprawna jest **C**: w aplikacji asynchronicznej używa się `AsyncAnthropic`, by wywołania nie blokowały pętli zdarzeń (przy zachowaniu limitów zapytań). **A** — globalna blokada serializuje ruch. **B** — absurdalny narzut. **D** — Batches API jest asynchroniczne w godzinach, nie dla interaktywnego czatu.",
+      "explanation_en": "**C** is correct: async apps use `AsyncAnthropic` so calls don't block the event loop (while respecting rate limits). **A** — a global lock serialises traffic. **B** — absurd overhead. **D** — the Batches API takes hours; not for interactive chat.",
+      "difficulty": "standard"
+    },
+    {
+      "id": "m1-q34",
+      "topic": "Error 429",
+      "question": "Your app receives HTTP 429 during a traffic spike. What is the correct handling?",
+      "options": {
+        "A": "Treat it as a bad request and fix the payload.",
+        "B": "Immediately retry in a tight loop until it succeeds.",
+        "C": "Switch API keys randomly to bypass the limit.",
+        "D": "Back off and retry, honouring retry-after, and consider smoothing traffic."
+      },
+      "correct": "D",
+      "explanation_pl": "Poprawna jest **D**: 429 oznacza przekroczenie limitu — należy odczekać (nagłówek `retry-after`, wykładniczy backoff z jitterem) i ewentualnie wygładzić ruch lub podnieść limity. **A** — to nie błąd treści zapytania. **B** — pogarsza sytuację. **C** — obchodzenie limitów to złe praktyki.",
+      "explanation_en": "**D** is correct: 429 means a rate limit was hit — wait (`retry-after` header, exponential backoff with jitter) and consider smoothing traffic or raising limits. **A** — not a payload error. **B** — makes it worse. **C** — circumventing limits is bad practice.",
+      "difficulty": "standard"
+    },
+    {
+      "id": "m1-q35",
+      "topic": "Error 400",
+      "question": "A request fails with HTTP 400 invalid_request_error. What should the retry logic do?",
+      "options": {
+        "A": "Not retry automatically; the request itself is invalid and must be fixed.",
+        "B": "Retry with exponential backoff up to 10 times, since validation errors usually clear after a short wait.",
+        "C": "Retry once with a different model.",
+        "D": "Retry after waiting for retry-after."
+      },
+      "correct": "A",
+      "explanation_pl": "Poprawna jest **A**: 400 oznacza błąd w zapytaniu (np. nieprawidłowy parametr) — ponowienie da ten sam wynik. Trzeba poprawić zapytanie. **B**, **C**, **D** — ponawianie pasuje do 429/5xx, nie do 400.",
+      "explanation_en": "**A** is correct: 400 means the request is invalid (e.g. a bad parameter) — retrying gives the same result. Fix the request. **B**, **C**, **D** — retries fit 429/5xx, not 400.",
+      "difficulty": "standard"
+    },
+    {
+      "id": "m1-q36",
+      "topic": "Error 529 / 5xx",
+      "question": "A request returns 529 (overloaded). Which statement is correct?",
+      "options": {
+        "A": "Your API key has been revoked.",
+        "B": "The prompt is too long.",
+        "C": "A transient server-side condition; retry with exponential backoff (the SDK does this by default).",
+        "D": "Your account has been flagged for overuse, so you must contact support before sending any more requests."
+      },
+      "correct": "C",
+      "explanation_pl": "Poprawna jest **C**: 529 i inne 5xx to przejściowe problemy po stronie serwera — ponawia się je z backoffem; SDK domyślnie robi 2 ponowienia. **A** — to byłby 401. **B** — zbyt długi prompt daje 400. **D** — nie jest wymagane.",
+      "explanation_en": "**C** is correct: 529 and other 5xx are transient server-side issues — retry with backoff; the SDK retries twice by default. **A** — that would be 401. **B** — an over-long prompt gives 400. **D** — not required.",
+      "difficulty": "standard"
+    },
+    {
+      "id": "m1-q37",
+      "topic": "Exception handling",
+      "question": "Which error-handling style is recommended with the Python SDK?",
+      "options": {
+        "A": "Catch Exception and log 'something went wrong'.",
+        "B": "Catch specific exception classes, most specific first, so retryable errors are handled differently.",
+        "C": "Parse the error message text with string matching.",
+        "D": "Ignore errors; the SDK handles all of them."
+      },
+      "correct": "B",
+      "explanation_pl": "Poprawna jest **B**: łapanie konkretnych klas wyjątków od najbardziej szczegółowych pozwala odróżnić błędy do ponowienia (429, 5xx, sieć) od takich, których ponawiać nie wolno (400, 404). **A** — gubi tę informację. **C** — kruche. **D** — SDK ponawia tylko część błędów i ograniczoną liczbę razy.",
+      "explanation_en": "**B** is correct: catching specific exception classes, most specific first, separates retryable errors (429, 5xx, network) from non-retryable ones (400, 404). **A** — loses that information. **C** — fragile. **D** — the SDK retries only some errors a limited number of times.",
+      "difficulty": "standard"
+    },
+    {
+      "id": "m1-q38",
+      "topic": "Stop reason tool_use",
+      "question": "A response arrives with stop_reason 'tool_use'. What does it mean for your application?",
+      "options": {
+        "A": "The model finished; display the text.",
+        "B": "The model refused the request.",
+        "C": "The answer was truncated by the output cap, so the request should be retried with a higher max_tokens value.",
+        "D": "Claude wants your code to run one or more tools and send back tool_result blocks."
+      },
+      "correct": "D",
+      "explanation_pl": "Poprawna jest **D**: `tool_use` oznacza, że model czeka na wykonanie narzędzi i odesłanie wyników (`tool_result`). **A** — zakończenie to `end_turn`. **B** — odmowa to `refusal`. **C** — ucięcie to `max_tokens`.",
+      "explanation_en": "**D** is correct: `tool_use` means the model is waiting for you to run tools and return `tool_result` blocks. **A** — completion is `end_turn`. **B** — a refusal is `refusal`. **C** — truncation is `max_tokens`.",
+      "difficulty": "standard"
+    },
+    {
+      "id": "m1-q39",
+      "topic": "Cloud platforms",
+      "question": "A bank must keep all AI traffic inside its existing AWS agreements, IAM and billing. How should it access Claude?",
+      "options": {
+        "A": "Through Amazon Bedrock using its dedicated SDK client and Bedrock model IDs.",
+        "B": "Through the first-party Anthropic client with base_url pointed to an AWS region.",
+        "C": "It cannot use Claude on AWS.",
+        "D": "Through a public proxy hosted on AWS that forwards requests to the Anthropic API endpoint."
+      },
+      "correct": "A",
+      "explanation_pl": "Poprawna jest **A**: Claude jest dostępny na Amazon Bedrock — używa się dedykowanego klienta (np. Mantle) i identyfikatorów modeli Bedrock, co pozwala zostać w ramach umów, IAM i rozliczeń AWS. **B** — dla platform chmurowych używa się ich klientów, nie podmiany `base_url`. **C** — nieprawda. **D** — publiczny proxy łamie wymagania bezpieczeństwa.",
+      "explanation_en": "**A** is correct: Claude is available on Amazon Bedrock — use the dedicated client (e.g. Mantle) and Bedrock model IDs, staying within AWS agreements, IAM and billing. **B** — for cloud platforms use their clients, not a `base_url` override. **C** — false. **D** — a public proxy breaks security requirements.",
+      "difficulty": "standard"
+    },
+    {
+      "id": "m1-q40",
+      "topic": "Feature availability",
+      "question": "A team on a cloud platform finds that a new beta feature documented for the Claude API is unavailable. What is the most likely explanation?",
+      "options": {
+        "A": "Their API key is invalid.",
+        "B": "Feature availability differs between platforms; new features often reach the Claude API first.",
+        "C": "Beta features are only available on weekends, when traffic is lower and spare capacity is reserved for them.",
+        "D": "They must enable streaming to unlock beta features, because betas are only delivered over server-sent events."
+      },
+      "correct": "B",
+      "explanation_pl": "Poprawna jest **B**: zakres funkcji różni się między Claude API a platformami partnerskimi (Bedrock, Vertex, Foundry); nowe funkcje często trafiają najpierw do Claude API. To ważne kryterium wyboru platformy. **A**, **C**, **D** — nie wyjaśniają różnic w dostępności.",
+      "explanation_en": "**B** is correct: feature availability differs between the Claude API and partner platforms (Bedrock, Vertex, Foundry); new features often land on the Claude API first. It is an important platform-choice criterion. **A**, **C**, **D** — don't explain availability differences.",
+      "difficulty": "standard"
+    },
+    {
+      "id": "m1-q41",
+      "topic": "Usage reporting",
+      "question": "Where can your application read how many input, output and cached tokens a request used?",
+      "options": {
+        "A": "Only in the monthly invoice.",
+        "B": "By counting characters in the response and dividing by four, which matches the billing unit exactly.",
+        "C": "In the response's usage object (input, output and cache tokens).",
+        "D": "In the stop_reason field."
+      },
+      "correct": "C",
+      "explanation_pl": "Poprawna jest **C**: każda odpowiedź zawiera obiekt `usage` z tokenami wejścia, wyjścia i cache — warto go logować do monitorowania kosztu. **A** — za późno i bez szczegółów. **B** — znaki to nie tokeny. **D** — `stop_reason` mówi, dlaczego model przestał.",
+      "explanation_en": "**C** is correct: every response includes a `usage` object with input, output and cache tokens — log it to monitor cost. **A** — too late and not granular. **B** — characters are not tokens. **D** — `stop_reason` says why the model stopped.",
+      "difficulty": "standard"
+    },
+    {
+      "id": "m1-q42",
+      "topic": "Multi-turn message format",
+      "question": "When building a multi-turn conversation for the Messages API, how should the messages array be structured?",
+      "options": {
+        "A": "A single string containing the whole transcript, with speaker names written before each line.",
+        "B": "Only the assistant messages, since the model already retains the user's input from earlier requests in the session.",
+        "C": "Messages with roles 'human' and 'bot', mirroring the format of the original completion API.",
+        "D": "A list of {role, content} objects alternating user and assistant, starting with user."
+      },
+      "correct": "D",
+      "explanation_pl": "Poprawna jest **D**: `messages` to lista obiektów `{role, content}` z turami `user` i `assistant` w kolejności, zaczynająca się od `user`. Prompt systemowy idzie w osobnym parametrze `system`. **A**, **B**, **C** — niezgodne z formatem API.",
+      "explanation_en": "**D** is correct: `messages` is a list of `{role, content}` objects with `user` and `assistant` turns in order, starting with `user`. The system prompt goes in the separate `system` parameter. **A**, **B**, **C** — don't match the API format.",
+      "difficulty": "standard"
+    },
+    {
+      "id": "m1-q43",
+      "topic": "Long documents placement",
+      "question": "You pass a 100-page contract and ask a specific question about it. What prompt layout is generally recommended?",
+      "options": {
+        "A": "Put the long document at the top (in <document> tags) and the question at the end.",
+        "B": "Put the question first and the document last, without tags.",
+        "C": "Split the document across ten separate API calls with no shared context.",
+        "D": "Summarise the document yourself before sending to avoid using tokens."
+      },
+      "correct": "A",
+      "explanation_pl": "Poprawna jest **A**: długie dokumenty umieszcza się na początku (w tagach XML), a pytanie i instrukcje na końcu — to zwykle poprawia jakość odpowiedzi. **B** — odwrotna kolejność jest mniej skuteczna. **C** — rozbicie bez wspólnego kontekstu gubi zależności. **D** — ręczne streszczenie gubi szczegóły, a okno kontekstu to pomieści.",
+      "explanation_en": "**A** is correct: put long documents at the top (in XML tags) and the question and instructions at the end — this usually improves answer quality. **B** — the reverse order is less effective. **C** — splitting without shared context loses dependencies. **D** — manual summarising loses detail, and the context window can hold it.",
+      "difficulty": "standard"
+    },
+    {
+      "id": "m1-q44",
+      "topic": "Opus 5.5 thinking",
+      "question": "Code that sent thinking: {type: 'disabled'} works on an older model but returns 400 on Claude Opus 5.5. What is the right way to make simple requests cheaper on this model?",
+      "options": {
+        "A": "Send thinking with budget_tokens: 0, which turns reasoning off on Opus 5.5 while keeping the same request shape.",
+        "B": "Omit thinking (or use adaptive) and lower output_config.effort, e.g. to low.",
+        "C": "Use an assistant prefill that closes the thinking block, so the model skips reasoning.",
+        "D": "Set max_tokens to 1."
+      },
+      "correct": "B",
+      "explanation_pl": "Poprawna jest **B**: w Claude Opus 5.5 myślenia nie da się wyłączyć — `disabled` i `budget_tokens` zwracają 400. Jedyną kontrolą jest `effort`, więc dla prostych zadań ustawia się np. `low`. **A** — `budget_tokens` jest odrzucany. **C** — prefill zwraca 400. **D** — utnie odpowiedź.",
+      "explanation_en": "**B** is correct: on Claude Opus 5.5 thinking cannot be disabled — `disabled` and `budget_tokens` return 400. Effort is the only control, so set e.g. `low` for simple tasks. **A** — `budget_tokens` is rejected. **C** — prefill returns 400. **D** — truncates the answer.",
+      "difficulty": "standard"
+    },
+    {
+      "id": "m1-q45",
+      "topic": "Refusal fallbacks",
+      "question": "A safety classifier occasionally declines legitimate requests on your primary model. Which option provides an automatic recovery path?",
+      "options": {
+        "A": "Retry the identical request indefinitely, since refusals are random and will eventually go through.",
+        "B": "Disable the safety classifiers for your organisation in the API settings, so legitimate requests are no longer declined.",
+        "C": "Configure fallbacks to re-run declined requests on another model, and still check stop_reason.",
+        "D": "Ignore the refusal and display empty content."
+      },
+      "correct": "C",
+      "explanation_pl": "Poprawna jest **C**: parametr `fallbacks` (server-side) pozwala automatycznie ponowić odrzucone zapytanie na innym modelu; mimo to trzeba sprawdzić końcowy `stop_reason`, bo model zapasowy też może odmówić. **A** — nieskończone ponawianie to koszt bez gwarancji. **B** — nie ma takiej opcji. **D** — psuje UX.",
+      "explanation_en": "**C** is correct: the server-side `fallbacks` parameter re-runs a declined request on another model automatically; still check the final `stop_reason`, as the fallback can refuse too. **A** — infinite retries cost money with no guarantee. **B** — no such option exists. **D** — breaks UX.",
+      "difficulty": "standard"
+    },
+    {
+      "id": "m1-q46",
+      "topic": "Grounding with citations",
+      "question": "Legal reviewers need to verify which sentence in a source document supports each claim in Claude's answer. Which feature helps most?",
+      "options": {
+        "A": "Citations on document blocks, returning cited passages with locations.",
+        "B": "Higher effort, so the model reasons more carefully and lists the supporting sentence for each claim it makes.",
+        "C": "Streaming.",
+        "D": "The Batches API."
+      },
+      "correct": "A",
+      "explanation_pl": "Poprawna jest **A**: funkcja Citations (`citations: {enabled: true}` na blokach dokumentów) zwraca cytowane fragmenty z lokalizacją (znaki/strony), co ułatwia weryfikację. **B** — nie daje odnośników. **C** i **D** — dotyczą sposobu dostarczenia/przetwarzania, nie źródeł.",
+      "explanation_en": "**A** is correct: Citations (`citations: {enabled: true}` on document blocks) return cited passages with locations (characters/pages), making verification easy. **B** — provides no references. **C** and **D** — about delivery/processing mode, not sources.",
+      "difficulty": "standard"
+    },
+    {
+      "id": "m1-q47",
+      "topic": "Tokens in other languages",
+      "question": "The same product description costs noticeably more tokens in Polish than in English. Why?",
+      "options": {
+        "A": "Polish requests are billed at a premium rate.",
+        "B": "Tokenization is more efficient for some languages, so Polish can need more tokens.",
+        "C": "Polish text is translated to English internally before processing, and both versions are billed as input.",
+        "D": "The API adds a language surcharge header."
+      },
+      "correct": "B",
+      "explanation_pl": "Poprawna jest **B**: tokenizer dzieli teksty różnych języków z różną efektywnością — ta sama treść po polsku może wymagać więcej tokenów. Stawka za token jest taka sama. **A**, **C**, **D** — nie istnieją takie mechanizmy.",
+      "explanation_en": "**B** is correct: the tokenizer splits different languages with different efficiency — the same content in Polish may need more tokens. The per-token rate is the same. **A**, **C**, **D** — no such mechanisms exist.",
+      "difficulty": "standard"
+    },
+    {
+      "id": "m1-q48",
+      "topic": "Interactive UX",
+      "question": "Users complain a chat feature 'freezes' for 15 seconds before showing a long answer all at once. What is the best UX improvement?",
+      "options": {
+        "A": "Switch to the Batches API.",
+        "B": "Lower max_tokens so answers are cut off sooner and appear faster.",
+        "C": "Add more examples to the system prompt so the model answers more quickly.",
+        "D": "Stream the response and render text deltas as they arrive."
+      },
+      "correct": "D",
+      "explanation_pl": "Poprawna jest **D**: streaming pokazuje tekst na bieżąco, co radykalnie skraca odczuwalne opóźnienie. **A** — Batches API jest jeszcze wolniejsze (asynchroniczne). **B** — ucina odpowiedzi. **C** — wydłuża prompt i nie rozwiązuje problemu.",
+      "explanation_en": "**D** is correct: streaming shows text as it is generated, dramatically reducing perceived latency. **A** — the Batches API is even slower (asynchronous). **B** — truncates answers. **C** — lengthens the prompt and doesn't solve the problem.",
+      "difficulty": "standard"
+    },
+    {
+      "id": "m1-q49",
+      "topic": "Pinning model IDs",
+      "question": "Why should production code reference an exact model ID in configuration rather than relying on whatever model is 'latest'?",
+      "options": {
+        "A": "So model changes happen deliberately, after evals, not silently in production.",
+        "B": "Because the API rejects unpinned model names after a one-week grace period ends.",
+        "C": "Because the latest models are always more expensive, and pinning guarantees the lowest available price over time.",
+        "D": "It makes no difference to behaviour; pinning only affects how usage appears on invoices."
+      },
+      "correct": "A",
+      "explanation_pl": "Poprawna jest **A**: przypięcie dokładnego ID modelu (w konfiguracji) sprawia, że zmiana modelu jest świadoma i poprzedzona ewaluacją, a zachowanie produkcji nie zmienia się po cichu. **B** i **C** — nieprawdziwe. **D** — różne modele zachowują się różnie.",
+      "explanation_en": "**A** is correct: pinning an exact model ID (in config) makes model changes deliberate and eval-gated, so production behaviour doesn't change silently. **B** and **C** — false. **D** — different models behave differently.",
+      "difficulty": "standard"
+    },
+    {
+      "id": "m1-q50",
+      "topic": "SDK retries default",
+      "question": "Which statement about the official SDKs' built-in retry behaviour is correct?",
+      "options": {
+        "A": "SDKs never retry; all retries must be implemented manually, because automatic retries could duplicate billing.",
+        "B": "SDKs retry every error, including 400 validation errors, until the request succeeds or the process is stopped.",
+        "C": "They automatically retry connection errors, 408, 409, 429 and 5xx a limited number of times (default 2).",
+        "D": "SDKs retry only when streaming."
+      },
+      "correct": "C",
+      "explanation_pl": "Poprawna jest **C**: SDK automatycznie ponawia błędy połączenia, 408, 409, 429 i 5xx — domyślnie 2 razy z backoffem; można to skonfigurować (`max_retries`). **A** — nieprawda. **B** — 400 nie jest ponawiany, a liczba prób jest ograniczona. **D** — ponowienia działają niezależnie od streamingu.",
+      "explanation_en": "**C** is correct: SDKs automatically retry connection errors, 408, 409, 429 and 5xx — 2 times by default with backoff; configurable via `max_retries`. **A** — false. **B** — 400 is not retried, and attempts are limited. **D** — retries work regardless of streaming.",
+      "difficulty": "standard"
+    },
+    {
+      "id": "m1-q51",
+      "topic": "system parameter vs system role",
+      "difficulty": "hard",
+      "question": "A developer ports code from another provider and sends messages=[{'role': 'system', 'content': 'You are a tax assistant'}, {'role': 'user', 'content': '...'}] to messages.create. The call fails with a 400. What is the correct fix?",
+      "options": {
+        "A": "Rename the role to 'developer'.",
+        "B": "Pass the instructions in the top-level system parameter; keep only user/assistant turns.",
+        "C": "Move the system text into the assistant role as the first message.",
+        "D": "Set stream=True, which accepts system messages."
+      },
+      "correct": "B",
+      "explanation_pl": "Poprawna jest **B**: w Messages API prompt systemowy przekazuje się parametrem `system` (string lub lista bloków tekstowych), a `messages` zawiera tury `user`/`assistant`, zaczynając od `user`. **A** — nie ma roli 'developer'. **C** — `messages` musi zaczynać się od `user`, a treść asystenta nie działa jak prompt systemowy. **D** — streaming nie zmienia formatu wiadomości.",
+      "explanation_en": "**B** is correct: in the Messages API the system prompt goes in the `system` parameter (a string or list of text blocks), and `messages` holds `user`/`assistant` turns starting with `user`. **A** — there is no 'developer' role. **C** — `messages` must start with `user`, and assistant content doesn't act as a system prompt. **D** — streaming doesn't change the message format."
+    },
+    {
+      "id": "m1-q52",
+      "topic": "stop_sequences",
+      "difficulty": "hard",
+      "question": "You pass stop_sequences=['</answer>', '</clarify>'] and must branch on which one ended generation. Which approach is correct?",
+      "options": {
+        "A": "Search the response text for both strings, since the matched stop sequence is always included at the end of the text.",
+        "B": "Check usage.output_tokens; it differs per sequence.",
+        "C": "Check that stop_reason is 'stop_sequence' and read the stop_sequence field.",
+        "D": "Stop sequences cannot be distinguished; use only one."
+      },
+      "correct": "C",
+      "explanation_pl": "Poprawna jest **C**: gdy generowanie zatrzyma ciąg z `stop_sequences`, `stop_reason` ma wartość `stop_sequence`, a pole `stop_sequence` zawiera dopasowany ciąg. **A** — sam ciąg zatrzymujący nie jest dołączany do tekstu odpowiedzi. **B** — liczba tokenów nic nie mówi o tym, który ciąg zadziałał. **D** — można je rozróżnić polem `stop_sequence`.",
+      "explanation_en": "**C** is correct: when a string from `stop_sequences` stops generation, `stop_reason` is `stop_sequence` and the `stop_sequence` field holds the matched string. **A** — the stop string itself is not included in the response text. **B** — token counts don't reveal which sequence fired. **D** — they are distinguishable via `stop_sequence`."
+    },
+    {
+      "id": "m1-q53",
+      "topic": "count_tokens parameters",
+      "difficulty": "hard",
+      "question": "A pre-flight check calls client.messages.count_tokens(model=..., messages=msgs) and estimates 9K tokens, but the real request (which also sends a long system prompt and 25 tool definitions) uses 21K input tokens. What is wrong with the check?",
+      "options": {
+        "A": "count_tokens must receive the same system and tools, since they also count as input.",
+        "B": "count_tokens only counts the last message, so the earlier conversation turns are left out.",
+        "C": "count_tokens always underestimates by about half, so the result should simply be doubled.",
+        "D": "Tools are billed separately from the prompt and never count as input tokens, so the estimate is already correct."
+      },
+      "correct": "A",
+      "explanation_pl": "Poprawna jest **A**: `count_tokens` przyjmuje te same parametry co `messages.create` — prompt systemowy, narzędzia, obrazy itd. Pominięcie `system` i `tools` zaniża wynik, bo one także są tokenami wejścia. **B** — liczy całą przekazaną treść. **C** — jest dokładny dla przekazanych danych. **D** — definicje narzędzi wliczają się do wejścia.",
+      "explanation_en": "**A** is correct: `count_tokens` takes the same parameters as `messages.create` — system prompt, tools, images, etc. Leaving out `system` and `tools` undercounts, because they are input tokens too. **B** — it counts all supplied content. **C** — it is accurate for what you pass. **D** — tool definitions count as input."
+    },
+    {
+      "id": "m1-q54",
+      "topic": "Timeouts and retries",
+      "difficulty": "hard",
+      "question": "A client is configured with timeout=60 (seconds) and the default max_retries. During an outage a single call blocks for about three minutes before raising. Why?",
+      "options": {
+        "A": "The SDK ignores the timeout parameter.",
+        "B": "The server extends timeouts automatically during outages.",
+        "C": "Python timeouts are measured in milliseconds.",
+        "D": "Timeouts are retried: with 2 retries, total time can reach about 3 × timeout plus backoff."
+      },
+      "correct": "D",
+      "explanation_pl": "Poprawna jest **D**: SDK ponawia także zapytania zakończone timeoutem — przy domyślnych 2 ponowieniach łączny czas może sięgnąć `timeout × (max_retries + 1)` plus backoff. Dla ścieżek wrażliwych na czas zmniejsz `max_retries` lub `timeout` (np. przez `with_options`). **A** i **B** — nieprawda. **C** — w Pythonie timeout jest w sekundach (w TypeScript w milisekundach).",
+      "explanation_en": "**D** is correct: the SDK also retries timed-out requests — with the default 2 retries total time can reach `timeout × (max_retries + 1)` plus backoff. For latency-sensitive paths lower `max_retries` or `timeout` (e.g. via `with_options`). **A** and **B** — false. **C** — Python timeouts are in seconds (TypeScript uses milliseconds)."
+    },
+    {
+      "id": "m1-q55",
+      "topic": "Per-request options",
+      "difficulty": "hard",
+      "question": "Most calls in your service may take minutes, but one health-check call must fail fast after 5 seconds with no retries. What is the cleanest approach with the Python SDK?",
+      "options": {
+        "A": "Create a new global client and change environment variables before each call.",
+        "B": "Use client.with_options(timeout=5.0, max_retries=0).messages.create(...) for that call only.",
+        "C": "Set max_tokens=5.",
+        "D": "Wrap the call in time.sleep(5)."
+      },
+      "correct": "B",
+      "explanation_pl": "Poprawna jest **B**: `with_options(...)` nadpisuje timeout i liczbę ponowień dla pojedynczego wywołania bez zmiany konfiguracji globalnej. **A** — kruche i zbędne. **C** — `max_tokens` dotyczy długości odpowiedzi, nie czasu. **D** — opóźnia, zamiast ograniczać czas.",
+      "explanation_en": "**B** is correct: `with_options(...)` overrides timeout and retries for one call without changing global configuration. **A** — fragile and unnecessary. **C** — `max_tokens` limits length, not time. **D** — adds a delay instead of capping time."
+    },
+    {
+      "id": "m1-q56",
+      "topic": "Exception ordering",
+      "difficulty": "hard",
+      "question": "Code has: try: ... except anthropic.APIStatusError: log_and_fail() except anthropic.RateLimitError: backoff_and_retry(). Rate-limited requests are never retried. Why?",
+      "options": {
+        "A": "RateLimitError subclasses APIStatusError, so the first clause catches it; list specific classes first.",
+        "B": "RateLimitError is only raised for streaming requests.",
+        "C": "The SDK converts 429 into a successful response.",
+        "D": "Python evaluates except clauses in reverse order."
+      },
+      "correct": "A",
+      "explanation_pl": "Poprawna jest **A**: `RateLimitError` dziedziczy po `APIStatusError`, więc ogólniejsza klauzula wyłapuje go pierwsza. Klauzule należy układać od najbardziej szczegółowych (np. `RateLimitError`, `NotFoundError`) do ogólnych (`APIStatusError`, `APIConnectionError`). **B**, **C**, **D** — nieprawda.",
+      "explanation_en": "**A** is correct: `RateLimitError` subclasses `APIStatusError`, so the broader clause catches it first. Order clauses from most specific (e.g. `RateLimitError`, `NotFoundError`) to general (`APIStatusError`, `APIConnectionError`). **B**, **C**, **D** — false."
+    },
+    {
+      "id": "m1-q57",
+      "topic": "disable_parallel_tool_use",
+      "difficulty": "hard",
+      "question": "Your tools must be executed strictly one at a time because each depends on a shared lock. Claude sometimes returns several tool_use blocks at once. Which setting enforces at most one tool call per turn on the newest models?",
+      "options": {
+        "A": "tool_choice: {type: 'any'}, which tells Claude to call exactly one tool per turn and wait for its result.",
+        "B": "tool_choice: {type: 'none'}, so tools are only called when Claude explicitly asks first",
+        "C": "tool_choice: {type: 'auto', disable_parallel_tool_use: true}",
+        "D": "Set max_tokens to a small value so there is no room left for a second tool call."
+      },
+      "correct": "C",
+      "explanation_pl": "Poprawna jest **C**: `disable_parallel_tool_use: true` przy `tool_choice: auto` ogranicza model do maksymalnie jednego wywołania narzędzia w turze. **A** — wymuszone `any` jest odrzucane w najnowszych modelach i nie ogranicza liczby wywołań. **B** — całkowicie wyłącza narzędzia. **D** — utnie odpowiedź, nie kontroluje wywołań.",
+      "explanation_en": "**C** is correct: `disable_parallel_tool_use: true` with `tool_choice: auto` limits the model to at most one tool call per turn. **A** — forced `any` is rejected on newest models and doesn't limit the count. **B** — disables tools entirely. **D** — truncates output, doesn't control calls."
+    },
+    {
+      "id": "m1-q58",
+      "topic": "Cache TTL",
+      "difficulty": "hard",
+      "question": "A large cached system prompt is reused by a batch job that sends one request every 20 minutes. cache_read_input_tokens is always 0 and each request pays a cache write. What is the best fix?",
+      "options": {
+        "A": "Set cache_control with ttl: '1h' (default lifetime is 5 minutes), or drop caching if it doesn't pay off.",
+        "B": "Move the system prompt to the end of messages, so it is cached together with the newest content on each request.",
+        "C": "Send the system prompt twice per request, so the second copy is always read from the cache at the lower rate.",
+        "D": "Increase max_tokens."
+      },
+      "correct": "A",
+      "explanation_pl": "Poprawna jest **A**: domyślny czas życia cache to 5 minut (odświeżany przy każdym trafieniu), więc przy przerwach 20-minutowych cache wygasa i za każdym razem płacisz za zapis. Rozwiązania: dłuższy TTL (`ttl: \"1h\"`) albo rezygnacja z cache, jeśli się nie opłaca. **B** — psuje stabilny prefiks. **C** — podwaja koszt. **D** — nie ma związku.",
+      "explanation_en": "**A** is correct: the default cache lifetime is 5 minutes (refreshed on each hit), so with 20-minute gaps the cache expires and you pay a write every time. Fixes: a longer TTL (`ttl: \"1h\"`) or dropping caching if it doesn't pay off. **B** — breaks the stable prefix. **C** — doubles the cost. **D** — unrelated."
+    },
+    {
+      "id": "m1-q59",
+      "topic": "Cache breakpoints limit",
+      "difficulty": "hard",
+      "question": "To 'cache everything', a developer adds cache_control to six different content blocks in one request and gets a 400 error. What is the rule?",
+      "options": {
+        "A": "Only system prompts can be cached.",
+        "B": "A request can have at most 4 cache breakpoints; put them at the ends of stable segments.",
+        "C": "cache_control can only be used with streaming.",
+        "D": "Each breakpoint must use a different TTL, so six blocks need six distinct lifetimes declared in the request."
+      },
+      "correct": "B",
+      "explanation_pl": "Poprawna jest **B**: jedno zapytanie może mieć maksymalnie 4 punkty `cache_control`. Umieszcza się je na końcach stabilnych segmentów prefiksu (narzędzia, system, dokumenty, historia). **A** — cache'ować można też narzędzia i wiadomości. **C** — działa bez streamingu. **D** — nie ma takiego wymogu.",
+      "explanation_en": "**B** is correct: a request can have at most 4 `cache_control` breakpoints. Place them at the ends of stable prefix segments (tools, system, documents, history). **A** — tools and messages can be cached too. **C** — works without streaming. **D** — no such requirement."
+    },
+    {
+      "id": "m1-q60",
+      "topic": "Minimum cacheable prefix",
+      "difficulty": "hard",
+      "question": "A 300-token system prompt marked with cache_control never shows cache reads, even with identical back-to-back requests. What is the most likely reason?",
+      "options": {
+        "A": "Caching requires the Batches API.",
+        "B": "The API key lacks caching permission.",
+        "C": "The prefix is below the model's minimum cacheable length, so it is silently not cached.",
+        "D": "Cache reads are only reported in the monthly invoice."
+      },
+      "correct": "C",
+      "explanation_pl": "Poprawna jest **C**: istnieje minimalna długość prefiksu, który może zostać zapisany w cache (zależna od modelu, rzędu setek–kilku tysięcy tokenów). Krótszy prefiks po cichu nie jest cache'owany. **A** i **B** — nieprawda. **D** — odczyty widać w `usage` każdej odpowiedzi.",
+      "explanation_en": "**C** is correct: there is a minimum cacheable prefix length (model-dependent, from hundreds to a few thousand tokens). A shorter prefix is silently not cached. **A** and **B** — false. **D** — reads appear in each response's `usage`."
+    },
+    {
+      "id": "m1-q61",
+      "topic": "Usage accounting with cache",
+      "difficulty": "hard",
+      "question": "A cost dashboard sums usage.input_tokens across requests. After enabling prompt caching, reported input volume drops by 90% but the bill doesn't. What is the dashboard missing?",
+      "options": {
+        "A": "input_tokens excludes cached tokens; add cache creation and cache read tokens, each at its own rate.",
+        "B": "Cached tokens are free after the first request, so the bill is wrong and should be disputed with billing support.",
+        "C": "output_tokens include all input tokens.",
+        "D": "The dashboard should count characters instead."
+      },
+      "correct": "A",
+      "explanation_pl": "Poprawna jest **A**: przy cache'owaniu `input_tokens` obejmuje tylko tokeny po ostatnim punkcie cache. Pełne wejście to suma `input_tokens`, `cache_creation_input_tokens` (zapis, droższy) i `cache_read_input_tokens` (odczyt, ok. 10% ceny). **B** — odczyty są tańsze, ale nie darmowe, a zapisy kosztują więcej. **C** i **D** — błędne.",
+      "explanation_en": "**A** is correct: with caching, `input_tokens` covers only tokens after the last breakpoint. Total input is `input_tokens` + `cache_creation_input_tokens` (writes, pricier) + `cache_read_input_tokens` (reads, ~10% price). **B** — reads are cheaper, not free, and writes cost more. **C** and **D** — wrong."
+    },
+    {
+      "id": "m1-q62",
+      "topic": "messages.parse",
+      "difficulty": "hard",
+      "question": "You use client.messages.parse(model=..., max_tokens=..., messages=..., output_format=Invoice) with a Pydantic model Invoice. How do you access the validated object?",
+      "options": {
+        "A": "json.loads the text, then Invoice(**data).",
+        "B": "response.parsed_output, which is an Invoice instance.",
+        "C": "response.usage.invoice.",
+        "D": "parse() returns a plain dict only."
+      },
+      "correct": "B",
+      "explanation_pl": "Poprawna jest **B**: `messages.parse()` z modelem Pydantic zwraca odpowiedź z polem `parsed_output` — zwalidowaną instancją modelu. **A** — działa, ale to ręczne powielanie tego, co robi SDK. **C** — nie ma takiego pola. **D** — nieprawda.",
+      "explanation_en": "**B** is correct: `messages.parse()` with a Pydantic model returns a response whose `parsed_output` is a validated model instance. **A** — works but manually duplicates what the SDK does. **C** — no such field. **D** — false."
+    },
+    {
+      "id": "m1-q63",
+      "topic": "Citations vs structured outputs",
+      "difficulty": "hard",
+      "question": "A request enables citations on document blocks and also sets output_config.format with a JSON schema. It returns a 400. Why?",
+      "options": {
+        "A": "Documents cannot be sent with JSON schemas larger than 1 KB.",
+        "B": "Citations require streaming.",
+        "C": "Citations only work with images.",
+        "D": "Citations are incompatible with structured outputs; use one or the other."
+      },
+      "correct": "D",
+      "explanation_pl": "Poprawna jest **D**: Citations nie można łączyć ze structured outputs — API zwraca 400. Trzeba wybrać: cytowania (odpowiedź tekstowa z blokami cytatów) albo schemat JSON (np. z polami na cytaty wypełnianymi przez model). **A**, **B**, **C** — nieprawdziwe ograniczenia.",
+      "explanation_en": "**D** is correct: Citations can't be combined with structured outputs — the API returns 400. Choose one: citations (prose with cited blocks) or a JSON schema (e.g. with quote fields the model fills). **A**, **B**, **C** — false constraints."
+    },
+    {
+      "id": "m1-q64",
+      "topic": "Batch request counts",
+      "difficulty": "hard",
+      "question": "An operations dashboard must show how many requests in a running batch have errored so far, without downloading results. Which field provides this?",
+      "options": {
+        "A": "The request_counts object returned by batches.retrieve.",
+        "B": "usage.output_tokens on the batch object, which grows as requests error.",
+        "C": "It is impossible until the batch ends, because counts are only computed when the results file is generated.",
+        "D": "The custom_id of the first request."
+      },
+      "correct": "A",
+      "explanation_pl": "Poprawna jest **A**: `batches.retrieve(id)` zwraca `processing_status` oraz `request_counts` z liczbą zapytań w poszczególnych stanach. **B** — batch nie ma takiego pola. **C** — liczniki są aktualizowane w trakcie. **D** — identyfikator nie zawiera statystyk.",
+      "explanation_en": "**A** is correct: `batches.retrieve(id)` returns `processing_status` and `request_counts` with the number of requests in each state. **B** — no such batch field. **C** — counts update while running. **D** — an ID contains no statistics."
+    },
+    {
+      "id": "m1-q65",
+      "topic": "Batch request shape",
+      "difficulty": "hard",
+      "question": "What does each entry in client.messages.batches.create(requests=[...]) contain?",
+      "options": {
+        "A": "Only the prompt text, since all requests in a batch share one model and max_tokens.",
+        "B": "A URL to a JSONL file with prompts, since inline requests are not accepted by the Batches API endpoint.",
+        "C": "A custom_id plus params with the same fields as a Messages API request.",
+        "D": "A model name and a list of pre-tokenized inputs, to avoid tokenizing on the server."
+      },
+      "correct": "C",
+      "explanation_pl": "Poprawna jest **C**: każdy wpis to `custom_id` (Twój identyfikator do łączenia wyników) i `params` — pełne parametry jak w `messages.create`. Dzięki temu w jednym batchu można mieć różne prompty i ustawienia. **A**, **B**, **D** — niezgodne z API.",
+      "explanation_en": "**C** is correct: each entry is a `custom_id` (your key for joining results) and `params` — full `messages.create` parameters. This allows different prompts and settings within one batch. **A**, **B**, **D** — don't match the API."
+    },
+    {
+      "id": "m1-q66",
+      "topic": "Raw stream vs stream helper",
+      "difficulty": "hard",
+      "question": "What is the practical difference between messages.create(..., stream=True) and the messages.stream(...) helper in the Python SDK?",
+      "options": {
+        "A": "stream=True is cheaper.",
+        "B": "stream=True yields raw events you assemble yourself; messages.stream() adds helpers like get_final_message().",
+        "C": "messages.stream() does not support tools.",
+        "D": "There is no difference; they are aliases."
+      },
+      "correct": "B",
+      "explanation_pl": "Poprawna jest **B**: `stream=True` zwraca surowe zdarzenia SSE, które trzeba samodzielnie składać; helper `messages.stream()` akumuluje stan i udostępnia `text_stream` oraz `get_final_message()`. **A** — koszt jest taki sam. **C** — helper obsługuje narzędzia. **D** — to różne poziomy abstrakcji.",
+      "explanation_en": "**B** is correct: `stream=True` returns raw SSE events you must assemble; the `messages.stream()` helper accumulates state and offers `text_stream` and `get_final_message()`. **A** — same cost. **C** — the helper supports tools. **D** — they are different abstraction levels."
+    },
+    {
+      "id": "m1-q67",
+      "topic": "text_stream and tool use",
+      "difficulty": "hard",
+      "question": "A chat UI iterates only over stream.text_stream. When Claude decides to call a tool, the UI shows nothing and the app never runs the tool. What should the code do?",
+      "options": {
+        "A": "After the stream ends, use get_final_message() to read tool_use blocks and stop_reason, then run the tools.",
+        "B": "Switch to the Batches API.",
+        "C": "Parse tool calls from the streamed text with regex.",
+        "D": "Disable tools when streaming."
+      },
+      "correct": "A",
+      "explanation_pl": "Poprawna jest **A**: `text_stream` zwraca tylko fragmenty tekstu. Bloki `tool_use` trzeba odczytać z pełnej wiadomości (`get_final_message()`) lub z surowych zdarzeń, sprawdzić `stop_reason == \"tool_use\"`, wykonać narzędzia i kontynuować pętlę. **B** — nie rozwiązuje problemu. **C** — wywołania narzędzi nie są w tekście. **D** — rezygnuje z funkcji.",
+      "explanation_en": "**A** is correct: `text_stream` yields only text fragments. `tool_use` blocks must be read from the final message (`get_final_message()`) or raw events; check `stop_reason == \"tool_use\"`, run tools and continue the loop. **B** — doesn't solve it. **C** — tool calls aren't in the text. **D** — gives up the feature."
+    },
+    {
+      "id": "m1-q68",
+      "topic": "metadata.user_id",
+      "difficulty": "hard",
+      "question": "For abuse monitoring you want to pass an end-user identifier with each request. Which value is appropriate for metadata.user_id?",
+      "options": {
+        "A": "The user's email address, which is unique and easy for abuse teams to look up.",
+        "B": "The user's full name and phone number, so that support teams can contact the user if abuse is detected.",
+        "C": "The user's password hash, since it is unique per user and already anonymised.",
+        "D": "An opaque identifier such as a UUID or hash, with no personal information."
+      },
+      "correct": "D",
+      "explanation_pl": "Poprawna jest **D**: `metadata.user_id` powinien być nieprzejrzystym identyfikatorem (UUID, hash) bez danych osobowych — pozwala wykrywać nadużycia bez ujawniania PII. **A** i **B** — to PII. **C** — dane uwierzytelniające nie powinny opuszczać Twojego systemu.",
+      "explanation_en": "**D** is correct: `metadata.user_id` should be an opaque identifier (UUID, hash) with no personal data — it helps detect abuse without exposing PII. **A** and **B** — PII. **C** — credentials should never leave your system."
+    },
+    {
+      "id": "m1-q69",
+      "topic": "Image media_type",
+      "difficulty": "hard",
+      "question": "An upload service sends PNG screenshots as base64 image blocks, but always sets media_type to 'image/jpeg'. Some requests fail with 400. What should be fixed?",
+      "options": {
+        "A": "Send a media_type that matches the real format (image/png for PNG).",
+        "B": "Convert the images to text descriptions first, since PNG input is not supported.",
+        "C": "Remove media_type, since it is optional and the API detects the image format automatically from the bytes.",
+        "D": "Put the base64 string in the system prompt, where media types are not checked."
+      },
+      "correct": "A",
+      "explanation_pl": "Poprawna jest **A**: blok `image` ze źródłem base64 wymaga `media_type` zgodnego z rzeczywistym formatem (`image/png`, `image/jpeg`, `image/gif`, `image/webp`). **B** — traci informację wizualną. **C** — dla base64 `media_type` jest wymagane. **D** — obrazy przekazuje się jako bloki treści.",
+      "explanation_en": "**A** is correct: a base64 `image` block needs a `media_type` matching the real format (`image/png`, `image/jpeg`, `image/gif`, `image/webp`). **B** — loses visual information. **C** — `media_type` is required for base64. **D** — images go in content blocks."
+    },
+    {
+      "id": "m1-q70",
+      "topic": "Files API block types",
+      "difficulty": "hard",
+      "question": "A developer uploads a PNG with the Files API and references its file_id inside a document block. The request fails. Why?",
+      "options": {
+        "A": "Files API IDs expire after one request, so the file must be uploaded again before each new message is sent.",
+        "B": "The block type must match the file type: images in image blocks, PDFs and text in document blocks.",
+        "C": "file_id must be passed as a query parameter on the request URL rather than inside any content block.",
+        "D": "PNG files cannot be uploaded."
+      },
+      "correct": "B",
+      "explanation_pl": "Poprawna jest **B**: typ bloku musi odpowiadać typowi pliku — obraz przez `{type: \"image\", source: {type: \"file\", file_id}}`, PDF/tekst przez blok `document`. **A** — plik można używać wielokrotnie. **C** — `file_id` jest w źródle bloku. **D** — obrazy można wgrywać.",
+      "explanation_en": "**B** is correct: the block type must match the file type — an image via `{type: \"image\", source: {type: \"file\", file_id}}`, PDF/text via a `document` block. **A** — files are reusable. **C** — `file_id` lives in the block source. **D** — images can be uploaded."
+    },
+    {
+      "id": "m1-q71",
+      "topic": "tool_result content",
+      "difficulty": "hard",
+      "question": "A 'take_screenshot' tool produces an image that Claude must inspect. How should the result be returned?",
+      "options": {
+        "A": "As a base64 string inside the tool's description, which the model re-reads each turn.",
+        "B": "In a separate assistant message after the tool call, since tool_result content can only contain plain text.",
+        "C": "In the tool_result block, whose content can include an image block.",
+        "D": "Images cannot be returned from tools."
+      },
+      "correct": "C",
+      "explanation_pl": "Poprawna jest **C**: `content` w `tool_result` może być stringiem lub listą bloków, w tym blokami `image` — model zobaczy zrzut ekranu jako wynik narzędzia. **A** — opis narzędzia to nie miejsce na wyniki. **B** — wyniki narzędzi idą w turze `user`. **D** — nieprawda.",
+      "explanation_en": "**C** is correct: `tool_result` `content` can be a string or a list of blocks, including `image` blocks — the model sees the screenshot as the tool result. **A** — the description isn't for results. **B** — tool results go in a `user` turn. **D** — false."
+    },
+    {
+      "id": "m1-q72",
+      "topic": "tool_result ordering",
+      "difficulty": "hard",
+      "question": "In the user message that answers a tool call, a developer puts a text block 'Here are the results:' first and the tool_result block after it. The API rejects the request. What is the rule?",
+      "options": {
+        "A": "Text is never allowed in a message that contains tool results, so the text must be removed.",
+        "B": "tool_result blocks must be sent in an assistant message, because they continue the assistant's tool call turn.",
+        "C": "Each tool_result needs its own separate API call, sent in the same order as the tool_use blocks.",
+        "D": "tool_result blocks must come first in that user message; any text goes after them."
+      },
+      "correct": "D",
+      "explanation_pl": "Poprawna jest **D**: w wiadomości użytkownika odpowiadającej na wywołania narzędzi bloki `tool_result` muszą być na początku `content`; ewentualny tekst dodaje się po nich. **A** — tekst jest dozwolony, ale po wynikach. **B** — wyniki są w turze `user`. **C** — wszystkie wyniki idą w jednej wiadomości.",
+      "explanation_en": "**D** is correct: in the user message answering tool calls, `tool_result` blocks must come first in `content`; any text goes after them. **A** — text is allowed, after the results. **B** — results are in a `user` turn. **C** — all results go in one message."
+    },
+    {
+      "id": "m1-q73",
+      "topic": "anthropic-version header",
+      "difficulty": "hard",
+      "question": "A shell script calls POST /v1/messages with curl, sending x-api-key and content-type but no other headers. It gets a 400. What is missing?",
+      "options": {
+        "A": "The anthropic-version header, which the SDKs set automatically.",
+        "B": "An Authorization: Bearer header in addition to x-api-key, because raw HTTP calls require both credentials.",
+        "C": "A User-Agent header with a contact email address, which the API requires for raw calls.",
+        "D": "The model must be passed as a header instead of in the JSON body for raw requests."
+      },
+      "correct": "A",
+      "explanation_pl": "Poprawna jest **A**: surowe wywołania HTTP muszą zawierać nagłówek `anthropic-version` (SDK ustawia go automatycznie). **B** — przy kluczu API wystarcza `x-api-key`. **C** — nie jest wymagany, a e-mail to dane prywatne. **D** — model podaje się w treści zapytania.",
+      "explanation_en": "**A** is correct: raw HTTP calls must include the `anthropic-version` header (SDKs set it automatically). **B** — `x-api-key` is enough with an API key. **C** — not required, and an email is private data. **D** — the model goes in the body."
+    },
+    {
+      "id": "m1-q74",
+      "topic": "Models API fields",
+      "difficulty": "hard",
+      "question": "A router reads models.retrieve(id).max_tokens and treats it as the context window, then rejects 300K-token prompts that the model actually supports. Which field should it use for the context window?",
+      "options": {
+        "A": "context_window",
+        "B": "capabilities.window",
+        "C": "max_input_tokens; max_tokens is the maximum output tokens.",
+        "D": "display_name"
+      },
+      "correct": "C",
+      "explanation_pl": "Poprawna jest **C**: w Models API okno kontekstu to `max_input_tokens`, a `max_tokens` to maksymalna liczba tokenów wyjściowych. **A** — takie pole nie istnieje. **B** — `capabilities` opisuje funkcje, nie rozmiar okna. **D** — to nazwa wyświetlana.",
+      "explanation_en": "**C** is correct: in the Models API the context window is `max_input_tokens`, while `max_tokens` is the maximum output. **A** — no such field exists. **B** — `capabilities` describes features, not window size. **D** — a display name."
+    },
+    {
+      "id": "m1-q75",
+      "topic": "Beta features in SDK",
+      "difficulty": "hard",
+      "question": "A developer passes a beta-only parameter to client.messages.create and the SDK raises an unexpected-argument error. How are beta features used from the Python SDK?",
+      "options": {
+        "A": "By prefixing the parameter with 'beta_'.",
+        "B": "Through client.beta.messages with betas=[...] (sent as the anthropic-beta header).",
+        "C": "By upgrading to a paid plan only.",
+        "D": "Beta features are only available via curl."
+      },
+      "correct": "B",
+      "explanation_pl": "Poprawna jest **B**: funkcje beta wywołuje się przez przestrzeń `client.beta.messages` z parametrem `betas=[...]`, który SDK wysyła jako nagłówek `anthropic-beta`. **A** — nie ma takiej konwencji. **C** — dostęp nie zależy tylko od planu. **D** — SDK je obsługuje.",
+      "explanation_en": "**B** is correct: beta features are called through `client.beta.messages` with `betas=[...]`, which the SDK sends as the `anthropic-beta` header. **A** — no such convention. **C** — access isn't just about plans. **D** — the SDK supports them."
+    },
+    {
+      "id": "m1-q76",
+      "topic": "Effort default on Opus 5.5",
+      "difficulty": "hard",
+      "question": "After migrating an agent from Claude Opus 5 to Claude Opus 5.5 without changing parameters, the team sees shorter reasoning and lower scores on hard coding tasks. What is a likely cause?",
+      "options": {
+        "A": "Opus 5.5 does not support thinking.",
+        "B": "Opus 5.5 ignores the system prompt.",
+        "C": "Prompt caching is disabled on Opus 5.5.",
+        "D": "Opus 5.5 defaults to medium effort, so set effort explicitly (e.g. high or xhigh)."
+      },
+      "correct": "D",
+      "explanation_pl": "Poprawna jest **D**: domyślny `effort` w Claude Opus 5.5 to `medium`, poziom niżej niż w Opus 5. Przy migracji należy jawnie ustawić `effort` (np. `high`/`xhigh` dla trudnego kodu) i zweryfikować na ewaluacji. **A** — myślenie jest zawsze włączone. **B** i **C** — nieprawda.",
+      "explanation_en": "**D** is correct: Claude Opus 5.5's default `effort` is `medium`, one level below Opus 5. When migrating, set `effort` explicitly (e.g. `high`/`xhigh` for hard code) and verify on an eval. **A** — thinking is always on. **B** and **C** — false."
+    },
+    {
+      "id": "m1-q77",
+      "topic": "max_tokens includes thinking",
+      "difficulty": "hard",
+      "question": "With high effort, a request with max_tokens=2000 often ends with stop_reason 'max_tokens' even though the expected final answer is only ~300 tokens. Why?",
+      "options": {
+        "A": "The cap includes thinking tokens, which used most of it; raise max_tokens or lower effort.",
+        "B": "The system prompt counts toward max_tokens, so a long system prompt leaves little room for the final answer.",
+        "C": "max_tokens is measured in characters, so a limit of 2,000 allows only a few hundred words of output.",
+        "D": "High effort disables max_tokens and applies its own much lower internal output cap instead."
+      },
+      "correct": "A",
+      "explanation_pl": "Poprawna jest **A**: `max_tokens` ogranicza całe wyjście, łącznie z myśleniem — przy wysokim `effort` myślenie może zużyć większość limitu. Zwiększ `max_tokens` (dla dużych wartości streaming) lub obniż `effort`. **B** — wejście nie wlicza się do `max_tokens`. **C** — jednostką są tokeny. **D** — nieprawda.",
+      "explanation_en": "**A** is correct: `max_tokens` caps all output, thinking included — at high `effort` thinking can consume most of the budget. Raise `max_tokens` (streaming for large values) or lower `effort`. **B** — input doesn't count toward `max_tokens`. **C** — the unit is tokens. **D** — false."
+    },
+    {
+      "id": "m1-q78",
+      "topic": "Client reuse",
+      "difficulty": "hard",
+      "question": "A web handler creates a new anthropic.Anthropic() client inside every request, and latency and connection errors increase under load. What is the recommended pattern?",
+      "options": {
+        "A": "Create a new client for every request so that each one gets a fresh connection and no state leaks between users.",
+        "B": "Create the client once and reuse it, so connection pooling is shared.",
+        "C": "Use the Batches API for every request, so connections are handled by Anthropic instead.",
+        "D": "Disable retries so failed connections don't pile up under load and slow down handlers."
+      },
+      "correct": "B",
+      "explanation_pl": "Poprawna jest **B**: klienta tworzy się raz i używa wielokrotnie — współdzieli pulę połączeń HTTP i konfigurację, co obniża opóźnienie i liczbę błędów. **A** — skrajnie nieefektywne. **C** — nie pasuje do interaktywnych zapytań. **D** — pogorszy odporność.",
+      "explanation_en": "**B** is correct: create the client once and reuse it — it shares the HTTP connection pool and configuration, reducing latency and errors. **A** — extremely inefficient. **C** — unsuitable for interactive requests. **D** — reduces resilience."
+    },
+    {
+      "id": "m1-q79",
+      "topic": "Content as string vs blocks",
+      "difficulty": "hard",
+      "question": "You need to send, in one user turn, a PDF, an image and a question, and attach cache_control to the PDF. How must the user message content be structured?",
+      "options": {
+        "A": "A single string with the files base64-encoded inline, since one user turn can only carry one content value.",
+        "B": "As three separate user messages in a row.",
+        "C": "A list of content blocks: document with cache_control, image, then the question text.",
+        "D": "Files must go in the system prompt."
+      },
+      "correct": "C",
+      "explanation_pl": "Poprawna jest **C**: `content` może być stringiem (sam tekst) lub listą bloków. Łączenie PDF, obrazu i tekstu oraz opcje per blok (np. `cache_control`) wymagają formy listy bloków: dokument, obraz, a na końcu pytanie. **A** — base64 w tekście to nie obraz ani dokument. **B** — zbędnie rozbija jedną turę. **D** — pliki przekazuje się w treści wiadomości.",
+      "explanation_en": "**C** is correct: `content` can be a string (text only) or a list of blocks. Mixing a PDF, an image and text, plus per-block options (e.g. `cache_control`), needs the block-list form: document, image, then the question. **A** — base64 in text is not an image or document. **B** — needlessly splits one turn. **D** — files go in message content."
+    },
+    {
+      "id": "m1-q80",
+      "topic": "Async concurrency control",
+      "difficulty": "hard",
+      "question": "A script uses AsyncAnthropic and asyncio.gather to send 5,000 requests at once. Most fail with 429 and the script takes longer than a sequential run. What is the best fix?",
+      "options": {
+        "A": "Switch to the synchronous client in a for-loop with no delays, since sequential calls never trigger rate limits.",
+        "B": "Raise max_retries to 100 so every rate-limited request eventually succeeds automatically.",
+        "C": "Create 5,000 separate client instances so each request gets its own rate limit bucket.",
+        "D": "Cap concurrency (e.g. an asyncio.Semaphore) or use the Batches API if not urgent."
+      },
+      "correct": "D",
+      "explanation_pl": "Poprawna jest **D**: asynchroniczność pozwala na współbieżność, ale trzeba ją ograniczyć do możliwości limitów (np. `asyncio.Semaphore`) — inaczej lawina zapytań kończy się błędami 429 i ponowieniami. Przy pracy niepilnej lepszy jest Batches API. **A** — traci zalety współbieżności. **B** — wydłuża czas i obciążenie. **C** — marnuje zasoby i nie omija limitów.",
+      "explanation_en": "**D** is correct: async enables concurrency, but it must be capped to what your rate limits allow (e.g. `asyncio.Semaphore`) — otherwise a flood of requests ends in 429s and retries. For non-urgent work the Batches API is better. **A** — loses the benefits of concurrency. **B** — increases time and load. **C** — wastes resources and doesn't bypass limits."
+    }
+  ]
+}

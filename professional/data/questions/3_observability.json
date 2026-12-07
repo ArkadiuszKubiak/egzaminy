@@ -1,0 +1,605 @@
+{
+  "module": "Moduł 3: Observability & Production Monitoring",
+  "questions": [
+    {
+      "id": "p3-q01",
+      "topic": "Cache hit rate metric",
+      "question": "Which usage fields let you compute how much of your input was served from the prompt cache?",
+      "options": {
+        "A": "output_tokens divided by input_tokens, averaged across all requests of the day.",
+        "B": "cache_read_input_tokens versus cache writes plus uncached input.",
+        "C": "The request-id header, which encodes whether the cache was hit.",
+        "D": "stop_reason, which is 'cached' when the prefix was reused from an earlier request."
+      },
+      "correct": "B",
+      "explanation_pl": "Poprawna jest **B**: `cache_read_input_tokens` to tokeny odczytane z cache, `cache_creation_input_tokens` to zapisane, a `input_tokens` to niecache'owane. Z tych pól liczy się współczynnik trafień. **A**: stosunek wyjścia do wejścia nic nie mówi o cache. **C**: `request-id` służy do korelacji. **D**: nie ma `stop_reason` „cached”.",
+      "explanation_en": "**B** is correct: `cache_read_input_tokens` are tokens read from cache, `cache_creation_input_tokens` are written, and `input_tokens` are uncached. The hit rate is computed from these fields. **A**: an output/input ratio says nothing about caching. **C**: `request-id` is for correlation. **D**: there's no \"cached\" `stop_reason`.",
+      "difficulty": "standard"
+    },
+    {
+      "id": "p3-q02",
+      "topic": "Truncation monitoring",
+      "question": "Users report answers that stop mid-sentence. Which metric should you add to detect this systematically?",
+      "options": {
+        "A": "Average input tokens per request, broken down by route and customer tier for the last week.",
+        "B": "The share of responses with stop_reason 'max_tokens'.",
+        "C": "The number of distinct request-id values per minute.",
+        "D": "The average number of cache_creation_input_tokens, since truncation is usually caused by a cache write."
+      },
+      "correct": "B",
+      "explanation_pl": "Poprawna jest **B**: urwane odpowiedzi to `stop_reason: \"max_tokens\"`. Odsetek takich odpowiedzi to bezpośredni wskaźnik ucięć. **A**: wejście nie mówi o ucięciu wyjścia. **C**: liczba ID to tylko ruch. **D**: zapis do cache nie powoduje ucięć.",
+      "explanation_en": "**B** is correct: cut-off answers are `stop_reason: \"max_tokens\"`. The share of such responses is a direct truncation indicator. **A**: input says nothing about output truncation. **C**: the ID count is just traffic. **D**: cache writes don't cause truncation.",
+      "difficulty": "standard"
+    },
+    {
+      "id": "p3-q03",
+      "topic": "Refusal rate",
+      "question": "After a prompt change, support sees more 'empty' answers, yet error dashboards are clean. Which metric most likely reveals the problem?",
+      "options": {
+        "A": "Refusal rate (stop_reason 'refusal'), broken down by prompt version.",
+        "B": "HTTP 5xx error rate, which captures every kind of failed generation including empty ones.",
+        "C": "Average output tokens across all routes combined over the whole month.",
+        "D": "Number of active API keys."
+      },
+      "correct": "A",
+      "explanation_pl": "Poprawna jest **A**: odmowy przychodzą z HTTP 200, więc nie widać ich w dashboardach błędów. Odsetek `refusal` w podziale na wersję promptu pokaże wpływ zmiany. **B**: 5xx nie obejmuje odmów. **C**: miesięczna średnia rozmywa sygnał. **D**: niezwiązane.",
+      "explanation_en": "**A** is correct: refusals arrive with HTTP 200, so they don't show up in error dashboards. The `refusal` rate split by prompt version shows the change's impact. **B**: 5xx doesn't include refusals. **C**: a monthly average blurs the signal. **D**: unrelated.",
+      "difficulty": "standard"
+    },
+    {
+      "id": "p3-q04",
+      "topic": "request-id logging",
+      "question": "Why should you log the request-id of each API response?",
+      "options": {
+        "A": "It is required to enable prompt caching on subsequent requests within the same conversation.",
+        "B": "It determines the request's position in the rate-limit queue.",
+        "C": "To correlate your logs with a specific request when working with support.",
+        "D": "It is used to compute the cost of the request."
+      },
+      "correct": "C",
+      "explanation_pl": "Poprawna jest **C**: `request-id` (w Pythonie `_request_id`) jednoznacznie identyfikuje zapytanie, co pozwala powiązać Twoje logi z diagnozą po stronie Anthropic. **A**, **B** i **D**: ID nie wpływa na cache, limity ani koszt.",
+      "explanation_en": "**C** is correct: `request-id` (`_request_id` in Python) uniquely identifies a request, which lets you link your logs with diagnosis on Anthropic's side. **A**, **B** and **D**: the ID doesn't affect caching, limits or cost.",
+      "difficulty": "standard"
+    },
+    {
+      "id": "p3-q05",
+      "topic": "Cost per completed task",
+      "question": "Switching a route to a cheaper model cut cost per request by 40%, but the finance team sees no savings. Which metric explains this?",
+      "options": {
+        "A": "Cost per completed task, including retries, extra turns and human rework.",
+        "B": "Tokens per second during streaming, which went up after the switch.",
+        "C": "The number of API keys used by the route.",
+        "D": "The input-to-output token ratio, which changes whenever the model is switched and hides real savings."
+      },
+      "correct": "A",
+      "explanation_pl": "Poprawna jest **A**: tańsze zapytanie, które wymaga więcej tur, ponowień albo poprawek człowieka, może dać wyższy koszt ukończonego zadania. Tę metrykę należy śledzić. **B**: przepustowość streamingu nie mówi o koszcie. **C**: liczba kluczy nie ma znaczenia. **D**: proporcja tokenów nie oddaje kosztu zadania.",
+      "explanation_en": "**A** is correct: a cheaper request that needs more turns, retries or human fixes can raise the cost of a completed task. That's the metric to track. **B**: streaming throughput says nothing about cost. **C**: the key count doesn't matter. **D**: a token ratio doesn't capture task cost.",
+      "difficulty": "standard"
+    },
+    {
+      "id": "p3-q06",
+      "topic": "Agent tracing",
+      "question": "An agent fails on 8% of tasks, and logs only contain the final answer. What instrumentation would most speed up diagnosis?",
+      "options": {
+        "A": "Logging the final answer twice with different log levels so both info and debug streams contain it.",
+        "B": "A per-task trace with spans for every model and tool call.",
+        "C": "A daily email summary of total token usage.",
+        "D": "Recording the user's browser version."
+      },
+      "correct": "B",
+      "explanation_pl": "Poprawna jest **B**: trace ze spanami dla każdego kroku pokazuje, gdzie dokładnie coś poszło nie tak (np. pusty wynik narzędzia w kroku 7). SDK integrują się z OpenTelemetry. **A**: duplikacja nic nie daje. **C**: zbyt zagregowane. **D**: niezwiązane.",
+      "explanation_en": "**B** is correct: a trace with spans for every step shows exactly where things went wrong (e.g. an empty tool result at step 7). The SDKs integrate with OpenTelemetry. **A**: duplication adds nothing. **C**: too aggregated. **D**: unrelated.",
+      "difficulty": "standard"
+    },
+    {
+      "id": "p3-q07",
+      "topic": "Version labels on metrics",
+      "question": "Quality dropped sometime last week, during which three prompt changes and one model upgrade were deployed. What would have made attribution easy?",
+      "options": {
+        "A": "Deploying all changes at once so there is only one candidate cause to investigate.",
+        "B": "Asking the model which change it prefers.",
+        "C": "Removing old logs to reduce noise.",
+        "D": "Version labels on every metric, plus deploy annotations."
+      },
+      "correct": "D",
+      "explanation_pl": "Poprawna jest **D**: etykiety wersji na metrykach i oznaczone wdrożenia pozwalają porównać wyniki per wersja i wskazać zmianę, która spowodowała spadek. **A**: łączenie zmian utrudnia ustalenie przyczyny. **B**: model nie zna Twoich metryk. **C**: usuwa dowody.",
+      "explanation_en": "**D** is correct: version labels on metrics and marked deploys let you compare results per version and identify the change that caused the drop. **A**: bundling changes makes the cause harder to find. **B**: the model doesn't know your metrics. **C**: destroys evidence.",
+      "difficulty": "standard"
+    },
+    {
+      "id": "p3-q08",
+      "topic": "Segmentation",
+      "question": "Overall answer quality is stable at 91%, but enterprise customers complain. What should you check first?",
+      "options": {
+        "A": "Nothing; the global average shows the system is healthy.",
+        "B": "Quality metrics segmented by customer tier, route, language and prompt version.",
+        "C": "Whether the enterprise customers use a different browser, since rendering issues often look like quality problems.",
+        "D": "Raise effort for all customers to max until complaints stop."
+      },
+      "correct": "B",
+      "explanation_pl": "Poprawna jest **B**: średnia globalna może ukrywać regresję w jednym segmencie. Segmentacja (tier, trasa, język, wersja) pokaże problem. **A**: ignoruje sygnał. **C**: zgadywanie bez danych. **D**: kosztowne leczenie bez diagnozy.",
+      "explanation_en": "**B** is correct: a global average can hide a regression in one segment. Segmentation (tier, route, language, version) reveals the problem. **A**: ignores the signal. **C**: guessing without data. **D**: costly treatment without diagnosis.",
+      "difficulty": "standard"
+    },
+    {
+      "id": "p3-q09",
+      "topic": "Actionable alerts",
+      "question": "Your team has 40 dashboards but incidents are still discovered by customers. What is the most important missing element?",
+      "options": {
+        "A": "More dashboards covering additional metrics such as average tokens per hour per region.",
+        "B": "A larger screen in the office to display them.",
+        "C": "Thresholds, alerts routed to an owner, and a defined action.",
+        "D": "Daily manual screenshots of every dashboard."
+      },
+      "correct": "C",
+      "explanation_pl": "Poprawna jest **C**: metryka bez progu, alertu, właściciela i zdefiniowanej reakcji nie zamyka pętli. Klienci znajdują problemy szybciej niż zespół. **A**: więcej dashboardów to więcej szumu. **B** i **D**: nie automatyzują wykrywania.",
+      "explanation_en": "**C** is correct: a metric with no threshold, alert, owner and defined response doesn't close the loop. Customers find problems faster than the team. **A**: more dashboards means more noise. **B** and **D**: don't automate detection.",
+      "difficulty": "standard"
+    },
+    {
+      "id": "p3-q10",
+      "topic": "Online evals",
+      "question": "How can you continuously measure answer quality in production when there are no ground-truth labels for live traffic?",
+      "options": {
+        "A": "Run online evals on a sample of production traffic: code checks plus a calibrated LLM judge with a rubric, with periodic human review.",
+        "B": "Assume quality equals the offline eval score from the last release.",
+        "C": "Count the number of words in each answer.",
+        "D": "Ask every user to rate every answer, and only ship features once all users have provided ratings."
+      },
+      "correct": "A",
+      "explanation_pl": "Poprawna jest **A**: ewaluacje online na próbce ruchu (testy kodowe plus skalibrowany sędzia LLM, okresowo weryfikowany przez ludzi) dają ciągły sygnał jakości. **B**: dane produkcyjne dryfują. **C**: długość nie mierzy jakości. **D**: niepraktyczne i stronnicze.",
+      "explanation_en": "**A** is correct: online evals on a traffic sample (code checks plus a calibrated LLM judge, periodically reviewed by humans) give a continuous quality signal. **B**: production data drifts. **C**: length doesn't measure quality. **D**: impractical and biased.",
+      "difficulty": "standard"
+    },
+    {
+      "id": "p3-q11",
+      "topic": "Input drift",
+      "question": "Six months after launch, a growing share of questions are in Spanish and reference a new product line. Eval scores are unchanged, yet escalations rise. What is happening?",
+      "options": {
+        "A": "The model has degraded over time, as models silently lose quality with age.",
+        "B": "The eval set is too large, which hides real problems.",
+        "C": "Caching is returning stale answers from six months ago.",
+        "D": "Input drift; refresh the eval set with recent production samples."
+      },
+      "correct": "D",
+      "explanation_pl": "Poprawna jest **D**: zmienił się rozkład wejść (język, nowe produkty), a zbiór ewaluacyjny tego nie pokrywa, więc wyniki są „stabilne” mimo problemów. Trzeba go odświeżyć próbkami z produkcji. **A**: przypięty model nie zmienia się sam. **B**: rozmiar zbioru to nie przyczyna. **C**: cache przechowuje prefiks promptu, nie gotowe odpowiedzi.",
+      "explanation_en": "**D** is correct: the input distribution changed (language, new products) and the eval set doesn't cover it, so scores look \"stable\" despite the problems. Refresh it with production samples. **A**: a pinned model doesn't change by itself. **B**: set size isn't the cause. **C**: the cache stores the prompt prefix, not finished answers.",
+      "difficulty": "standard"
+    },
+    {
+      "id": "p3-q12",
+      "topic": "Production failures to evals",
+      "question": "An incident revealed the bot gives wrong refund rules for a specific country. After fixing the prompt, what else should you do?",
+      "options": {
+        "A": "Add the failing cases to the eval suite so the CI gate catches regressions in the future.",
+        "B": "Nothing; the fix is deployed and the incident is closed.",
+        "C": "Delete the logs of the incident to protect user privacy, including the anonymised examples.",
+        "D": "Lower the eval threshold so the new prompt passes."
+      },
+      "correct": "A",
+      "explanation_pl": "Poprawna jest **A**: każdy istotny błąd z produkcji powinien stać się przypadkiem testowym. Wtedy bramka w CI chroni przed powrotem problemu. **B**: brak ochrony przed regresją. **C**: zanonimizowane przykłady są potrzebne do testów. **D**: obniżanie progu maskuje problemy.",
+      "explanation_en": "**A** is correct: every significant production failure should become a test case. Then the CI gate protects against the problem coming back. **B**: no regression protection. **C**: anonymised examples are needed for tests. **D**: lowering the threshold masks problems.",
+      "difficulty": "standard"
+    },
+    {
+      "id": "p3-q13",
+      "topic": "Cost attribution",
+      "question": "Finance asks which product team caused last month's 3× spend increase, but all teams share one API key. What is the right fix going forward?",
+      "options": {
+        "A": "Estimate from each team's headcount and split the bill proportionally every month.",
+        "B": "Ask the model to tag each response with the team name.",
+        "C": "Separate workspaces/keys per team, reported via the Usage and Cost API.",
+        "D": "Cap the shared key at last month's spend."
+      },
+      "correct": "C",
+      "explanation_pl": "Poprawna jest **C**: osobne workspace'y i klucze per zespół i środowisko umożliwiają przypisanie kosztów. Raportowanie zapewnia Usage and Cost Analytics API. Dodatkowo warto tagować funkcje we własnych logach. **A**: zgadywanie. **B**: model nie jest systemem rozliczeń. **D**: nie rozwiązuje problemu przypisania kosztów.",
+      "explanation_en": "**C** is correct: separate workspaces and keys per team and environment make cost attribution possible. The Usage and Cost Analytics API handles reporting. Tagging features in your own logs helps too. **A**: guesswork. **B**: the model isn't a billing system. **D**: doesn't solve attribution.",
+      "difficulty": "standard"
+    },
+    {
+      "id": "p3-q14",
+      "topic": "Spend limits",
+      "question": "A bug in a staging job once ran up a large bill over a weekend. Which control limits the blast radius of such bugs?",
+      "options": {
+        "A": "A Slack reminder every Friday to check the jobs.",
+        "B": "Spend limits on the staging workspace (plus rate limits and alerts).",
+        "C": "Disabling prompt caching in staging, since cached tokens are what made the bill grow.",
+        "D": "Running staging jobs only on the most capable model."
+      },
+      "correct": "B",
+      "explanation_pl": "Poprawna jest **B**: limity wydatków workspace'u twardo ograniczają koszt błędu. Alerty i rate limits pozwalają szybko zareagować. **A**: przypomnienie nie zatrzyma błędu. **C**: caching obniża koszt. **D**: zwiększa koszt.",
+      "explanation_en": "**B** is correct: workspace spend limits hard-cap the cost of a bug. Alerts and rate limits enable a fast response. **A**: a reminder won't stop a bug. **C**: caching lowers cost. **D**: raises cost.",
+      "difficulty": "standard"
+    },
+    {
+      "id": "p3-q15",
+      "topic": "Cost anomaly signals",
+      "question": "Which signal most directly suggests an agent is stuck in a loop and burning budget?",
+      "options": {
+        "A": "A steady cache hit rate of 85% across all sessions over the last two weeks.",
+        "B": "Lower average latency.",
+        "C": "A spike in turns and tool calls per task against the baseline.",
+        "D": "An increase in the number of distinct users on the platform during a marketing campaign."
+      },
+      "correct": "C",
+      "explanation_pl": "Poprawna jest **C**: nagły wzrost liczby tur i wywołań narzędzi na zadanie względem baseline'u to typowy objaw zapętlenia. Warto alertować na tę metrykę. **A**: stabilne trafienia cache to dobry znak. **B**: niższe opóźnienie nie wskazuje na pętlę. **D**: więcej użytkowników to wzrost ruchu, a nie pętla.",
+      "explanation_en": "**C** is correct: a sudden rise in turns and tool calls per task against the baseline is a typical symptom of a loop. Alert on that metric. **A**: stable cache hits are a good sign. **B**: lower latency doesn't indicate a loop. **D**: more users means more traffic, not a loop.",
+      "difficulty": "standard"
+    },
+    {
+      "id": "p3-q16",
+      "topic": "Claude Code telemetry",
+      "question": "An engineering org wants Claude Code usage metrics (sessions, tokens, cost, lines changed) in its own observability stack for all developers. What is the recommended approach?",
+      "options": {
+        "A": "Ask developers to copy /cost output into a spreadsheet each day and email it to the platform team.",
+        "B": "Parse each developer's shell history.",
+        "C": "Disable Claude Code until a vendor dashboard exists.",
+        "D": "Enable its OpenTelemetry export, distributed via managed settings."
+      },
+      "correct": "D",
+      "explanation_pl": "Poprawna jest **D**: Claude Code eksportuje metryki i zdarzenia przez OpenTelemetry. Konfigurację najlepiej rozdystrybuować centralnie przez managed settings, żeby objęła wszystkich. **A**: ręczne i zawodne. **B**: nieprecyzyjne i inwazyjne. **C**: rezygnacja z narzędzia zamiast jego konfiguracji.",
+      "explanation_en": "**D** is correct: Claude Code exports metrics and events via OpenTelemetry. The configuration is best distributed centrally via managed settings so it covers everyone. **A**: manual and unreliable. **B**: imprecise and invasive. **C**: giving up the tool instead of configuring it.",
+      "difficulty": "standard"
+    },
+    {
+      "id": "p3-q17",
+      "topic": "Prompt logging privacy",
+      "question": "Security worries that observability will capture sensitive prompt content. What is the right stance for Claude Code telemetry and your own logs?",
+      "options": {
+        "A": "Prompt logging is opt-in; redact PII, restrict access, set retention.",
+        "B": "Log everything in full forever; it may be useful for debugging someday.",
+        "C": "Disable all logging, including token usage and errors, to avoid any risk.",
+        "D": "Store prompts in the system prompt of the next request for safekeeping."
+      },
+      "correct": "A",
+      "explanation_pl": "Poprawna jest **A**: telemetria Claude Code domyślnie nie loguje treści promptów (to opt-in). We własnych logach stosuje się redakcję, kontrolę dostępu i retencję. **B**: ryzyko wycieku i niezgodność z przepisami. **C**: tracisz observability. **D**: nie ma sensu.",
+      "explanation_en": "**A** is correct: Claude Code telemetry doesn't log prompt content by default (it's opt-in). In your own logs, apply redaction, access control and retention. **B**: leak risk and non-compliance. **C**: you lose observability. **D**: makes no sense.",
+      "difficulty": "standard"
+    },
+    {
+      "id": "p3-q18",
+      "topic": "Leading indicators",
+      "question": "Which metric is a leading indicator that can warn of a quality problem before customer complaints arrive?",
+      "options": {
+        "A": "Monthly churn rate, reported by the finance team after the quarterly review.",
+        "B": "Rising tool error rate and retries per task after a deploy.",
+        "C": "Net promoter score.",
+        "D": "The size of the invoice at month end."
+      },
+      "correct": "B",
+      "explanation_pl": "Poprawna jest **B**: wzrost błędów narzędzi i ponowień pojawia się szybko i często poprzedza spadek jakości odczuwalny przez klientów. **A**, **C** i **D** to wskaźniki opóźnione: widać je dopiero po fakcie.",
+      "explanation_en": "**B** is correct: rising tool errors and retries show up quickly and often precede a quality drop customers notice. **A**, **C** and **D** are lagging indicators: you only see them after the fact.",
+      "difficulty": "standard"
+    },
+    {
+      "id": "p3-q19",
+      "topic": "Latency percentiles",
+      "question": "Average latency is 2.1 s, yet users complain the assistant is 'sometimes very slow'. What should you monitor?",
+      "options": {
+        "A": "Only the average, but measured more frequently, for example every ten seconds per region.",
+        "B": "The minimum latency.",
+        "C": "p95/p99 latency and TTFT, segmented by route and request size.",
+        "D": "The number of characters in the system prompt."
+      },
+      "correct": "C",
+      "explanation_pl": "Poprawna jest **C**: średnia ukrywa ogon rozkładu. Percentyle p95/p99 i czas do pierwszego tokena (TTFT) w podziale na trasę i rozmiar zapytania pokażą „czasem bardzo wolno”. **A**: nadal średnia. **B**: minimum nic nie mówi o problemie. **D**: to nie jest metryka opóźnienia.",
+      "explanation_en": "**C** is correct: the average hides the tail of the distribution. p95/p99 percentiles and time to first token (TTFT), split by route and request size, reveal \"sometimes very slow\". **A**: still an average. **B**: the minimum says nothing about the problem. **D**: not a latency metric.",
+      "difficulty": "standard"
+    },
+    {
+      "id": "p3-q20",
+      "topic": "Fallback visibility",
+      "question": "You enabled server-side fallbacks. How can you monitor how often another model actually served a request?",
+      "options": {
+        "A": "It cannot be observed; fallbacks are fully transparent and leave no trace in the response.",
+        "B": "Count requests with HTTP 529.",
+        "C": "Compare the output length with the input length.",
+        "D": "Log the serving model from response.model / usage.iterations."
+      },
+      "correct": "D",
+      "explanation_pl": "Poprawna jest **D**: odpowiedź pokazuje, który model ją obsłużył (`response.model`, wpisy `fallback_message` w `usage.iterations`, bloki `fallback`). Loguj to per zapytanie i monitoruj odsetek. **A**: fałsz. **B**: 529 to przeciążenie, a nie fallback po odmowie. **C**: nie ma związku.",
+      "explanation_en": "**D** is correct: the response shows which model served it (`response.model`, `fallback_message` entries in `usage.iterations`, `fallback` blocks). Log this per request and monitor the rate. **A**: false. **B**: 529 is overload, not a refusal fallback. **C**: unrelated.",
+      "difficulty": "standard"
+    },
+    {
+      "id": "p3-q21",
+      "topic": "Per-tenant quotas",
+      "question": "In a multi-tenant SaaS, one customer's automated script consumed most of your rate limit, degrading service for others. What prevents this?",
+      "options": {
+        "A": "Per-tenant quotas and rate limiting in your application layer.",
+        "B": "A larger organization-wide rate limit so there is always enough capacity for every tenant.",
+        "C": "Asking the customer to be considerate.",
+        "D": "Switching every tenant to the Batches API, including interactive chat users."
+      },
+      "correct": "A",
+      "explanation_pl": "Poprawna jest **A**: kwoty i limity per tenant w aplikacji izolują klientów od siebie, a alerty wykrywają anomalie. **B**: wyższy limit tylko przesuwa problem. **C**: brak egzekwowania. **D**: Batches nie nadają się do interakcji.",
+      "explanation_en": "**A** is correct: per-tenant quotas and limits in the app isolate customers from each other, and alerts detect anomalies. **B**: a higher limit just moves the problem. **C**: no enforcement. **D**: Batches don't suit interactive use.",
+      "difficulty": "standard"
+    },
+    {
+      "id": "p3-q22",
+      "topic": "Cache hit drop investigation",
+      "question": "The cache hit rate fell from 80% to 5% right after a deploy. What is the most likely cause?",
+      "options": {
+        "A": "Anthropic stopped supporting caching for your model without any notice to customers.",
+        "B": "A change early in the prompt prefix, e.g. a timestamp.",
+        "C": "Users started asking shorter questions.",
+        "D": "The output token count increased."
+      },
+      "correct": "B",
+      "explanation_pl": "Poprawna jest **B**: cache działa na dopasowaniu prefiksu, więc każda zmiana bajtów na początku (timestamp, losowe ID, inna kolejność narzędzi, nieposortowany JSON) unieważnia wszystko dalej. Spadek zaraz po wdrożeniu wskazuje na zmianę w prompcie. **A**: mało prawdopodobne i niezgodne z czasem spadku. **C** i **D**: nie wpływają na prefiks.",
+      "explanation_en": "**B** is correct: the cache works by prefix matching, so any byte change at the start (timestamp, random ID, reordered tools, unsorted JSON) invalidates everything after it. A drop right after a deploy points to a prompt change. **A**: unlikely and inconsistent with the timing. **C** and **D**: don't affect the prefix.",
+      "difficulty": "standard"
+    },
+    {
+      "id": "p3-q23",
+      "topic": "User feedback signals",
+      "question": "Which production signal is the most informative quality indicator for an AI writing assistant?",
+      "options": {
+        "A": "Acceptance rate and how much users edit the output.",
+        "B": "How many times the assistant says 'certainly', counted across all conversations in the week.",
+        "C": "The number of API calls per day.",
+        "D": "The length of the system prompt."
+      },
+      "correct": "A",
+      "explanation_pl": "Poprawna jest **A**: odsetek akceptacji i skala poprawek odzwierciedlają rzeczywistą użyteczność wyniku. **B**: liczba grzecznościowych zwrotów nie mówi o jakości. **C**: to wolumen. **D**: to konfiguracja, nie jakość.",
+      "explanation_en": "**A** is correct: acceptance rate and the amount of editing reflect the real usefulness of the output. **B**: a count of polite phrases says nothing about quality. **C**: that's volume. **D**: that's configuration, not quality.",
+      "difficulty": "standard"
+    },
+    {
+      "id": "p3-q24",
+      "topic": "Managed Agents session inspection",
+      "question": "A Managed Agents session behaved oddly. Where is the quickest place to inspect what it did, without setting up any tracing backend?",
+      "options": {
+        "A": "The SDK's local cache directory, which stores session transcripts by default.",
+        "B": "The model's training data.",
+        "C": "The Console session viewer, which shows the session's event history.",
+        "D": "The rate limit headers of the last request."
+      },
+      "correct": "C",
+      "explanation_pl": "Poprawna jest **C**: sesje Managed Agents można przeglądać w Console (historia zdarzeń: wiadomości, wywołania narzędzi). Nie wymaga to konfiguracji. OpenTelemetry przydaje się, gdy masz już backend observability. **A**: SDK nie przechowuje tak transkryptów. **B** i **D**: niezwiązane.",
+      "explanation_en": "**C** is correct: Managed Agents sessions can be browsed in the Console (event history: messages, tool calls). It needs no setup. OpenTelemetry helps when you already have an observability backend. **A**: the SDK doesn't store transcripts that way. **B** and **D**: unrelated.",
+      "difficulty": "standard"
+    },
+    {
+      "id": "p3-q25",
+      "topic": "Deploy annotations",
+      "question": "Why annotate deployments (prompt, model, config) on monitoring dashboards?",
+      "options": {
+        "A": "Annotations reduce token usage for requests that arrive right after a deploy.",
+        "B": "They automatically roll back bad deployments.",
+        "C": "They are required by the API to enable new model versions.",
+        "D": "To relate metric shifts to the change that caused them."
+      },
+      "correct": "D",
+      "explanation_pl": "Poprawna jest **D**: znaczniki wdrożeń na wykresach pozwalają od razu powiązać skok metryki z konkretną zmianą. To skraca diagnozę i ułatwia decyzję o rollbacku. **A**, **C** i **B**: adnotacje nie mają takich skutków.",
+      "explanation_en": "**D** is correct: deploy markers on charts let you immediately link a metric jump to a specific change. That shortens diagnosis and makes the rollback decision easier. **A**, **C** and **B**: annotations have no such effects.",
+      "difficulty": "standard"
+    },
+    {
+      "id": "p3-q26",
+      "topic": "Diagnosing cost spike",
+      "difficulty": "hard",
+      "question": "Daily spend doubled overnight. Requests per day are flat; input tokens per request doubled; cache_read_input_tokens fell to near zero; output tokens are flat. What is the most likely cause and first action?",
+      "options": {
+        "A": "The model started thinking more; lower effort across all routes immediately to bring output tokens back down.",
+        "B": "A cache invalidator was introduced in the prompt prefix; diff the rendered prompts before/after the last deploy and restore a stable prefix.",
+        "C": "A traffic attack; rotate all API keys and block the busiest customers until the bill normalises.",
+        "D": "Anthropic changed prices overnight; contact billing."
+      },
+      "correct": "B",
+      "explanation_pl": "Poprawna jest **B**: ruch i wyjście bez zmian, a trafienia cache spadły do zera. Wcześniej cache'owane tokeny są teraz liczone jako zwykłe wejście. To klasyczny niewidoczny inwalidator (zmiana w prefiksie). Porównaj wyrenderowane prompty sprzed i po wdrożeniu. **A**: wyjście (w tym thinking) się nie zmieniło. **C**: liczba zapytań jest stała. **D**: cena nie wyjaśnia spadku trafień cache.",
+      "explanation_en": "**B** is correct: traffic and output are unchanged, and cache hits fell to zero. Previously cached tokens are now billed as plain input. That's a classic silent invalidator (a change in the prefix). Diff the rendered prompts from before and after the deploy. **A**: output (including thinking) didn't change. **C**: request count is flat. **D**: pricing doesn't explain the cache-hit drop."
+    },
+    {
+      "id": "p3-q27",
+      "topic": "Judge drift",
+      "difficulty": "hard",
+      "question": "Online LLM-judge scores rose 6 points the week you upgraded the judge model, but human spot-checks show no real improvement. What should you do?",
+      "options": {
+        "A": "Celebrate the improvement and update the quarterly report with the new quality numbers.",
+        "B": "Average the old and new judge scores to smooth the change out.",
+        "C": "Recalibrate the new judge against human labels, and change judge and product versions separately so their effects can be attributed.",
+        "D": "Stop using LLM judges entirely and rely only on thumbs-up feedback."
+      },
+      "correct": "C",
+      "explanation_pl": "Poprawna jest **C**: zmiana sędziego to zmiana miernika. Trzeba go ponownie skalibrować na etykietach ludzkich, a zmiany sędziego i produktu wprowadzać osobno, żeby dało się przypisać efekt. **A**: wzrost wynika z miernika, a nie z jakości. **B**: uśrednianie nie naprawia kalibracji. **D**: feedback użytkowników jest rzadki i stronniczy.",
+      "explanation_en": "**C** is correct: changing the judge changes the measuring instrument. Recalibrate it against human labels, and change the judge and the product separately so effects can be attributed. **A**: the gain comes from the instrument, not quality. **B**: averaging doesn't fix calibration. **D**: user feedback is sparse and biased."
+    },
+    {
+      "id": "p3-q28",
+      "topic": "Alert design",
+      "difficulty": "hard",
+      "question": "Your refusal-rate alert fires several times a day on tiny traffic routes, and the team has started ignoring it. What is the best redesign?",
+      "options": {
+        "A": "Delete the alert, since refusals are rare and rarely matter for the business.",
+        "B": "Set a single high global threshold of 20% for all routes.",
+        "C": "Page the whole team for every refusal so nothing is missed.",
+        "D": "Alert on statistically significant deviations from each route's baseline with minimum sample sizes, and route alerts to the owning team."
+      },
+      "correct": "D",
+      "explanation_pl": "Poprawna jest **D**: alerty muszą uwzględniać próbę (minimalna liczba zdarzeń) i baseline danej trasy, żeby nie generować szumu, a trafiać powinny do właściciela. To przywraca zaufanie do alertów. **A**: tracisz sygnał. **B**: globalny próg przeoczy regresje na mniejszych trasach. **C**: jeszcze więcej zmęczenia alertami.",
+      "explanation_en": "**D** is correct: alerts must account for sample size (a minimum event count) and the route's baseline so they don't generate noise, and they should go to the owner. That restores trust in alerts. **A**: you lose the signal. **B**: a global threshold misses regressions on smaller routes. **C**: even more alert fatigue."
+    },
+    {
+      "id": "p3-q29",
+      "topic": "Behaviour drift after upgrade",
+      "difficulty": "hard",
+      "question": "After a model upgrade, offline evals passed, but production shows tool error rate up from 1% to 6% on one route. Traces show the new model passes dates as '2026-12-07T00:00Z' where the tool expects '2026-12-07'. What is the most robust fix?",
+      "options": {
+        "A": "Strict schema with an exact format, clear is_error messages, a new eval case.",
+        "B": "Roll back permanently and never upgrade that route, since the new model is clearly worse at tool use.",
+        "C": "Add 'please use simple dates' to the user message template.",
+        "D": "Increase max_retries so failing tool calls are eventually accepted."
+      },
+      "correct": "A",
+      "explanation_pl": "Poprawna jest **A**: precyzyjny schemat (`strict: true`, wzorzec formatu), czytelne komunikaty `is_error` (żeby model mógł się poprawić) i nowy przypadek w ewaluacjach naprawiają przyczynę i zapobiegają powrotowi problemu. **B**: rezygnacja z postępu zamiast naprawy. **C**: słabsza niż schemat. **D**: ponowienia HTTP nie naprawią złego formatu argumentu.",
+      "explanation_en": "**A** is correct: a precise schema (`strict: true`, a format pattern), clear `is_error` messages (so the model can correct itself) and a new eval case fix the cause and prevent recurrence. **B**: abandons progress instead of fixing. **C**: weaker than a schema. **D**: HTTP retries won't fix a bad argument format."
+    },
+    {
+      "id": "p3-q30",
+      "topic": "Sampling for online evals",
+      "difficulty": "hard",
+      "question": "Running an LLM judge on 100% of production traffic would double your inference bill. How should you design online evaluation?",
+      "options": {
+        "A": "Skip online evaluation; offline evals before release are sufficient for any production system.",
+        "B": "Judge only the first 100 requests after each deploy, then stop.",
+        "C": "Stratified sampling (by route, tier, risk) at a rate that gives statistically useful counts, oversampling high-risk segments, with cheap code checks on 100%.",
+        "D": "Judge only requests from internal employees."
+      },
+      "correct": "C",
+      "explanation_pl": "Poprawna jest **C**: próbkowanie warstwowe daje wiarygodny sygnał za ułamek kosztu. Segmenty wysokiego ryzyka próbkuje się częściej, a tanie testy kodowe obejmują cały ruch. **A**: produkcja dryfuje. **B**: jednorazowa, mała i nieciągła próba. **D**: niereprezentatywne.",
+      "explanation_en": "**C** is correct: stratified sampling gives a reliable signal at a fraction of the cost. High-risk segments are sampled more often, and cheap code checks cover all traffic. **A**: production drifts. **B**: a one-off, small, non-continuous sample. **D**: unrepresentative."
+    },
+    {
+      "id": "p3-q31",
+      "topic": "Tracing multi-agent cost",
+      "difficulty": "hard",
+      "question": "A multi-agent research system's cost per task varies 10× between similar tasks. What instrumentation best explains the variance?",
+      "options": {
+        "A": "Total monthly tokens per API key, compared month over month and plotted on the main dashboard.",
+        "B": "A single span for the whole task with total duration.",
+        "C": "The user's satisfaction score per task.",
+        "D": "Per-task traces with child spans per subagent and tool call, recording tokens, cache usage, model and turn count, so cost can be attributed to specific branches."
+      },
+      "correct": "D",
+      "explanation_pl": "Poprawna jest **D**: hierarchiczny trace (zadanie → subagent → wywołania) z tokenami, cache, modelem i liczbą tur pozwala przypisać koszt konkretnym gałęziom, np. jednemu subagentowi, który się zapętla. **A** i **B**: zbyt zagregowane. **C**: nie wyjaśnia kosztu.",
+      "explanation_en": "**D** is correct: a hierarchical trace (task → subagent → calls) with tokens, cache, model and turn count lets you attribute cost to specific branches, e.g. one subagent that loops. **A** and **B**: too aggregated. **C**: doesn't explain cost."
+    },
+    {
+      "id": "p3-q32",
+      "topic": "Source drift in RAG",
+      "difficulty": "hard",
+      "question": "Answer accuracy on a policy assistant dropped gradually over two months without any deploys. Which monitoring would have caught the cause earliest?",
+      "options": {
+        "A": "Tracking changes in the source corpus (document additions/updates, index freshness) alongside retrieval-hit metrics on a fixed probe set.",
+        "B": "Monitoring the model's average output length every hour and alerting on any change.",
+        "C": "Monitoring the number of API keys.",
+        "D": "Monitoring the client library version."
+      },
+      "correct": "A",
+      "explanation_pl": "Poprawna jest **A**: bez wdrożeń zmiana zwykle pochodzi z danych, czyli z dryfu źródeł (nowe lub zmienione dokumenty, nieaktualny indeks). Śledzenie zmian korpusu i stały zestaw zapytań kontrolnych dla wyszukiwania wykryją to wcześnie. **B**: długość wyjścia to słaby sygnał. **C** i **D**: niezwiązane.",
+      "explanation_en": "**A** is correct: without deploys, change usually comes from data, i.e. source drift (new or changed documents, a stale index). Tracking corpus changes plus a fixed set of retrieval probe queries detects it early. **B**: output length is a weak signal. **C** and **D**: unrelated."
+    },
+    {
+      "id": "p3-q33",
+      "topic": "Claude Code team spend",
+      "difficulty": "hard",
+      "question": "Claude Code costs for one team are 4× higher than for others with similar output. Telemetry shows they mostly run at max effort on the most expensive model for routine edits. What is the best response?",
+      "options": {
+        "A": "Revoke that team's access until costs normalise and they can justify their usage to finance.",
+        "B": "Share the data, set sensible defaults (model/effort) via managed settings, keep higher tiers available for hard tasks, and monitor cost per merged PR.",
+        "C": "Ignore it; developer productivity always justifies any cost.",
+        "D": "Force everyone onto the cheapest model at low effort."
+      },
+      "correct": "B",
+      "explanation_pl": "Poprawna jest **B**: dane z telemetrii pokazują przyczynę. Rozsądne domyślne ustawienia w managed settings, zachowane wyższe poziomy dla trudnych zadań i metryka wyniku (koszt na zmergowany PR) łączą kontrolę kosztów z produktywnością. **A**: karanie zamiast zarządzania. **C**: brak kontroli. **D**: może obniżyć jakość tam, gdzie potrzebny jest mocny model.",
+      "explanation_en": "**B** is correct: telemetry data shows the cause. Sensible defaults in managed settings, higher tiers kept for hard tasks, and an outcome metric (cost per merged PR) combine cost control with productivity. **A**: punishment instead of management. **C**: no control. **D**: may hurt quality where a strong model is needed."
+    },
+    {
+      "id": "p3-q34",
+      "topic": "SLOs for AI features",
+      "difficulty": "hard",
+      "question": "You must define an SLO for an AI support assistant. Which is the most useful formulation?",
+      "options": {
+        "A": "'The assistant should be fast and good, as judged by the support team lead each quarter.'",
+        "B": "'Zero refusals ever.'",
+        "C": "'99.9% of requests return HTTP 200.'",
+        "D": "'p95 TTFT < 1.5 s, ≥ 92% eval resolution, errors+refusals < 2%, weekly per route.'"
+      },
+      "correct": "D",
+      "explanation_pl": "Poprawna jest **D**: SLO musi być mierzalne i obejmować kilka osi: opóźnienie, jakość (ewaluacje online) i niezawodność, z określonym oknem i segmentacją. **A**: niemierzalne. **B**: nierealistyczne, bo część odmów jest prawidłowa. **C**: HTTP 200 obejmuje też odmowy i błędne odpowiedzi.",
+      "explanation_en": "**D** is correct: an SLO must be measurable and cover several axes: latency, quality (online evals) and reliability, with a defined window and segmentation. **A**: not measurable. **B**: unrealistic, since some refusals are correct. **C**: HTTP 200 also includes refusals and wrong answers."
+    },
+    {
+      "id": "p3-q35",
+      "topic": "Thinking token visibility",
+      "difficulty": "hard",
+      "question": "Output token costs on Opus 5.5 are far higher than the visible text length suggests, and the thinking blocks in responses are empty. Why?",
+      "options": {
+        "A": "Thinking is billed as output even when its display is omitted.",
+        "B": "The API double-bills streamed responses, counting each delta both on arrival and when the message is assembled.",
+        "C": "Empty thinking blocks indicate a bug; file a support ticket with the request-id.",
+        "D": "Cached input tokens are reported as output tokens."
+      },
+      "correct": "A",
+      "explanation_pl": "Poprawna jest **A**: na Opus 5.5 thinking jest domyślnie `omitted` (puste bloki), ale rozumowanie i tak się odbywa i jest rozliczane jako tokeny wyjścia. `display: \"summarized\"` pokaże streszczenie, a `effort` steruje ilością myślenia. **B**: nie ma podwójnego naliczania. **C**: to oczekiwane zachowanie, nie błąd. **D**: tokeny z cache są raportowane osobno.",
+      "explanation_en": "**A** is correct: on Opus 5.5 thinking is `omitted` by default (empty blocks), but reasoning still happens and is billed as output tokens. `display: \"summarized\"` shows a summary, and `effort` controls how much thinking happens. **B**: there's no double billing. **C**: expected behaviour, not a bug. **D**: cached tokens are reported separately."
+    },
+    {
+      "id": "p3-q36",
+      "topic": "Retry metric",
+      "difficulty": "hard",
+      "question": "API-side metrics show a 0.5% error rate, yet your gateway logs show 3× more API calls than user requests. Which metric is missing from your dashboards?",
+      "options": {
+        "A": "The number of distinct system prompts in use across all routes.",
+        "B": "The average size of images in requests.",
+        "C": "Model calls and retries per user request, by layer.",
+        "D": "The ratio of streamed to non-streamed responses across the whole fleet."
+      },
+      "correct": "C",
+      "explanation_pl": "Poprawna jest **C**: trzykrotnie więcej wywołań niż żądań użytkowników oznacza ponowienia lub nadmiarowe tury. Metryka wywołań i ponowień na żądanie, w podziale na warstwę, pokaże źródło (np. zdublowane ponowienia). **A**, **B** i **D**: nie wyjaśniają mnożnika.",
+      "explanation_en": "**C** is correct: three times more calls than user requests means retries or extra turns. A calls-and-retries-per-request metric, split by layer, shows the source (e.g. duplicated retries). **A**, **B** and **D**: don't explain the multiplier."
+    },
+    {
+      "id": "p3-q37",
+      "topic": "Privacy-safe debugging",
+      "difficulty": "hard",
+      "question": "You need enough detail to debug agent failures, but logs must not retain customer PII. What is the best approach?",
+      "options": {
+        "A": "Log nothing but HTTP status codes, so no customer data can ever leak from logs.",
+        "B": "Log full prompts and outputs in plain text but restrict the bucket to engineers.",
+        "C": "Log structured metadata always, redact PII/secrets before storage, keep full payloads only in a short-retention, access-controlled store for sampled cases.",
+        "D": "Ask customers to avoid sharing PII."
+      },
+      "correct": "C",
+      "explanation_pl": "Poprawna jest **C**: metadane (tokeny, `stop_reason`, kroki, czasy) logowane zawsze, redakcja PII i sekretów oraz pełne treści tylko dla próbek w krótkiej retencji z kontrolą dostępu. To równowaga między debugowaniem a prywatnością. **A**: za mało, by debugować. **B**: PII w logach mimo ograniczeń dostępu. **D**: brak egzekwowania.",
+      "explanation_en": "**C** is correct: metadata (tokens, `stop_reason`, steps, timings) is always logged, PII and secrets are redacted, and full payloads are kept only for samples, with short retention and access control. That balances debugging and privacy. **A**: too little to debug. **B**: PII in logs despite access limits. **D**: no enforcement."
+    },
+    {
+      "id": "p3-q38",
+      "topic": "Rate-limit headroom monitoring",
+      "difficulty": "hard",
+      "question": "A product launch is planned to triple traffic next month. Which observability work best prepares for it?",
+      "options": {
+        "A": "Wait for launch day and raise limits reactively when the first 429s appear in production.",
+        "B": "Track current RPM/ITPM/OTPM usage against limits per model, forecast with the expected load, set headroom alerts, and request limit increases ahead of time.",
+        "C": "Turn off caching to make usage easier to read.",
+        "D": "Remove retries so 429s are visible."
+      },
+      "correct": "B",
+      "explanation_pl": "Poprawna jest **B**: znając obecne zużycie względem limitów (RPM, ITPM, OTPM per model) i prognozę, można ustawić alerty zapasu i z wyprzedzeniem poprosić o wyższe limity. **A**: reaktywnie, czyli z awarią w dniu premiery. **C**: wyłączenie cache zwiększa zużycie ITPM i koszt. **D**: obniża niezawodność.",
+      "explanation_en": "**B** is correct: knowing current usage against limits (RPM, ITPM, OTPM per model) and the forecast lets you set headroom alerts and request higher limits in advance. **A**: reactive, which means an outage on launch day. **C**: disabling caching raises ITPM usage and cost. **D**: hurts reliability."
+    },
+    {
+      "id": "p3-q39",
+      "topic": "Measuring agent efficiency",
+      "difficulty": "hard",
+      "question": "You want to know if a prompt change made your coding agent more efficient, not just more accurate. Which metric set is best?",
+      "options": {
+        "A": "Lines of code written per session, with higher numbers indicating a more productive and efficient agent.",
+        "B": "Number of files opened per session.",
+        "C": "Total monthly spend only, compared against the previous month's invoice.",
+        "D": "Success rate plus tokens, turns and time per successful task vs. the old version."
+      },
+      "correct": "D",
+      "explanation_pl": "Poprawna jest **D**: efektywność to zasoby (tokeny, tury, narzędzia, czas) na udane zadanie, przy zachowanej skuteczności i porównaniu na tym samym zestawie zadań. **A**: więcej linii nie znaczy lepiej. **B**: wskaźnik zastępczy. **C**: zbyt zagregowane i zależne od ruchu.",
+      "explanation_en": "**D** is correct: efficiency is resources (tokens, turns, tools, time) per successful task, with success maintained and compared on the same task set. **A**: more lines isn't better. **B**: a proxy. **C**: too aggregated and traffic-dependent."
+    },
+    {
+      "id": "p3-q40",
+      "topic": "Observability for web search",
+      "difficulty": "hard",
+      "question": "Your research feature's cost per request is volatile. Which logged data best explains it?",
+      "options": {
+        "A": "Searches per request, result tokens in context, and max_uses hits.",
+        "B": "The user's time zone, since requests at night are known to cost more on the platform.",
+        "C": "The number of characters in the final answer only.",
+        "D": "The temperature setting used."
+      },
+      "correct": "A",
+      "explanation_pl": "Poprawna jest **A**: koszt web search zależy od liczby wyszukiwań (opłata za użycie) i tokenów wyników trafiających do kontekstu. Logowanie tych danych i trafień `max_uses` per typ zapytania wyjaśnia zmienność. **B**: nie ma takiego cennika. **C**: pomija główne czynniki. **D**: parametry samplingu zostały usunięte na obecnych modelach.",
+      "explanation_en": "**A** is correct: web search cost depends on the number of searches (a per-use fee) and the result tokens that enter the context. Logging these plus `max_uses` hits per query type explains the volatility. **B**: no such pricing exists. **C**: ignores the main drivers. **D**: sampling parameters have been removed on current models."
+    }
+  ]
+}

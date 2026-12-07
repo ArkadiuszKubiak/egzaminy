@@ -1,0 +1,1205 @@
+{
+  "module": "Moduł 3: Claude Code, MCP & Integration",
+  "questions": [
+    {
+      "id": "m3-q01",
+      "topic": "Explore-Plan-Code",
+      "question": "A developer asks Claude Code to 'fix the checkout bug' and it immediately edits five files, solving the wrong problem. Which workflow would most likely have prevented this?",
+      "options": {
+        "A": "Explore the code without editing, then plan and review, then implement and verify.",
+        "B": "Use bypassPermissions so it can finish the fix faster without waiting for approvals.",
+        "C": "Ask it to edit more files at once.",
+        "D": "Disable tests to avoid distractions."
+      },
+      "correct": "A",
+      "explanation_pl": "Poprawna jest **A**: workflow Explore → Plan → Code pozwala zrozumieć problem i zatwierdzić plan przed zmianami. **B** — usuwa kontrolę. **C** — pogłębia problem. **D** — odbiera weryfikację.",
+      "explanation_en": "**A** is correct: the Explore → Plan → Code workflow builds understanding and gets the plan approved before changes. **B** — removes control. **C** — makes it worse. **D** — removes verification.",
+      "difficulty": "standard"
+    },
+    {
+      "id": "m3-q02",
+      "topic": "Verification",
+      "question": "Which single change typically gives the largest quality improvement in Claude Code's output on a feature task?",
+      "options": {
+        "A": "Writing the prompt in all caps.",
+        "B": "A way for Claude to verify its work, such as tests or expected output.",
+        "C": "Turning off CLAUDE.md.",
+        "D": "Limiting it to one tool call per turn so each change stays small and easy to review."
+      },
+      "correct": "B",
+      "explanation_pl": "Poprawna jest **B**: możliwość weryfikacji (testy, oczekiwany wynik, zrzuty ekranu) pozwala Claude iterować do poprawnego rozwiązania. **A** — może powodować nadreakcję. **C** — odbiera kontekst projektu. **D** — uniemożliwia sprawdzanie.",
+      "explanation_en": "**B** is correct: a way to verify (tests, expected output, screenshots) lets Claude iterate to a correct solution. **A** — may cause over-triggering. **C** — removes project context. **D** — prevents checking.",
+      "difficulty": "standard"
+    },
+    {
+      "id": "m3-q03",
+      "topic": "Plan mode",
+      "question": "You want Claude Code to analyse a large refactor and propose an approach without changing any files yet. Which permission mode fits?",
+      "options": {
+        "A": "acceptEdits",
+        "B": "bypassPermissions",
+        "C": "plan",
+        "D": "auto (classifier)"
+      },
+      "correct": "C",
+      "explanation_pl": "Poprawna jest **C**: tryb `plan` służy do analizy i planowania bez edycji plików. **A** — automatycznie akceptuje edycje. **B** — pomija wszystkie pytania. **D** — klasyfikator zatwierdza akcje, w tym edycje.",
+      "explanation_en": "**C** is correct: `plan` mode is for analysis and planning without editing files. **A** — auto-accepts edits. **B** — skips all prompts. **D** — a classifier approves actions, including edits.",
+      "difficulty": "standard"
+    },
+    {
+      "id": "m3-q04",
+      "topic": "bypassPermissions",
+      "question": "When is bypassPermissions mode appropriate?",
+      "options": {
+        "A": "On a developer laptop with production credentials, to save time.",
+        "B": "Whenever a task is urgent.",
+        "C": "Never; it is deprecated.",
+        "D": "Only inside an isolated environment such as a sandboxed container without access to sensitive systems."
+      },
+      "correct": "D",
+      "explanation_pl": "Poprawna jest **D**: `bypassPermissions` pomija wszystkie pytania o zgodę, więc stosuje się go tylko w izolowanym sandboxie/kontenerze bez dostępu do wrażliwych systemów. **A** i **B** — wysokie ryzyko szkód. **C** — tryb istnieje, ale ma wąskie zastosowanie.",
+      "explanation_en": "**D** is correct: `bypassPermissions` skips all permission prompts, so use it only in an isolated sandbox/container with no access to sensitive systems. **A** and **B** — high risk of damage. **C** — the mode exists but has narrow use.",
+      "difficulty": "standard"
+    },
+    {
+      "id": "m3-q05",
+      "topic": "acceptEdits mode",
+      "question": "A developer trusts Claude's file edits during a session but still wants to approve shell commands. Which mode matches?",
+      "options": {
+        "A": "acceptEdits",
+        "B": "plan (read-only)",
+        "C": "bypassPermissions",
+        "D": "default with all tools denied"
+      },
+      "correct": "A",
+      "explanation_pl": "Poprawna jest **A**: `acceptEdits` automatycznie akceptuje edycje plików, ale nadal pyta o inne potencjalnie ryzykowne akcje, np. komendy powłoki. **B** — brak edycji. **C** — brak jakichkolwiek pytań. **D** — blokuje pracę.",
+      "explanation_en": "**A** is correct: `acceptEdits` auto-accepts file edits but still asks about other risky actions such as shell commands. **B** — no edits. **C** — no prompts at all. **D** — blocks the work.",
+      "difficulty": "standard"
+    },
+    {
+      "id": "m3-q06",
+      "topic": "Permission rules precedence",
+      "question": "Settings contain allow: ['Bash(git:*)'] and deny: ['Bash(git push:*)']. Claude tries 'git push origin main'. What happens?",
+      "options": {
+        "A": "It runs, because the allow rule is listed first in the settings file.",
+        "B": "It is denied, because deny rules take precedence over allow rules.",
+        "C": "The settings file is rejected as contradictory and Claude Code falls back to defaults.",
+        "D": "It runs only on Fridays."
+      },
+      "correct": "B",
+      "explanation_pl": "Poprawna jest **B**: reguły `deny` mają pierwszeństwo przed `allow` — to pozwala bezpiecznie zezwolić na szeroką kategorię i wykluczyć niebezpieczne podprzypadki. **A** — kolejność nie decyduje. **C** — taka konfiguracja jest poprawna i typowa. **D** — absurd.",
+      "explanation_en": "**B** is correct: `deny` rules take precedence over `allow` — letting you allow a broad category while excluding dangerous sub-cases. **A** — order doesn't decide. **C** — this setup is valid and common. **D** — absurd.",
+      "difficulty": "standard"
+    },
+    {
+      "id": "m3-q07",
+      "topic": "Settings hierarchy",
+      "question": "A company must ensure no developer can enable a risky permission, regardless of personal or project settings. Where should the rule go?",
+      "options": {
+        "A": "In each developer's ~/.claude/settings.json.",
+        "B": "In the project's CLAUDE.md, which every session loads.",
+        "C": "In managed (enterprise) policy settings.",
+        "D": "In .claude/settings.local.json on every machine."
+      },
+      "correct": "C",
+      "explanation_pl": "Poprawna jest **C**: managed/enterprise policy ma najwyższy priorytet i nie może być nadpisana przez użytkownika ani projekt. **A** i **D** — użytkownik może je zmienić. **B** — CLAUDE.md to wskazówki, nie egzekwowanie uprawnień.",
+      "explanation_en": "**C** is correct: managed/enterprise policy has the highest precedence and can't be overridden by users or projects. **A** and **D** — users can change them. **B** — CLAUDE.md is guidance, not permission enforcement.",
+      "difficulty": "standard"
+    },
+    {
+      "id": "m3-q08",
+      "topic": "Shared vs local settings",
+      "question": "You want team-wide permission rules committed to the repo, while each developer keeps personal overrides out of git. Which files fit?",
+      "options": {
+        "A": "Team rules in .claude/settings.json (committed); personal overrides in .claude/settings.local.json (git-ignored).",
+        "B": "Team rules in .claude/settings.local.json; personal in .claude/settings.json.",
+        "C": "Both in CLAUDE.md.",
+        "D": "Both in environment variables only."
+      },
+      "correct": "A",
+      "explanation_pl": "Poprawna jest **A**: `.claude/settings.json` jest wspólny i commitowany, a `.claude/settings.local.json` — osobisty i ignorowany przez git (ma też wyższy priorytet). **B** — odwrotnie. **C** — CLAUDE.md nie konfiguruje uprawnień. **D** — niepraktyczne i niewersjonowane.",
+      "explanation_en": "**A** is correct: `.claude/settings.json` is shared and committed, `.claude/settings.local.json` is personal and git-ignored (and has higher precedence). **B** — reversed. **C** — CLAUDE.md doesn't configure permissions. **D** — impractical and unversioned.",
+      "difficulty": "standard"
+    },
+    {
+      "id": "m3-q09",
+      "topic": "Human review gate",
+      "question": "Where is a human review gate most valuable in an automated Claude Code pipeline that writes code and deploys it?",
+      "options": {
+        "A": "Before every file read, so nothing sensitive is ever seen.",
+        "B": "Before running unit tests locally.",
+        "C": "Before formatting code, since formatting changes many lines.",
+        "D": "Before merging to main and deploying to production."
+      },
+      "correct": "D",
+      "explanation_pl": "Poprawna jest **D**: bramkę człowieka stawia się tam, gdzie błąd jest kosztowny lub nieodwracalny — merge do main, deploy. **A**, **B**, **C** — tanie i odwracalne kroki, które można automatyzować.",
+      "explanation_en": "**D** is correct: place the human gate where errors are costly or irreversible — merging to main, deploying. **A**, **B**, **C** — cheap, reversible steps that can be automated.",
+      "difficulty": "standard"
+    },
+    {
+      "id": "m3-q10",
+      "topic": "CLAUDE.md purpose",
+      "question": "What belongs in a project's CLAUDE.md?",
+      "options": {
+        "A": "API keys and service URLs, so Claude can reach every service without asking.",
+        "B": "Concise project context: commands, code style, architecture and gotchas.",
+        "C": "The full source code of the project, so Claude never needs to open any files.",
+        "D": "Chat transcripts from previous sessions, so Claude remembers past decisions."
+      },
+      "correct": "B",
+      "explanation_pl": "Poprawna jest **B**: CLAUDE.md to zwięzły, trwały kontekst projektu ładowany na start każdej sesji. **A** — sekrety nigdy nie trafiają do plików w repo. **C** — Claude czyta kod narzędziami; wklejanie go marnuje kontekst. **D** — transkrypcje to szum.",
+      "explanation_en": "**B** is correct: CLAUDE.md is concise, durable project context loaded at the start of each session. **A** — secrets never go into repo files. **C** — Claude reads code with tools; pasting it wastes context. **D** — transcripts are noise.",
+      "difficulty": "standard"
+    },
+    {
+      "id": "m3-q11",
+      "topic": "CLAUDE.md size",
+      "question": "A team's CLAUDE.md has grown to 3,000 lines of every possible rule. Claude seems to ignore important instructions. What should they do?",
+      "options": {
+        "A": "Add more rules in bold.",
+        "B": "Duplicate the important rules three times, so they outweigh the less important ones.",
+        "C": "Trim it, move topic rules into scoped files, and enforce must-do rules with hooks.",
+        "D": "Delete CLAUDE.md entirely and paste the key rules into each prompt as needed instead."
+      },
+      "correct": "C",
+      "explanation_pl": "Poprawna jest **C**: każda linia CLAUDE.md zajmuje kontekst w każdej sesji — nadmiar rozmywa ważne instrukcje. Należy skrócić plik, przenieść reguły tematyczne do plików reguł/importów, a reguły bezwzględne wymusić hookami. **A** i **B** — pogłębiają problem. **D** — traci się wartościowy kontekst.",
+      "explanation_en": "**C** is correct: every CLAUDE.md line consumes context in every session — excess dilutes important instructions. Trim it, move topic rules to rules files/imports, and enforce must-always rules with hooks. **A** and **B** — make it worse. **D** — loses valuable context.",
+      "difficulty": "standard"
+    },
+    {
+      "id": "m3-q12",
+      "topic": "CLAUDE.md locations",
+      "question": "A developer wants personal preferences (e.g. preferred commit message style) applied in all of their projects, without affecting teammates. Where should they put them?",
+      "options": {
+        "A": "In the user-level ~/.claude/CLAUDE.md.",
+        "B": "In the project's ./CLAUDE.md.",
+        "C": "In .mcp.json.",
+        "D": "In a hook."
+      },
+      "correct": "A",
+      "explanation_pl": "Poprawna jest **A**: `~/.claude/CLAUDE.md` działa we wszystkich projektach danego użytkownika i nie wpływa na zespół. **B** — dotyczy całego zespołu. **C** — konfiguracja serwerów MCP. **D** — hooki wykonują komendy, nie przechowują preferencji.",
+      "explanation_en": "**A** is correct: `~/.claude/CLAUDE.md` applies across all of a user's projects without affecting the team. **B** — affects the whole team. **C** — MCP server config. **D** — hooks run commands, they don't store preferences.",
+      "difficulty": "standard"
+    },
+    {
+      "id": "m3-q13",
+      "topic": "Scoped rules files",
+      "question": "Frontend React conventions should only apply when Claude works on files under src/web/. What is the best mechanism?",
+      "options": {
+        "A": "Put them at the top of the root CLAUDE.md so they are always seen.",
+        "B": "Add them manually to every prompt that touches frontend code.",
+        "C": "A PreToolUse hook that prints the rules before every tool call.",
+        "D": "A path-scoped rules file in .claude/rules/."
+      },
+      "correct": "D",
+      "explanation_pl": "Poprawna jest **D**: pliki reguł w `.claude/rules/` mogą być ograniczone do ścieżek i ładują się tylko wtedy, gdy są istotne — oszczędzając kontekst. Alternatywnie CLAUDE.md w podkatalogu. **A** — zajmuje kontekst zawsze. **B** — ręczne i zawodne. **C** — niewłaściwe narzędzie do przekazywania wskazówek.",
+      "explanation_en": "**D** is correct: rules files in `.claude/rules/` can be path-scoped and load only when relevant — saving context. A subdirectory CLAUDE.md is an alternative. **A** — always consumes context. **B** — manual and unreliable. **C** — wrong tool for guidance.",
+      "difficulty": "standard"
+    },
+    {
+      "id": "m3-q14",
+      "topic": "Hooks vs instructions",
+      "question": "Code must always be formatted with Prettier after every edit, with no exceptions. Where should this be implemented?",
+      "options": {
+        "A": "A PostToolUse hook that runs the formatter after file edits.",
+        "B": "A sentence in CLAUDE.md asking Claude to run Prettier after every edit.",
+        "C": "A reminder in each user prompt.",
+        "D": "A skill."
+      },
+      "correct": "A",
+      "explanation_pl": "Poprawna jest **A**: hooki są uruchamiane deterministycznie przez harness — `PostToolUse` po edycji zawsze uruchomi formatter. **B** i **C** — to wskazówki, które model może czasem pominąć. **D** — skill to instrukcje ładowane, gdy istotne, a nie gwarancja wykonania.",
+      "explanation_en": "**A** is correct: hooks run deterministically in the harness — a `PostToolUse` hook after edits always runs the formatter. **B** and **C** — guidance the model might occasionally skip. **D** — a skill is instructions loaded when relevant, not a guarantee.",
+      "difficulty": "standard"
+    },
+    {
+      "id": "m3-q15",
+      "topic": "Blocking with PreToolUse",
+      "question": "You must guarantee Claude can never edit files in the migrations/ directory. Which mechanism enforces this?",
+      "options": {
+        "A": "A note in CLAUDE.md.",
+        "B": "A PreToolUse hook (or deny permission rule) that blocks edit tool calls targeting migrations/.",
+        "C": "A Stop hook that reverts changes after the session.",
+        "D": "Asking Claude politely at the start of each session."
+      },
+      "correct": "B",
+      "explanation_pl": "Poprawna jest **B**: hook `PreToolUse` może zablokować wywołanie narzędzia przed wykonaniem (podobnie reguła `deny`) — to egzekwowanie, a nie prośba. **A** i **D** — wskazówki. **C** — działa po fakcie, zmiany mogły już zaszkodzić.",
+      "explanation_en": "**B** is correct: a `PreToolUse` hook can block a tool call before execution (as can a `deny` rule) — enforcement, not a request. **A** and **D** — guidance. **C** — acts after the fact; damage may be done.",
+      "difficulty": "standard"
+    },
+    {
+      "id": "m3-q16",
+      "topic": "Hook events",
+      "question": "Which hook event fires before Claude Code executes a tool call?",
+      "options": {
+        "A": "PostToolUse",
+        "B": "PreCompact",
+        "C": "PreToolUse",
+        "D": "Stop"
+      },
+      "correct": "C",
+      "explanation_pl": "Poprawna jest **C**: `PreToolUse` uruchamia się przed wykonaniem narzędzia (może je zablokować). **A** — po wykonaniu. **B** — na początku sesji. **D** — gdy agent kończy odpowiedź.",
+      "explanation_en": "**C** is correct: `PreToolUse` fires before a tool runs (and can block it). **A** — after execution. **B** — at session start. **D** — when the agent finishes responding.",
+      "difficulty": "standard"
+    },
+    {
+      "id": "m3-q17",
+      "topic": "Subagent benefits",
+      "question": "Why delegate a broad codebase search to a subagent instead of doing it in the main conversation?",
+      "options": {
+        "A": "Subagents have unlimited context.",
+        "B": "Subagents bypass permissions.",
+        "C": "Subagents are always free.",
+        "D": "The subagent works in its own context window, so search noise doesn't pollute the main context; it returns a concise summary."
+      },
+      "correct": "D",
+      "explanation_pl": "Poprawna jest **D**: sub-agent ma własne okno kontekstu — szum eksploracji zostaje u niego, a do głównej rozmowy trafia zwięzły wynik. **A** — okno jest ograniczone. **B** — sub-agenci podlegają uprawnieniom (często węższym). **C** — zużywają tokeny.",
+      "explanation_en": "**D** is correct: a subagent has its own context window — exploration noise stays there and a concise result returns to the main conversation. **A** — the window is finite. **B** — subagents are subject to permissions (often narrower). **C** — they consume tokens.",
+      "difficulty": "standard"
+    },
+    {
+      "id": "m3-q18",
+      "topic": "Subagent least privilege",
+      "question": "You create a 'code-reviewer' subagent. Which configuration follows best practice?",
+      "options": {
+        "A": "Restrict it to read-only tools and give it a focused prompt and description.",
+        "B": "Give it all tools including deploy, so it can fix issues it finds during review.",
+        "C": "Give it no description so it is used more often.",
+        "D": "Run it with bypassPermissions."
+      },
+      "correct": "A",
+      "explanation_pl": "Poprawna jest **A**: zasada najmniejszych uprawnień — recenzent potrzebuje tylko odczytu; jasny opis pomaga głównemu agentowi wiedzieć, kiedy go użyć. **B** — zbędne ryzyko. **C** — opis decyduje o delegowaniu. **D** — niebezpieczne.",
+      "explanation_en": "**A** is correct: least privilege — a reviewer needs read-only access; a clear description tells the main agent when to use it. **B** — unnecessary risk. **C** — the description drives delegation. **D** — dangerous.",
+      "difficulty": "standard"
+    },
+    {
+      "id": "m3-q19",
+      "topic": "Subagent definition location",
+      "question": "Where are project-level Claude Code subagents typically defined so they're shared with the team?",
+      "options": {
+        "A": "In .mcp.json.",
+        "B": "As markdown files with frontmatter in .claude/agents/ committed to the repo.",
+        "C": "In the user's shell profile.",
+        "D": "In the API key's metadata."
+      },
+      "correct": "B",
+      "explanation_pl": "Poprawna jest **B**: sub-agenci projektowi to pliki markdown z frontmatter (nazwa, opis, narzędzia, model) w `.claude/agents/`, commitowane do repo. **A** — konfiguracja MCP. **C** i **D** — nie są miejscami definicji agentów.",
+      "explanation_en": "**B** is correct: project subagents are markdown files with frontmatter (name, description, tools, model) in `.claude/agents/`, committed to the repo. **A** — MCP config. **C** and **D** — not places to define agents.",
+      "difficulty": "standard"
+    },
+    {
+      "id": "m3-q20",
+      "topic": "Skills progressive disclosure",
+      "question": "A team has 30 skills with long instructions. Why doesn't loading them all bloat every session's context?",
+      "options": {
+        "A": "Skills are compressed automatically to one token each when the session starts.",
+        "B": "Only one skill can be installed at a time, so the others take no context at all.",
+        "C": "Skills are stored in the model weights.",
+        "D": "Only names and descriptions sit in context; full bodies load when relevant."
+      },
+      "correct": "D",
+      "explanation_pl": "Poprawna jest **D**: skille działają na zasadzie progressive disclosure — w kontekście jest tylko nazwa i opis, a pełna treść ładuje się dopiero, gdy skill jest potrzebny. **A**, **B**, **C** — nieprawda.",
+      "explanation_en": "**D** is correct: skills use progressive disclosure — only name and description are in context; the full body loads when the skill is needed. **A**, **B**, **C** — false.",
+      "difficulty": "standard"
+    },
+    {
+      "id": "m3-q21",
+      "topic": "Skill description",
+      "question": "A skill for generating quarterly reports is never triggered automatically. What should you improve first?",
+      "options": {
+        "A": "The description in the SKILL.md frontmatter (what it does, when to use it).",
+        "B": "The font in the report template.",
+        "C": "The number of scripts in the skill folder, since more scripts make it trigger more often.",
+        "D": "The file name of the folder only."
+      },
+      "correct": "A",
+      "explanation_pl": "Poprawna jest **A**: o użyciu skilla decyduje głównie opis we frontmatter — powinien jasno mówić, co skill robi i kiedy go użyć. **B**, **C**, **D** — nie wpływają (lub wpływają marginalnie) na wyzwalanie.",
+      "explanation_en": "**A** is correct: skill triggering depends mainly on the frontmatter description — it should clearly state what the skill does and when to use it. **B**, **C**, **D** — don't (or barely) affect triggering.",
+      "difficulty": "standard"
+    },
+    {
+      "id": "m3-q22",
+      "topic": "Plugins",
+      "question": "Your team built custom commands, two subagents, hooks and an MCP server config that other teams want to reuse. What is the best distribution mechanism?",
+      "options": {
+        "A": "Email the files individually.",
+        "B": "Package them as a plugin distributed via a marketplace.",
+        "C": "Paste everything into a shared CLAUDE.md that each team copies.",
+        "D": "Ask each team to recreate them manually from the documentation."
+      },
+      "correct": "B",
+      "explanation_pl": "Poprawna jest **B**: plugin łączy komendy, skille, sub-agentów, hooki i serwery MCP w jeden instalowalny pakiet, dystrybuowany przez marketplace. **A** i **D** — ręczne, podatne na rozjazdy wersji. **C** — CLAUDE.md nie definiuje hooków ani agentów.",
+      "explanation_en": "**B** is correct: a plugin bundles commands, skills, subagents, hooks and MCP servers into one installable package, distributed via a marketplace. **A** and **D** — manual and prone to version drift. **C** — CLAUDE.md doesn't define hooks or agents.",
+      "difficulty": "standard"
+    },
+    {
+      "id": "m3-q23",
+      "topic": "Custom slash commands",
+      "question": "Developers repeatedly type the same long prompt to triage GitHub issues, passing the issue number. What is the simplest reusable solution?",
+      "options": {
+        "A": "A hook on SessionStart that runs the triage prompt automatically.",
+        "B": "A new MCP transport that carries the issue number to the prompt.",
+        "C": "A custom slash command that accepts $ARGUMENTS.",
+        "D": "A managed policy that stores the prompt for all developers."
+      },
+      "correct": "C",
+      "explanation_pl": "Poprawna jest **C**: niestandardowa komenda (plik markdown z promptem) wywoływana `/nazwa` z `$ARGUMENTS` to najprostszy sposób na powtarzalny prompt. **A** — uruchamia się przy każdej sesji, nie na żądanie. **B** — nie ma związku. **D** — dotyczy ustawień organizacji.",
+      "explanation_en": "**C** is correct: a custom slash command (markdown prompt file) invoked with `/name` and `$ARGUMENTS` is the simplest reusable prompt. **A** — runs every session, not on demand. **B** — unrelated. **D** — about organisation settings.",
+      "difficulty": "standard"
+    },
+    {
+      "id": "m3-q24",
+      "topic": "MCP primitives",
+      "question": "In MCP, which primitive represents actions the model can decide to invoke, such as 'create_ticket'?",
+      "options": {
+        "A": "Resources",
+        "B": "Prompts",
+        "C": "Roots",
+        "D": "Tools"
+      },
+      "correct": "D",
+      "explanation_pl": "Poprawna jest **D**: tools to akcje wywoływane przez model. **A** — resources to dane udostępniane i kontrolowane przez aplikację. **B** — prompts to szablony wywoływane przez użytkownika. **C** — roots określają granice dostępu klienta, nie akcje.",
+      "explanation_en": "**D** is correct: tools are model-invoked actions. **A** — resources are data exposed and controlled by the application. **B** — prompts are user-invoked templates. **C** — roots define client access boundaries, not actions.",
+      "difficulty": "standard"
+    },
+    {
+      "id": "m3-q25",
+      "topic": "MCP resources vs tools",
+      "question": "You want to expose read-only reference documents that the host application (or user) attaches as context, rather than actions the model triggers. Which MCP primitive fits?",
+      "options": {
+        "A": "Resources",
+        "B": "Tools",
+        "C": "Hooks",
+        "D": "Sampling requests"
+      },
+      "correct": "A",
+      "explanation_pl": "Poprawna jest **A**: resources udostępniają dane (np. dokumenty) kontrolowane przez aplikację, które można dołączyć jako kontekst. **B** — tools to akcje modelu. **C** — hooki to mechanizm Claude Code, nie MCP. **D** — sampling to prośba serwera o wygenerowanie tekstu przez klienta.",
+      "explanation_en": "**A** is correct: resources expose application-controlled data (e.g. documents) that can be attached as context. **B** — tools are model actions. **C** — hooks are a Claude Code mechanism, not MCP. **D** — sampling is a server asking the client to generate text.",
+      "difficulty": "standard"
+    },
+    {
+      "id": "m3-q26",
+      "topic": "MCP stdio transport",
+      "question": "You build an MCP server that reads files on the developer's machine and runs as a local subprocess of Claude Code. Which transport is most appropriate?",
+      "options": {
+        "A": "Streamable HTTP behind a public load balancer.",
+        "B": "stdio",
+        "C": "WebSockets over the internet.",
+        "D": "SMTP"
+      },
+      "correct": "B",
+      "explanation_pl": "Poprawna jest **B**: stdio to transport dla lokalnych serwerów uruchamianych jako podproces — prosty i bez wystawiania portów. **A** i **C** — zbędnie wystawiają lokalne zasoby do sieci. **D** — to protokół poczty.",
+      "explanation_en": "**B** is correct: stdio is the transport for local servers run as a subprocess — simple and no exposed ports. **A** and **C** — needlessly expose local resources to the network. **D** — an email protocol.",
+      "difficulty": "standard"
+    },
+    {
+      "id": "m3-q27",
+      "topic": "MCP remote transport",
+      "question": "A company hosts a central MCP server used by hundreds of employees, requiring OAuth authorisation. Which transport fits?",
+      "options": {
+        "A": "stdio with port forwarding",
+        "B": "Named pipes over the VPN",
+        "C": "Streamable HTTP",
+        "D": "Local files on a shared drive"
+      },
+      "correct": "C",
+      "explanation_pl": "Poprawna jest **C**: Streamable HTTP to transport dla serwerów zdalnych — obsługuje wielu klientów i autoryzację OAuth (zastąpił starszy HTTP+SSE). **A** — tylko lokalny podproces. **B** i **D** — nie są transportami MCP dla zdalnych serwerów.",
+      "explanation_en": "**C** is correct: Streamable HTTP is the transport for remote servers — multiple clients and OAuth authorisation (it replaced the older HTTP+SSE). **A** — local subprocess only. **B** and **D** — not MCP transports for remote servers.",
+      "difficulty": "standard"
+    },
+    {
+      "id": "m3-q28",
+      "topic": "Building MCP servers",
+      "question": "You implement an MCP server in Python. Which practice matters most for the model to use its tools correctly?",
+      "options": {
+        "A": "Clear names, descriptions and schemas, validation, and concise results.",
+        "B": "Returning full database dumps on every call so the model never lacks data.",
+        "C": "Using as many small tools as possible, one for each possible database query.",
+        "D": "Leaving descriptions empty to save tokens, since schemas already explain the tools."
+      },
+      "correct": "A",
+      "explanation_pl": "Poprawna jest **A**: narzędzia MCP to dla modelu zwykłe narzędzia — liczą się jasne nazwy, opisy i schematy, walidacja oraz zwięzłe wyniki i błędy. **B** — zalewa kontekst. **C** — zwiększa pomyłki. **D** — model nie wie, kiedy użyć narzędzia.",
+      "explanation_en": "**A** is correct: MCP tools are just tools to the model — clear names, descriptions and schemas, validation, and concise results and errors matter. **B** — floods context. **C** — increases mistakes. **D** — the model can't tell when to use the tool.",
+      "difficulty": "standard"
+    },
+    {
+      "id": "m3-q29",
+      "topic": "Caching and MCP tools",
+      "question": "A team connects and disconnects MCP servers dynamically between turns and sees poor prompt cache hit rates. Why?",
+      "options": {
+        "A": "MCP servers disable caching.",
+        "B": "Tools render first in the prompt, so changing the tool set changes the prefix and invalidates the cache for everything after it.",
+        "C": "Caching only works on Mondays.",
+        "D": "Cache needs a larger max_tokens."
+      },
+      "correct": "B",
+      "explanation_pl": "Poprawna jest **B**: definicje narzędzi stoją na początku promptu (tools → system → messages), więc każda zmiana zestawu narzędzi zmienia prefiks i unieważnia cache. Należy utrzymywać stabilną, deterministyczną listę. **A**, **C**, **D** — nieprawda.",
+      "explanation_en": "**B** is correct: tool definitions come first (tools → system → messages), so any change to the tool set alters the prefix and invalidates the cache. Keep a stable, deterministic list. **A**, **C**, **D** — false.",
+      "difficulty": "standard"
+    },
+    {
+      "id": "m3-q30",
+      "topic": "Classic RAG",
+      "question": "In classic (pre-retrieval) RAG, when does retrieval happen?",
+      "options": {
+        "A": "After the model answers, to check the citations against the knowledge base.",
+        "B": "Never; the model searches the web itself.",
+        "C": "Only during fine-tuning.",
+        "D": "Before the call: relevant chunks are retrieved and put in the prompt."
+      },
+      "correct": "D",
+      "explanation_pl": "Poprawna jest **D**: w klasycznym RAG wyszukiwanie odbywa się przed wywołaniem — trafne fragmenty są wstrzykiwane do promptu. **A** — to weryfikacja, nie RAG. **B** — to raczej retrieval agentowy/web search. **C** — RAG nie wymaga fine-tuningu.",
+      "explanation_en": "**D** is correct: in classic RAG retrieval happens before the call — relevant chunks are injected into the prompt. **A** — that's verification, not RAG. **B** — that's agentic retrieval/web search. **C** — RAG needs no fine-tuning.",
+      "difficulty": "standard"
+    },
+    {
+      "id": "m3-q31",
+      "topic": "Agentic retrieval",
+      "question": "Questions in your app vary widely and often need several follow-up lookups. Which retrieval approach is most suitable?",
+      "options": {
+        "A": "Agentic retrieval: give the model search and read tools (or MCP resources) so it decides what to fetch, iteratively.",
+        "B": "Always inject the same top-3 chunks.",
+        "C": "No retrieval; rely on training data.",
+        "D": "Paste the entire knowledge base."
+      },
+      "correct": "A",
+      "explanation_pl": "Poprawna jest **A**: gdy pytania są zróżnicowane i wymagają wielu kroków, retrieval agentowy pozwala modelowi iteracyjnie pobierać potrzebne informacje. **B** — sztywne i często nietrafne. **C** — ryzyko halucynacji i nieaktualnych danych. **D** — przekracza budżet kontekstu.",
+      "explanation_en": "**A** is correct: when questions vary and need multiple steps, agentic retrieval lets the model iteratively fetch what it needs. **B** — rigid and often off-target. **C** — risk of hallucination and stale data. **D** — exceeds the context budget.",
+      "difficulty": "standard"
+    },
+    {
+      "id": "m3-q32",
+      "topic": "Contextual retrieval",
+      "question": "RAG chunks like 'Revenue grew 3% over the previous quarter' are retrieved without knowing which company or quarter they refer to. What technique addresses this?",
+      "options": {
+        "A": "Larger max_tokens.",
+        "B": "Removing embeddings.",
+        "C": "Contextual retrieval: add chunk-specific context before indexing, plus reranking.",
+        "D": "Using smaller chunks of one word each, so every term is matched precisely by embeddings."
+      },
+      "correct": "C",
+      "explanation_pl": "Poprawna jest **C**: contextual retrieval dodaje do każdego fragmentu kontekst (dokument, sekcja, podmiot) przed indeksacją; w połączeniu z wyszukiwaniem hybrydowym i rerankingiem znacząco poprawia trafność. **A** — nie wpływa na wyszukiwanie. **B** — pogarsza wyszukiwanie semantyczne. **D** — gubi jeszcze więcej kontekstu.",
+      "explanation_en": "**C** is correct: contextual retrieval prepends context (document, section, entity) to each chunk before indexing; combined with hybrid search and reranking it significantly improves accuracy. **A** — doesn't affect retrieval. **B** — harms semantic search. **D** — loses even more context.",
+      "difficulty": "standard"
+    },
+    {
+      "id": "m3-q33",
+      "topic": "MCP project scope",
+      "question": "Your team wants every developer who clones the repo to get the same MCP server configuration. Which scope should you use?",
+      "options": {
+        "A": "local scope",
+        "B": "project scope, via a committed .mcp.json",
+        "C": "user scope",
+        "D": "No scope; send the config by chat so each developer can paste it."
+      },
+      "correct": "B",
+      "explanation_pl": "Poprawna jest **B**: zakres project zapisuje konfigurację w `.mcp.json` w repo — wspólną dla zespołu (użytkownicy zatwierdzają serwery projektowe przy pierwszym użyciu). **A** — osobiste, tylko bieżący projekt. **C** — osobiste, wszystkie projekty. **D** — niewersjonowane.",
+      "explanation_en": "**B** is correct: project scope stores config in `.mcp.json` in the repo — shared with the team (users approve project servers on first use). **A** — personal, current project only. **C** — personal, all projects. **D** — unversioned.",
+      "difficulty": "standard"
+    },
+    {
+      "id": "m3-q34",
+      "topic": "MCP user scope",
+      "question": "A developer wants a personal note-taking MCP server available in every project they work on, but not shared with teammates. Which scope fits?",
+      "options": {
+        "A": "project",
+        "B": "managed",
+        "C": ".mcp.json",
+        "D": "user scope"
+      },
+      "correct": "D",
+      "explanation_pl": "Poprawna jest **D**: zakres user udostępnia serwer we wszystkich projektach danego użytkownika, bez współdzielenia z zespołem. **A** i **C** — współdzielone przez repo. **B** — narzucane przez organizację.",
+      "explanation_en": "**D** is correct: user scope makes the server available in all of that user's projects without sharing it with the team. **A** and **C** — shared via the repo. **B** — imposed by the organisation.",
+      "difficulty": "standard"
+    },
+    {
+      "id": "m3-q35",
+      "topic": "Secrets in MCP config",
+      "question": "A committed .mcp.json needs an API token for a database MCP server. How should the token be supplied?",
+      "options": {
+        "A": "Via ${VAR} expansion, keeping the secret in each developer's environment.",
+        "B": "Hardcode it in .mcp.json, since the repository is private and access is controlled.",
+        "C": "Put it in CLAUDE.md, which is loaded only for developers on the project team.",
+        "D": "Put it in the server's tool description, where only the model can read it at runtime."
+      },
+      "correct": "A",
+      "explanation_pl": "Poprawna jest **A**: w `.mcp.json` odwołuje się do zmiennej środowiskowej, a sam sekret przechowuje lokalnie lub w menedżerze sekretów. **B** — sekret w repo to wyciek. **C** i **D** — sekret trafiłby do kontekstu modelu i repo.",
+      "explanation_en": "**A** is correct: reference an environment variable in `.mcp.json` and keep the secret locally or in a secrets manager. **B** — a secret in the repo is a leak. **C** and **D** — the secret would end up in model context and the repo.",
+      "difficulty": "standard"
+    },
+    {
+      "id": "m3-q36",
+      "topic": "MCP tool-level permissions",
+      "question": "A GitHub MCP server exposes read tools and a delete_repository tool. How do you allow reads but block deletion in Claude Code?",
+      "options": {
+        "A": "Remove the server entirely and use the GitHub web interface for all read operations.",
+        "B": "Ask Claude never to delete repositories, which it reliably follows once instructed.",
+        "C": "Per-tool permission rules: allow the read tools, deny delete_repository.",
+        "D": "Use bypassPermissions so reads don't prompt, and rely on GitHub to block deletes."
+      },
+      "correct": "C",
+      "explanation_pl": "Poprawna jest **C**: reguły uprawnień mogą wskazywać pojedyncze narzędzia MCP (`mcp__<serwer>__<narzędzie>`) — zezwalasz na odczyt i blokujesz destrukcyjne akcje. **A** — traci się przydatne funkcje. **B** — prośba, nie egzekwowanie. **D** — odwrotność bezpieczeństwa.",
+      "explanation_en": "**C** is correct: permission rules can target individual MCP tools (`mcp__<server>__<tool>`) — allow reads and block destructive actions. **A** — loses useful features. **B** — a request, not enforcement. **D** — the opposite of safety.",
+      "difficulty": "standard"
+    },
+    {
+      "id": "m3-q37",
+      "topic": "GitHub MCP authentication",
+      "question": "What is the best practice for authenticating a GitHub MCP server for a team that only needs to read issues and pull requests?",
+      "options": {
+        "A": "Use an organisation owner's classic token with all scopes.",
+        "B": "Use a minimally scoped token (e.g. fine-grained, read-only for the needed repos) or OAuth, supplied via environment variable or secret store.",
+        "C": "Share one admin password in the team chat.",
+        "D": "Disable authentication."
+      },
+      "correct": "B",
+      "explanation_pl": "Poprawna jest **B**: zasada najmniejszych uprawnień — token tylko do odczytu, ograniczony do potrzebnych repozytoriów (lub OAuth), przekazany bezpiecznie. **A** — ogromne uprawnienia to duże ryzyko. **C** — wyciek danych logowania. **D** — brak kontroli dostępu.",
+      "explanation_en": "**B** is correct: least privilege — a read-only token scoped to the needed repos (or OAuth), supplied securely. **A** — broad scopes are a big risk. **C** — credential leak. **D** — no access control.",
+      "difficulty": "standard"
+    },
+    {
+      "id": "m3-q38",
+      "topic": "Workload identity federation",
+      "question": "A CI pipeline calls the Claude API. Security wants to avoid long-lived API keys stored in CI secrets. What pattern fits?",
+      "options": {
+        "A": "Rotate the key once every five years and keep it in the CI secret store.",
+        "B": "Commit the key in the pipeline YAML, which only the CI system can read.",
+        "C": "Use a personal developer key, which is easier to revoke if it ever leaks.",
+        "D": "Workload identity federation with short-lived credentials."
+      },
+      "correct": "D",
+      "explanation_pl": "Poprawna jest **D**: workload identity federation wymienia token tożsamości zadania CI na krótkotrwałe poświadczenia — bez długowiecznych kluczy. **A** — rzadka rotacja nie rozwiązuje problemu. **B** — wyciek. **C** — wiąże automatyzację z osobą i jej uprawnieniami.",
+      "explanation_en": "**D** is correct: workload identity federation exchanges the CI job's identity token for short-lived credentials — no long-lived keys. **A** — rare rotation doesn't solve it. **B** — a leak. **C** — ties automation to a person and their permissions.",
+      "difficulty": "standard"
+    },
+    {
+      "id": "m3-q39",
+      "topic": "Environment separation",
+      "question": "How should API keys be organised across development, staging and production?",
+      "options": {
+        "A": "Separate keys (ideally workspaces with spend limits) per environment.",
+        "B": "One shared key for all environments, to simplify configuration and rotation.",
+        "C": "Production uses developer personal keys.",
+        "D": "No keys in production; use the console UI."
+      },
+      "correct": "A",
+      "explanation_pl": "Poprawna jest **A**: osobne klucze i workspace'y (z limitami wydatków) per środowisko izolują ryzyko i ułatwiają audyt i rotację. **B** — jeden wyciek dotyka wszystkiego. **C** — wiąże produkcję z osobą. **D** — absurdalne.",
+      "explanation_en": "**A** is correct: separate keys and workspaces (with spend limits) per environment isolate risk and simplify auditing and rotation. **B** — one leak affects everything. **C** — ties production to a person. **D** — absurd.",
+      "difficulty": "standard"
+    },
+    {
+      "id": "m3-q40",
+      "topic": "Regulated deployment",
+      "question": "A healthcare client requires that data stays within its existing cloud provider's compliance boundary and BAA. Which deployment approach is most suitable?",
+      "options": {
+        "A": "Call any public third-party proxy.",
+        "B": "Use Claude through the cloud platform already covered by their agreements (e.g. Bedrock, Vertex AI or Foundry), configured for the required region and compliance terms.",
+        "C": "Disable logging and ignore residency.",
+        "D": "Use a personal Claude subscription."
+      },
+      "correct": "B",
+      "explanation_pl": "Poprawna jest **B**: wdrożenia regulowane często korzystają z platformy chmurowej objętej istniejącymi umowami (BAA, rezydencja danych, IAM). **A** — przekracza granice zgodności. **C** — łamie wymagania. **D** — nie spełnia wymogów korporacyjnych.",
+      "explanation_en": "**B** is correct: regulated deployments often use the cloud platform covered by existing agreements (BAA, data residency, IAM). **A** — crosses compliance boundaries. **C** — breaks requirements. **D** — doesn't meet enterprise requirements.",
+      "difficulty": "standard"
+    },
+    {
+      "id": "m3-q41",
+      "topic": "Data residency",
+      "question": "A European client requires that inference runs in a specific geography when using the Claude API directly. Which control is relevant?",
+      "options": {
+        "A": "The temperature parameter.",
+        "B": "Prompt caching TTL.",
+        "C": "The inference_geo request parameter (and platform/region choice), subject to model and platform support.",
+        "D": "The max_tokens parameter."
+      },
+      "correct": "C",
+      "explanation_pl": "Poprawna jest **C**: parametr `inference_geo` (oraz wybór platformy/regionu) pozwala kontrolować, gdzie odbywa się inferencja — w zakresie wspieranych modeli i platform. **A**, **B**, **D** — nie dotyczą lokalizacji przetwarzania.",
+      "explanation_en": "**C** is correct: the `inference_geo` parameter (and platform/region choice) controls where inference runs — within supported models and platforms. **A**, **B**, **D** — unrelated to processing location.",
+      "difficulty": "standard"
+    },
+    {
+      "id": "m3-q42",
+      "topic": "Code modernisation",
+      "question": "You use Claude Code to migrate a legacy COBOL module to Java. Which first step best reduces risk?",
+      "options": {
+        "A": "Rewrite the whole module in one pass and deploy, so both versions never coexist.",
+        "B": "Delete the old code to avoid confusion.",
+        "C": "Skip tests because the old code has none, and rely on Claude's careful review instead.",
+        "D": "Document current behaviour and lock it in with characterisation tests first."
+      },
+      "correct": "D",
+      "explanation_pl": "Poprawna jest **D**: najpierw zrozumienie i testy charakteryzujące, które utrwalają obecne zachowanie — potem migracja małymi, przeglądanymi krokami z weryfikacją. **A** — ryzyko dużych regresji. **B** — traci się punkt odniesienia. **C** — brak siatki bezpieczeństwa.",
+      "explanation_en": "**D** is correct: first understanding and characterisation tests that lock in current behaviour — then migration in small, reviewed, verified steps. **A** — risk of big regressions. **B** — loses the reference point. **C** — no safety net.",
+      "difficulty": "standard"
+    },
+    {
+      "id": "m3-q43",
+      "topic": "CLAUDE.md imports",
+      "question": "Your CLAUDE.md should include the content of docs/architecture.md without duplicating it. How?",
+      "options": {
+        "A": "Use an @ import (e.g. @docs/architecture.md) in CLAUDE.md.",
+        "B": "Copy the file contents into CLAUDE.md every week so it stays current.",
+        "C": "Add it to .mcp.json so it is served to Claude as an MCP resource.",
+        "D": "Create a hook that prints the file contents on every single tool call."
+      },
+      "correct": "A",
+      "explanation_pl": "Poprawna jest **A**: CLAUDE.md obsługuje importy `@ścieżka`, więc można dołączyć inny plik bez duplikowania. **B** — ręczne i rozjeżdża się. **C** — konfiguracja MCP. **D** — marnuje kontekst przy każdym wywołaniu.",
+      "explanation_en": "**A** is correct: CLAUDE.md supports `@path` imports, so you can include another file without duplication. **B** — manual and drifts. **C** — MCP config. **D** — wastes context on every call.",
+      "difficulty": "standard"
+    },
+    {
+      "id": "m3-q44",
+      "topic": "/init",
+      "question": "You start using Claude Code on an existing repository with no CLAUDE.md. What is a quick way to bootstrap one?",
+      "options": {
+        "A": "Run /init to generate a starter CLAUDE.md, then refine it.",
+        "B": "Copy a CLAUDE.md from an unrelated project and adjust it over time.",
+        "C": "Leave it empty forever.",
+        "D": "Write all the source code into it."
+      },
+      "correct": "A",
+      "explanation_pl": "Poprawna jest **A**: `/init` analizuje repozytorium i tworzy startowy CLAUDE.md, który potem dopracowujesz. **B** — nieadekwatne instrukcje. **C** — tracisz trwały kontekst. **D** — marnuje kontekst.",
+      "explanation_en": "**A** is correct: `/init` analyses the repo and creates a starter CLAUDE.md that you then refine. **B** — irrelevant instructions. **C** — you lose durable context. **D** — wastes context.",
+      "difficulty": "standard"
+    },
+    {
+      "id": "m3-q45",
+      "topic": "Auto mode",
+      "question": "What characterises Claude Code's auto permission mode?",
+      "options": {
+        "A": "It disables all tools.",
+        "B": "A classifier approves or blocks actions based on their risk.",
+        "C": "It is identical to bypassPermissions but logs every action it allows.",
+        "D": "It only allows reading files, so no edits or commands are ever executed."
+      },
+      "correct": "B",
+      "explanation_pl": "Poprawna jest **B**: tryb auto używa klasyfikatora, który zatwierdza bezpieczne akcje i blokuje ryzykowne — mniej pytań, ale z zabezpieczeniem. **A** i **D** — opisują inne ograniczenia. **C** — bypass nie stosuje żadnej oceny ryzyka.",
+      "explanation_en": "**B** is correct: auto mode uses a classifier that approves safe actions and blocks risky ones — fewer prompts but still safeguarded. **A** and **D** — describe other restrictions. **C** — bypass applies no risk assessment.",
+      "difficulty": "standard"
+    },
+    {
+      "id": "m3-q46",
+      "topic": "Hooks for audit",
+      "question": "Compliance requires a log of every shell command Claude Code runs in a regulated repository. What is the most reliable approach?",
+      "options": {
+        "A": "Ask Claude to keep a list in a markdown file.",
+        "B": "Review git history at month end.",
+        "C": "A PreToolUse or PostToolUse hook on the Bash tool that writes each command to an audit log.",
+        "D": "Enable streaming."
+      },
+      "correct": "C",
+      "explanation_pl": "Poprawna jest **C**: hook na narzędziu Bash deterministycznie zapisuje każdą komendę do logu audytowego. **A** — zależy od modelu, może być niekompletne. **B** — git nie rejestruje komend powłoki. **D** — nie ma związku.",
+      "explanation_en": "**C** is correct: a hook on the Bash tool deterministically writes every command to an audit log. **A** — depends on the model; may be incomplete. **B** — git doesn't record shell commands. **D** — unrelated.",
+      "difficulty": "standard"
+    },
+    {
+      "id": "m3-q47",
+      "topic": "Subagent model choice",
+      "question": "A subagent only extracts file paths from logs. How can you reduce cost without hurting the main agent's quality?",
+      "options": {
+        "A": "Give the subagent a cheaper model such as Haiku; keep the main agent's model.",
+        "B": "Switch the main agent to the cheapest model too, so all work is billed at one rate.",
+        "C": "Remove the subagent's description, which is resent with every request and costs tokens.",
+        "D": "Give the subagent all tools."
+      },
+      "correct": "A",
+      "explanation_pl": "Poprawna jest **A**: sub-agenci mogą mieć własny model — proste zadania (ekstrakcja) obsłuży tańszy model, a główny agent zachowuje mocniejszy. **B** — może obniżyć jakość głównych decyzji. **C** — psuje delegowanie. **D** — zbędne ryzyko.",
+      "explanation_en": "**A** is correct: subagents can have their own model — simple tasks (extraction) run on a cheaper model while the main agent keeps a stronger one. **B** — may reduce quality of main decisions. **C** — breaks delegation. **D** — unnecessary risk.",
+      "difficulty": "standard"
+    },
+    {
+      "id": "m3-q48",
+      "topic": "Approving project MCP servers",
+      "question": "A developer clones a repo containing .mcp.json that defines an unfamiliar MCP server. What protects them from automatically running untrusted servers?",
+      "options": {
+        "A": "Nothing; servers run automatically.",
+        "B": "The server is sandboxed by git.",
+        "C": "MCP servers cannot execute code.",
+        "D": "Claude Code asks the user to approve project-scoped MCP servers before using them."
+      },
+      "correct": "D",
+      "explanation_pl": "Poprawna jest **D**: serwery z zakresu project (z `.mcp.json`) wymagają zatwierdzenia przez użytkownika przed użyciem — chroni to przed automatycznym uruchomieniem niezaufanego kodu. **A** — nieprawda. **B** — git nie izoluje procesów. **C** — serwery MCP mogą wykonywać kod.",
+      "explanation_en": "**D** is correct: project-scoped servers (from `.mcp.json`) require user approval before use — protecting against automatically running untrusted code. **A** — false. **B** — git doesn't sandbox processes. **C** — MCP servers can run code.",
+      "difficulty": "standard"
+    },
+    {
+      "id": "m3-q49",
+      "topic": "Skills vs CLAUDE.md",
+      "question": "A detailed 400-line procedure for generating release notes is needed only occasionally. Where should it live?",
+      "options": {
+        "A": "In CLAUDE.md, so it is always loaded.",
+        "B": "In a skill with a clear description.",
+        "C": "In a PreToolUse hook that prints it when needed.",
+        "D": "In the API key description."
+      },
+      "correct": "B",
+      "explanation_pl": "Poprawna jest **B**: rzadko używana, długa procedura pasuje do skilla — dzięki progressive disclosure nie zajmuje kontekstu, dopóki nie jest potrzebna. **A** — zajmowałaby kontekst w każdej sesji. **C** — hook wykonuje komendy, nie przechowuje procedur dla modelu. **D** — absurd.",
+      "explanation_en": "**B** is correct: a long, occasionally used procedure belongs in a skill — progressive disclosure keeps it out of context until needed. **A** — would consume context every session. **C** — hooks run commands, not store procedures for the model. **D** — absurd.",
+      "difficulty": "standard"
+    },
+    {
+      "id": "m3-q50",
+      "topic": "Enterprise audit and SSO",
+      "question": "An enterprise rolling out Claude Code to 2,000 engineers wants centralised identity and the ability to revoke access quickly. What is the recommended pattern?",
+      "options": {
+        "A": "Each engineer creates a personal API key and shares it with the team.",
+        "B": "One shared API key stored in a wiki page that only engineers can access.",
+        "C": "Disable authentication for internal networks, since VPN access is already controlled.",
+        "D": "SSO tied to the corporate identity provider, with audit logs."
+      },
+      "correct": "D",
+      "explanation_pl": "Poprawna jest **D**: SSO powiązane z firmowym dostawcą tożsamości umożliwia centralne zarządzanie i szybkie odbieranie dostępu; managed settings i logi audytowe zapewniają kontrolę. **A** i **B** — brak kontroli i ryzyko wycieku. **C** — brak bezpieczeństwa.",
+      "explanation_en": "**D** is correct: SSO tied to the corporate identity provider enables central management and fast revocation; managed settings and audit logs provide control. **A** and **B** — no control, leak risk. **C** — no security.",
+      "difficulty": "standard"
+    },
+    {
+      "id": "m3-q51",
+      "topic": "Managed policy vs local allow",
+      "difficulty": "hard",
+      "question": "A developer adds allow: ['Bash(rm -rf:*)'] in .claude/settings.local.json, while the organisation's managed policy denies Bash(rm -rf:*). Claude attempts 'rm -rf build/'. What happens?",
+      "options": {
+        "A": "It runs, because local settings are the most specific and are applied last.",
+        "B": "It is blocked: managed policy wins, and deny beats allow.",
+        "C": "Claude Code asks the developer to choose which file to trust.",
+        "D": "Both rules are ignored and default mode applies."
+      },
+      "correct": "B",
+      "explanation_pl": "Poprawna jest **B**: polityka zarządzana (managed) ma najwyższy priorytet i nie może być nadpisana przez ustawienia lokalne, a reguły `deny` wygrywają z `allow`. **A** — lokalne ustawienia są niżej w hierarchii niż managed policy. **C** i **D** — tak to nie działa.",
+      "explanation_en": "**B** is correct: managed policy has the highest precedence and cannot be overridden by local settings, and `deny` rules beat `allow`. **A** — local settings rank below managed policy. **C** and **D** — not how it works."
+    },
+    {
+      "id": "m3-q52",
+      "topic": "Hook exit code 2",
+      "difficulty": "hard",
+      "question": "A PreToolUse hook script detects that Claude is about to edit a protected file. How should it respond so the edit is blocked and Claude understands why?",
+      "options": {
+        "A": "Exit with code 0 and print a warning to stdout explaining why the edit is risky.",
+        "B": "Exit with code 1, which always blocks silently.",
+        "C": "Exit with code 2 and write the reason to stderr.",
+        "D": "Delete the file before the edit."
+      },
+      "correct": "C",
+      "explanation_pl": "Poprawna jest **C**: w hookach Claude Code kod wyjścia 2 oznacza błąd blokujący — wywołanie narzędzia jest zatrzymane, a treść ze stderr trafia do Claude, który może dostosować działanie (alternatywnie zwraca się decyzję JSON `deny`). **A** — kod 0 oznacza sukces, edycja przejdzie. **B** — inne kody niezerowe to błędy nieblokujące. **D** — destrukcyjne i absurdalne.",
+      "explanation_en": "**C** is correct: in Claude Code hooks, exit code 2 is a blocking error — the tool call is stopped and stderr is fed back to Claude so it can adjust (alternatively return a JSON `deny` decision). **A** — exit 0 means success; the edit proceeds. **B** — other non-zero codes are non-blocking errors. **D** — destructive and absurd."
+    },
+    {
+      "id": "m3-q53",
+      "topic": "PostToolUse limits",
+      "difficulty": "hard",
+      "question": "A team uses a PostToolUse hook to prevent dangerous shell commands. A destructive command still damages files. Why?",
+      "options": {
+        "A": "It runs after the tool already executed, so it can't prevent the action.",
+        "B": "PostToolUse hooks only run in plan mode, so they are skipped during normal edits.",
+        "C": "Hooks can't inspect Bash commands.",
+        "D": "PostToolUse requires bypassPermissions, otherwise its block decisions are ignored."
+      },
+      "correct": "A",
+      "explanation_pl": "Poprawna jest **A**: `PostToolUse` uruchamia się po wykonaniu narzędzia — może zareagować (raport, formatowanie, informacja zwrotna), ale nie zapobiegnie akcji. Blokowanie robi się w `PreToolUse` lub regułami `deny`. **B**, **C**, **D** — nieprawda.",
+      "explanation_en": "**A** is correct: `PostToolUse` runs after the tool executed — it can react (report, format, feedback) but can't prevent the action. Blocking belongs in `PreToolUse` or `deny` rules. **B**, **C**, **D** — false."
+    },
+    {
+      "id": "m3-q54",
+      "topic": "Stop hook to enforce completion",
+      "difficulty": "hard",
+      "question": "You want Claude Code to keep working until the test suite passes instead of stopping early. Which hook mechanism fits?",
+      "options": {
+        "A": "A SessionStart hook that runs tests once.",
+        "B": "A Notification hook.",
+        "C": "A line in CLAUDE.md saying 'never stop'.",
+        "D": "A Stop hook that runs the tests and, if they fail, blocks stopping with a reason so Claude continues working."
+      },
+      "correct": "D",
+      "explanation_pl": "Poprawna jest **D**: hook `Stop` uruchamia się, gdy Claude chce zakończyć — może sprawdzić testy i zablokować zatrzymanie z podaniem powodu, dzięki czemu Claude kontynuuje. (Warto zabezpieczyć się przed nieskończoną pętlą.) **A** — jednorazowe uruchomienie na starcie. **B** — dotyczy powiadomień. **C** — wskazówka, nie egzekwowanie.",
+      "explanation_en": "**D** is correct: the `Stop` hook fires when Claude wants to finish — it can check tests and block stopping with a reason, so Claude continues. (Guard against infinite loops.) **A** — runs once at start. **B** — for notifications. **C** — guidance, not enforcement."
+    },
+    {
+      "id": "m3-q55",
+      "topic": "UserPromptSubmit hook",
+      "difficulty": "hard",
+      "question": "Security wants to stop developers from accidentally pasting API keys into Claude Code prompts. Which mechanism is best suited?",
+      "options": {
+        "A": "A UserPromptSubmit hook that detects secrets and blocks the prompt.",
+        "B": "A PostToolUse hook on Edit.",
+        "C": "A rules file asking users not to paste keys.",
+        "D": "A subagent that reviews prompts after they are processed and flags leaked keys."
+      },
+      "correct": "A",
+      "explanation_pl": "Poprawna jest **A**: `UserPromptSubmit` uruchamia się przed przetworzeniem promptu — może wykryć sekrety i zablokować wysłanie z wyjaśnieniem (może też dodawać kontekst). **B** — dotyczy edycji plików. **C** — tylko prośba. **D** — działa za późno.",
+      "explanation_en": "**A** is correct: `UserPromptSubmit` fires before the prompt is processed — it can detect secrets and block submission with an explanation (it can also add context). **B** — about file edits. **C** — only a request. **D** — too late."
+    },
+    {
+      "id": "m3-q56",
+      "topic": "SessionStart context",
+      "difficulty": "hard",
+      "question": "Each session should start with the list of currently open high-priority bugs from the tracker, without the developer pasting it. What is a good mechanism?",
+      "options": {
+        "A": "Hardcode the bug list in CLAUDE.md and update it by hand every morning.",
+        "B": "A SessionStart hook that fetches the list and adds it as context.",
+        "C": "A PreCompact hook.",
+        "D": "A deny rule."
+      },
+      "correct": "B",
+      "explanation_pl": "Poprawna jest **B**: hook `SessionStart` może dynamicznie pobrać aktualne dane (np. listę błędów) i dodać je do kontekstu sesji. **A** — szybko się dezaktualizuje. **C** — uruchamia się przed kompaktowaniem. **D** — blokuje akcje, nie dodaje kontekstu.",
+      "explanation_en": "**B** is correct: a `SessionStart` hook can dynamically fetch current data (e.g. bug list) and add it to session context. **A** — goes stale quickly. **C** — fires before compaction. **D** — blocks actions, doesn't add context."
+    },
+    {
+      "id": "m3-q57",
+      "topic": "Subagent summary content",
+      "difficulty": "hard",
+      "question": "The main agent only sees a subagent's final message, not its intermediate tool calls. A search subagent returns 'Found the bug, it's in the auth module.' The main agent can't act on it. How should the subagent be instructed?",
+      "options": {
+        "A": "To return as little text as possible.",
+        "B": "To share its full context window with the main agent.",
+        "C": "To return a structured summary with concrete evidence: file paths, line numbers, relevant snippets and recommended next steps.",
+        "D": "To write its findings only to a log file."
+      },
+      "correct": "C",
+      "explanation_pl": "Poprawna jest **C**: główny agent widzi tylko końcowy wynik sub-agenta, więc ten musi zawierać konkretne dowody (ścieżki, linie, fragmenty) i rekomendacje. **A** — za mało informacji. **B** — sub-agenci celowo mają osobny kontekst. **D** — główny agent tego nie zobaczy bez dodatkowych kroków.",
+      "explanation_en": "**C** is correct: the main agent sees only the subagent's final output, so it must include concrete evidence (paths, lines, snippets) and recommendations. **A** — too little information. **B** — subagents deliberately have separate context. **D** — the main agent won't see it without extra steps."
+    },
+    {
+      "id": "m3-q58",
+      "topic": "Subagent tool inheritance",
+      "difficulty": "hard",
+      "question": "A subagent definition in .claude/agents/ has a name, description and system prompt but no tools field. What tools does it get?",
+      "options": {
+        "A": "No tools at all, so it can only reason over the text that it receives.",
+        "B": "Only Read.",
+        "C": "Only MCP tools, since built-in tools are reserved for the main thread.",
+        "D": "It inherits the main thread's tools, so restrict them explicitly."
+      },
+      "correct": "D",
+      "explanation_pl": "Poprawna jest **D**: pominięcie pola `tools` oznacza dziedziczenie narzędzi głównego wątku (w tym MCP). Dla zasady najmniejszych uprawnień należy jawnie wypisać dozwolone narzędzia. **A**, **B**, **C** — nieprawda.",
+      "explanation_en": "**D** is correct: omitting `tools` means inheriting the main thread's tools (including MCP). For least privilege, list allowed tools explicitly. **A**, **B**, **C** — false."
+    },
+    {
+      "id": "m3-q59",
+      "topic": "Choosing extension type",
+      "difficulty": "hard",
+      "question": "Match the need to the mechanism: (1) a reusable multi-step procedure with scripts that loads only when relevant, (2) an isolated worker with its own context for broad searches, (3) a prompt the user triggers explicitly with arguments.",
+      "options": {
+        "A": "(1) hook, (2) skill, (3) subagent",
+        "B": "(1) skill, (2) subagent, (3) slash command",
+        "C": "(1) slash command, (2) hook, (3) skill",
+        "D": "(1) subagent, (2) slash command, (3) hook script"
+      },
+      "correct": "B",
+      "explanation_pl": "Poprawna jest **B**: skill = procedura z zasobami ładowana, gdy istotna; sub-agent = izolowany kontekst do szerokiej pracy; slash command = prompt wywoływany jawnie z `$ARGUMENTS`. Hooki służą do deterministycznego egzekwowania w zdarzeniach. **A**, **C**, **D** — złe dopasowania.",
+      "explanation_en": "**B** is correct: skill = a procedure with resources loaded when relevant; subagent = isolated context for broad work; slash command = an explicitly invoked prompt with `$ARGUMENTS`. Hooks are for deterministic enforcement at events. **A**, **C**, **D** — wrong matches."
+    },
+    {
+      "id": "m3-q60",
+      "topic": "Subdirectory CLAUDE.md loading",
+      "difficulty": "hard",
+      "question": "A monorepo has ./CLAUDE.md and packages/payments/CLAUDE.md. When is the payments file's content loaded?",
+      "options": {
+        "A": "Never; only the root file is supported.",
+        "B": "Always at session start, together with every other CLAUDE.md in the repo.",
+        "C": "When Claude works with files in packages/payments/.",
+        "D": "Only when the user types /init."
+      },
+      "correct": "C",
+      "explanation_pl": "Poprawna jest **C**: główny CLAUDE.md ładuje się na starcie, a pliki z podkatalogów dołączane są wtedy, gdy Claude pracuje z plikami w danym katalogu — to oszczędza kontekst w monorepo. **A** i **D** — nieprawda. **B** — ładowanie wszystkiego z góry marnowałoby kontekst.",
+      "explanation_en": "**C** is correct: the root CLAUDE.md loads at start, while subdirectory files are added when Claude works with files in that directory — saving context in monorepos. **A** and **D** — false. **B** — loading everything up front would waste context."
+    },
+    {
+      "id": "m3-q61",
+      "topic": "Enforcing branch policy",
+      "difficulty": "hard",
+      "question": "Policy: Claude Code must never push directly to main. Which implementation is most reliable?",
+      "options": {
+        "A": "A sentence in CLAUDE.md stating that pushing to main is forbidden.",
+        "B": "Asking Claude at the start of every session to never push to main.",
+        "C": "A skill describing the git workflow, loaded whenever git is used.",
+        "D": "A deny rule and/or PreToolUse hook, plus branch protection."
+      },
+      "correct": "D",
+      "explanation_pl": "Poprawna jest **D**: polityki bezwzględne wymusza się regułami `deny`, hookami `PreToolUse` i dodatkowo zabezpieczeniem po stronie serwera (branch protection) — obrona warstwowa. **A**, **B**, **C** — to wskazówki, które model może pominąć.",
+      "explanation_en": "**D** is correct: absolute policies are enforced with `deny` rules, `PreToolUse` hooks and server-side branch protection — layered defence. **A**, **B**, **C** — guidance the model might skip."
+    },
+    {
+      "id": "m3-q62",
+      "topic": ".mcp.json env expansion",
+      "difficulty": "hard",
+      "question": "A committed .mcp.json must reference each developer's own API token and fall back to a default URL if none is set. Which approach does Claude Code support?",
+      "options": {
+        "A": "Env var expansion in .mcp.json, e.g. ${API_TOKEN} and ${API_URL:-default}.",
+        "B": "Hardcoding one shared token, since all developers have the same permissions anyway.",
+        "C": "Reading the token from CLAUDE.md, which is loaded automatically at session start.",
+        "D": "Asking Claude to guess the token."
+      },
+      "correct": "A",
+      "explanation_pl": "Poprawna jest **A**: `.mcp.json` obsługuje rozwijanie zmiennych środowiskowych, w tym wartość domyślną (`${VAR:-domyślna}`), dzięki czemu wspólna konfiguracja nie zawiera sekretów. **B** — wyciek. **C** — sekret w kontekście modelu i repo. **D** — absurd.",
+      "explanation_en": "**A** is correct: `.mcp.json` supports environment variable expansion, including defaults (`${VAR:-default}`), so shared config contains no secrets. **B** — a leak. **C** — the secret ends up in model context and the repo. **D** — absurd."
+    },
+    {
+      "id": "m3-q63",
+      "topic": "stdio server logging",
+      "difficulty": "hard",
+      "question": "A custom stdio MCP server works in tests but disconnects randomly in Claude Code. Debug output is printed with print() to stdout. What is the likely cause?",
+      "options": {
+        "A": "stdio servers must use port 443.",
+        "B": "print() is too slow.",
+        "C": "stdout carries the protocol on stdio; log to stderr instead.",
+        "D": "Claude Code doesn't support MCP servers written in Python, only TypeScript ones."
+      },
+      "correct": "C",
+      "explanation_pl": "Poprawna jest **C**: w transporcie stdio stdout służy do komunikatów protokołu (JSON-RPC); dodatkowe wypisywanie psuje strumień. Logi kieruje się na stderr lub do pliku. **A** — stdio nie używa portów. **B** — nie jest przyczyną. **D** — nieprawda.",
+      "explanation_en": "**C** is correct: on stdio transport, stdout carries protocol (JSON-RPC) messages; extra output corrupts the stream. Send logs to stderr or a file. **A** — stdio uses no ports. **B** — not the cause. **D** — false."
+    },
+    {
+      "id": "m3-q64",
+      "topic": "Too many MCP tools",
+      "difficulty": "hard",
+      "question": "A developer has connected 12 MCP servers exposing 300 tools. Sessions start with much of the context consumed and tool selection is poor. What helps?",
+      "options": {
+        "A": "Connect more servers so Claude has more options and picks the best tool for each task.",
+        "B": "Enable only needed servers and use tool search/deferred loading.",
+        "C": "Rename every tool to a single letter so the definitions take fewer tokens per session.",
+        "D": "Remove all tool descriptions, since the model can infer each tool's purpose from its name."
+      },
+      "correct": "B",
+      "explanation_pl": "Poprawna jest **B**: definicje narzędzi zajmują kontekst — należy włączać tylko potrzebne serwery (np. w zakresie projektu) i korzystać z wyszukiwania narzędzi / odroczonego ładowania. **A** — pogłębia problem. **C** i **D** — pogarszają wybór narzędzi.",
+      "explanation_en": "**B** is correct: tool definitions consume context — enable only the servers needed (e.g. project scope) and use tool search / deferred loading. **A** — makes it worse. **C** and **D** — worsen tool selection."
+    },
+    {
+      "id": "m3-q65",
+      "topic": "MCP prompts in Claude Code",
+      "difficulty": "hard",
+      "question": "An MCP server exposes a prompt named 'review_pr'. How can a developer use it in Claude Code?",
+      "options": {
+        "A": "MCP prompts are only visible to the server that defines them.",
+        "B": "By editing .mcp.json each time to inline the prompt text.",
+        "C": "Through a hook.",
+        "D": "As a slash command: /mcp__<server>__review_pr."
+      },
+      "correct": "D",
+      "explanation_pl": "Poprawna jest **D**: prompty udostępniane przez serwery MCP pojawiają się w Claude Code jako komendy w formacie `/mcp__<serwer>__<prompt>` (z argumentami). To prymityw wywoływany przez użytkownika. **A**, **B**, **C** — nieprawda.",
+      "explanation_en": "**D** is correct: prompts exposed by MCP servers appear in Claude Code as commands of the form `/mcp__<server>__<prompt>` (with arguments). They are a user-invoked primitive. **A**, **B**, **C** — false."
+    },
+    {
+      "id": "m3-q66",
+      "topic": "MCP resources in Claude Code",
+      "difficulty": "hard",
+      "question": "How can a developer pull an MCP resource (e.g. a database schema exposed by a server) into the conversation in Claude Code?",
+      "options": {
+        "A": "By @-mentioning it (e.g. @server:resource-uri).",
+        "B": "Resources can only be used by tools, never attached directly.",
+        "C": "By pasting the server's source code into the conversation.",
+        "D": "By restarting Claude Code."
+      },
+      "correct": "A",
+      "explanation_pl": "Poprawna jest **A**: zasoby MCP można dołączyć wzmianką `@` (np. `@serwer:uri-zasobu`) — treść trafia do kontekstu. Zasoby są kontrolowane przez aplikację/użytkownika, a nie wywoływane przez model jak narzędzia. **B**, **C**, **D** — nieprawda.",
+      "explanation_en": "**A** is correct: MCP resources can be attached with an `@` mention (e.g. `@server:resource-uri`) — the content enters context. Resources are application/user-controlled, not model-invoked like tools. **B**, **C**, **D** — false."
+    },
+    {
+      "id": "m3-q67",
+      "topic": "Remote MCP OAuth",
+      "difficulty": "hard",
+      "question": "A remote MCP server requires OAuth. After adding it, its tools are unavailable. What should the developer do in Claude Code?",
+      "options": {
+        "A": "Paste their password into CLAUDE.md.",
+        "B": "Switch the transport to stdio.",
+        "C": "Use the /mcp command to authenticate with the server through its OAuth flow.",
+        "D": "Disable permissions."
+      },
+      "correct": "C",
+      "explanation_pl": "Poprawna jest **C**: dla zdalnych serwerów z OAuth uwierzytelnienie przeprowadza się komendą `/mcp` (przepływ OAuth w przeglądarce); tokeny są przechowywane i odświeżane. **A** — wyciek danych. **B** — serwer zdalny nie działa przez stdio. **D** — nie ma związku z uwierzytelnieniem.",
+      "explanation_en": "**C** is correct: for remote OAuth servers, authenticate via the `/mcp` command (browser OAuth flow); tokens are stored and refreshed. **A** — credential leak. **B** — a remote server doesn't run over stdio. **D** — unrelated to authentication."
+    },
+    {
+      "id": "m3-q68",
+      "topic": "Third-party MCP trust",
+      "difficulty": "hard",
+      "question": "A popular community MCP server fetches arbitrary web content into the conversation. What is the main risk to consider before installing it?",
+      "options": {
+        "A": "It may slow down typing.",
+        "B": "Fetched content can carry prompt injection, and the server's code itself runs with your privileges; use only trusted, reviewed servers with least privilege and approval for sensitive actions.",
+        "C": "MCP servers cannot access the network.",
+        "D": "There is no risk because MCP is a standard."
+      },
+      "correct": "B",
+      "explanation_pl": "Poprawna jest **B**: serwery pobierające niezaufane treści mogą wprowadzać prompt injection, a sam kod serwera działa z Twoimi uprawnieniami. Instaluj tylko zaufane, sprawdzone serwery, z ograniczonymi uprawnieniami i akceptacją wrażliwych akcji. **A** — marginalne. **C** — nieprawda. **D** — standard nie gwarantuje bezpieczeństwa implementacji.",
+      "explanation_en": "**B** is correct: servers that fetch untrusted content can introduce prompt injection, and the server's code runs with your privileges. Install only trusted, reviewed servers with limited permissions and approval for sensitive actions. **A** — marginal. **C** — false. **D** — a standard doesn't guarantee a safe implementation."
+    },
+    {
+      "id": "m3-q69",
+      "topic": "Protecting secret files",
+      "difficulty": "hard",
+      "question": "The repo contains .env with production credentials. How do you ensure Claude Code never reads it?",
+      "options": {
+        "A": "Rename the file to .env.secret.",
+        "B": "Mention in the prompt that the file is private.",
+        "C": "Add the file to .gitignore only.",
+        "D": "Add deny rules such as Read(./.env) (and related patterns like ./.env.*) in settings, ideally in shared or managed settings."
+      },
+      "correct": "D",
+      "explanation_pl": "Poprawna jest **D**: reguły `deny` na odczyt (np. `Read(./.env)`, `Read(./.env.*)`) blokują dostęp do plików z sekretami; najlepiej w ustawieniach projektu lub zarządzanych. **A** — zmiana nazwy nic nie blokuje. **B** — prośba, nie egzekwowanie. **C** — `.gitignore` dotyczy gita, nie dostępu Claude.",
+      "explanation_en": "**D** is correct: read `deny` rules (e.g. `Read(./.env)`, `Read(./.env.*)`) block access to secret files; best in project or managed settings. **A** — renaming blocks nothing. **B** — a request, not enforcement. **C** — `.gitignore` affects git, not Claude's access."
+    },
+    {
+      "id": "m3-q70",
+      "topic": "Overly broad Bash allow",
+      "difficulty": "hard",
+      "question": "To reduce prompts, a team adds allow: ['Bash(git:*)']. What is the risk?",
+      "options": {
+        "A": "It also allows destructive commands like push --force and reset --hard.",
+        "B": "It blocks all git commands, because a wildcard rule is treated as a deny.",
+        "C": "It only allows git help.",
+        "D": "There is no risk; git commands are always read-only when run from Claude Code."
+      },
+      "correct": "A",
+      "explanation_pl": "Poprawna jest **A**: szeroki prefiks `Bash(git:*)` zezwala na wszystkie podkomendy, także destrukcyjne. Lepiej zezwalać wąsko (np. odczytowe) i jawnie blokować niebezpieczne. **B** i **C** — błędna interpretacja reguły. **D** — git ma wiele operacji zmieniających stan.",
+      "explanation_en": "**A** is correct: the broad prefix `Bash(git:*)` allows all subcommands, including destructive ones. Allow narrowly (e.g. read-only ones) and explicitly deny dangerous ones. **B** and **C** — misread the rule. **D** — git has many state-changing operations."
+    },
+    {
+      "id": "m3-q71",
+      "topic": "Headless mode in CI",
+      "difficulty": "hard",
+      "question": "A CI job runs Claude Code non-interactively to triage failing tests and must emit machine-readable output with only specific tools allowed. Which invocation fits?",
+      "options": {
+        "A": "Interactive claude with bypassPermissions, so the job never waits for approval.",
+        "B": "claude -p with --allowedTools and --output-format json.",
+        "C": "Running Claude Code inside a headless browser that clicks through the prompts.",
+        "D": "Using the Batches API from CI, which runs Claude Code sessions asynchronously."
+      },
+      "correct": "B",
+      "explanation_pl": "Poprawna jest **B**: tryb headless (`claude -p`) służy do automatyzacji; `--allowedTools` ogranicza narzędzia, a `--output-format json` daje wynik do przetworzenia przez skrypt. **A** — interaktywny tryb nie pasuje do CI, a bypass jest ryzykowny. **C** i **D** — nie są sposobem uruchamiania Claude Code w CI.",
+      "explanation_en": "**B** is correct: headless mode (`claude -p`) is for automation; `--allowedTools` restricts tools and `--output-format json` gives script-parseable output. **A** — interactive mode doesn't fit CI, and bypass is risky. **C** and **D** — not ways to run Claude Code in CI."
+    },
+    {
+      "id": "m3-q72",
+      "topic": "/clear and /compact",
+      "difficulty": "hard",
+      "question": "After finishing a bug fix, a developer starts an unrelated feature in the same Claude Code session. Responses become slower and drift toward the old task. What is the best practice?",
+      "options": {
+        "A": "Keep going; more context is always better.",
+        "B": "Restart the computer to free memory.",
+        "C": "Use /clear between unrelated tasks.",
+        "D": "Add the old task to CLAUDE.md for later."
+      },
+      "correct": "C",
+      "explanation_pl": "Poprawna jest **C**: między niezwiązanymi zadaniami czyści się kontekst (`/clear`); gdy ciągłość jest potrzebna, `/compact` zostawia streszczenie. Stary kontekst rozprasza i spowalnia. **A** — nieprawda. **B** — zbędne. **D** — zaśmieca trwały kontekst.",
+      "explanation_en": "**C** is correct: clear context between unrelated tasks (`/clear`); when continuity matters, `/compact` keeps a summary. Old context distracts and slows things down. **A** — false. **B** — unnecessary. **D** — clutters durable context."
+    },
+    {
+      "id": "m3-q73",
+      "topic": "Checkpoints limits",
+      "difficulty": "hard",
+      "question": "Claude Code's checkpoints let you rewind file edits. Which action can a rewind NOT undo?",
+      "options": {
+        "A": "A file edit made by Claude earlier in the same working session today.",
+        "B": "A change made by Claude's Edit tool to a file in the repository.",
+        "C": "A rename of a variable in a local file.",
+        "D": "External side effects, such as database writes or deployments."
+      },
+      "correct": "D",
+      "explanation_pl": "Poprawna jest **D**: checkpointy cofają lokalne zmiany plików wykonane przez Claude, ale nie efekty zewnętrzne (zapisy do bazy, wdrożenia, wysłane wiadomości). Dlatego akcje nieodwracalne wymagają bramek. **A**, **B**, **C** — to zmiany plików, które można cofnąć.",
+      "explanation_en": "**D** is correct: checkpoints rewind local file changes made by Claude, but not external effects (database writes, deployments, sent messages). That's why irreversible actions need gates. **A**, **B**, **C** — file changes that can be rewound."
+    },
+    {
+      "id": "m3-q74",
+      "topic": "Parallel sessions",
+      "difficulty": "hard",
+      "question": "A developer wants two Claude Code sessions to work on two features in the same repository at the same time without overwriting each other's changes. What is the recommended approach?",
+      "options": {
+        "A": "Use git worktrees so each session works in its own checkout and branch.",
+        "B": "Run both sessions in the same directory, each in its own terminal window.",
+        "C": "Use bypassPermissions in both.",
+        "D": "Disable git."
+      },
+      "correct": "A",
+      "explanation_pl": "Poprawna jest **A**: git worktrees dają każdej sesji osobny katalog roboczy i gałąź z tym samym repozytorium — sesje się nie nadpisują. **B** — konflikty zmian. **C** — zwiększa ryzyko, nie rozwiązuje konfliktów. **D** — bez sensu.",
+      "explanation_en": "**A** is correct: git worktrees give each session its own working directory and branch off the same repo — sessions don't overwrite each other. **B** — conflicting changes. **C** — adds risk, doesn't solve conflicts. **D** — pointless."
+    },
+    {
+      "id": "m3-q75",
+      "topic": "Hybrid search for identifiers",
+      "difficulty": "hard",
+      "question": "A RAG system over support docs uses only embeddings. Queries with exact error codes like 'E-4412' retrieve semantically similar but wrong articles. What improves retrieval?",
+      "options": {
+        "A": "Larger embeddings only.",
+        "B": "Removing error codes from documents, so embeddings focus on the descriptive text.",
+        "C": "Hybrid retrieval: BM25 for exact terms plus embeddings, then reranking.",
+        "D": "Increasing max_tokens."
+      },
+      "correct": "C",
+      "explanation_pl": "Poprawna jest **C**: wyszukiwanie leksykalne (BM25) dobrze trafia w dokładne identyfikatory, a embeddingi w znaczenie — hybryda z rerankingiem łączy zalety obu. **A** — embeddingi nadal słabo radzą sobie z dokładnymi kodami. **B** — usuwa kluczowe informacje. **D** — nie wpływa na wyszukiwanie.",
+      "explanation_en": "**C** is correct: lexical search (BM25) matches exact identifiers well and embeddings capture meaning — hybrid search with reranking combines both. **A** — embeddings still struggle with exact codes. **B** — removes key information. **D** — doesn't affect retrieval."
+    },
+    {
+      "id": "m3-q76",
+      "topic": "Deterministic tool order",
+      "difficulty": "hard",
+      "question": "An app builds its tools list from a Python set of MCP tool definitions, and cache hit rates are erratic even though the tools never change. Why?",
+      "options": {
+        "A": "Sets make tools load faster, which shortens the cache's time-to-live for each request.",
+        "B": "Set iteration order can vary; build the tool list deterministically.",
+        "C": "MCP tools cannot be cached at all, so only the system prompt is ever reused.",
+        "D": "The cache only works with one tool, so multiple tool definitions disable caching."
+      },
+      "correct": "B",
+      "explanation_pl": "Poprawna jest **B**: cache wymaga identycznego prefiksu bajt w bajt — niestabilna kolejność narzędzi (zbiory, nieposortowany JSON) zmienia prefiks. Listę narzędzi buduje się deterministycznie. **A** — bez związku. **C** i **D** — nieprawda.",
+      "explanation_en": "**B** is correct: caching needs a byte-identical prefix — unstable tool order (sets, unsorted JSON) changes the prefix. Build the tool list deterministically. **A** — unrelated. **C** and **D** — false."
+    },
+    {
+      "id": "m3-q77",
+      "topic": "Managed MCP allowlist",
+      "difficulty": "hard",
+      "question": "An enterprise wants engineers to use only approved MCP servers across all projects. Which control fits best?",
+      "options": {
+        "A": "A list of approved servers in a wiki.",
+        "B": "Each engineer's personal settings.",
+        "C": "A CLAUDE.md note.",
+        "D": "Managed settings that restrict MCP servers to an approved allowlist (and/or deny unapproved ones), which users cannot override."
+      },
+      "correct": "D",
+      "explanation_pl": "Poprawna jest **D**: ustawienia zarządzane (managed) mogą ograniczyć dozwolone serwery MCP do zatwierdzonej listy — użytkownik nie może tego nadpisać. **A** i **C** — tylko informacja. **B** — użytkownik może je zmienić.",
+      "explanation_en": "**D** is correct: managed settings can restrict MCP servers to an approved allowlist — users can't override it. **A** and **C** — information only. **B** — users can change them."
+    },
+    {
+      "id": "m3-q78",
+      "topic": "Large migrations with subagents",
+      "difficulty": "hard",
+      "question": "A team migrates 200 services from one logging library to another with Claude Code. Which approach scales best while staying reviewable?",
+      "options": {
+        "A": "One giant session editing all 200 services at once, then one single large PR.",
+        "B": "A shared plan, characterisation tests, and batches of small reviewable PRs.",
+        "C": "Manual migration without Claude.",
+        "D": "Delete the old library and fix whatever breaks in production as it comes up."
+      },
+      "correct": "B",
+      "explanation_pl": "Poprawna jest **B**: duże migracje dzieli się na partie według wspólnego planu, z testami i małymi PR-ami do przeglądu; sub-agenci lub równoległe uruchomienia headless przyspieszają pracę. **A** — nieczytelne i ryzykowne. **C** — rezygnuje z przyspieszenia. **D** — niebezpieczne.",
+      "explanation_en": "**B** is correct: big migrations are split into batches following a shared plan, with tests and small reviewable PRs; subagents or parallel headless runs speed things up. **A** — unreviewable and risky. **C** — gives up acceleration. **D** — dangerous."
+    },
+    {
+      "id": "m3-q79",
+      "topic": "Hooks vs subagents for review",
+      "difficulty": "hard",
+      "question": "Every change must be checked by a linter (always) and also receive a judgement-based design review (when appropriate). How should these be implemented?",
+      "options": {
+        "A": "Linter as a PostToolUse hook; design review as a subagent or skill.",
+        "B": "Both in CLAUDE.md, so Claude decides when each check is actually needed.",
+        "C": "Linter as a subagent; design review as a hook that blocks edits it dislikes.",
+        "D": "Both as deny rules that reject edits until the checks have been run manually."
+      },
+      "correct": "A",
+      "explanation_pl": "Poprawna jest **A**: czynność deterministyczna i zawsze wymagana (linter) to hook; ocena wymagająca osądu (przegląd projektu) to zadanie dla sub-agenta lub skilla. **B** — wskazówki bez gwarancji. **C** — odwrotne dopasowanie. **D** — reguły deny blokują akcje, nie wykonują przeglądów.",
+      "explanation_en": "**A** is correct: a deterministic, always-required action (linter) is a hook; a judgement-based assessment (design review) is a job for a subagent or skill. **B** — guidance without guarantee. **C** — reversed. **D** — deny rules block actions, they don't review."
+    },
+    {
+      "id": "m3-q80",
+      "topic": "Project-scoped MCP approval reset",
+      "difficulty": "hard",
+      "question": "A teammate modifies .mcp.json to add a new server command. Why does Claude Code prompt others for approval again?",
+      "options": {
+        "A": "Because .mcp.json is corrupted after the edit and must be validated again by each user.",
+        "B": "Because the MCP protocol version changed, which requires every client to re-consent.",
+        "C": "Project servers are repo-supplied executables, so changes need approval.",
+        "D": "Because MCP servers expire daily and must be re-approved at the start of each day."
+      },
+      "correct": "C",
+      "explanation_pl": "Poprawna jest **C**: serwery z `.mcp.json` to konfiguracja wykonywalna pochodząca z repozytorium — nowe lub zmienione wymagają jawnej zgody użytkownika, co chroni przed uruchomieniem nieznanego kodu. **A**, **B**, **D** — nieprawda.",
+      "explanation_en": "**C** is correct: servers in `.mcp.json` are executable configuration from the repo — new or changed ones require explicit user approval, protecting against running unknown code. **A**, **B**, **D** — false."
+    }
+  ]
+}

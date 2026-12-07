@@ -1,0 +1,605 @@
+{
+  "module": "Moduł 2: Advanced Agent Architecture & Orchestration",
+  "questions": [
+    {
+      "id": "p2-q01",
+      "topic": "Subagent context isolation",
+      "question": "A coding agent must search 60 files to find where a config flag is read, then make a small edit. The main conversation keeps filling with file contents. What helps most?",
+      "options": {
+        "A": "Increase max_tokens so the agent has more room for the file contents it reads during the search phase.",
+        "B": "Delegate the search to a subagent that returns only the relevant file paths and lines.",
+        "C": "Ask the user to paste the relevant files manually into the conversation before each request.",
+        "D": "Switch the main agent to a cheaper model so the extra file content costs less."
+      },
+      "correct": "B",
+      "explanation_pl": "Poprawna jest **B**: subagent ma własne okno kontekstu. Czyta pliki u siebie i zwraca tylko wniosek (ścieżki i linie), dzięki czemu główny kontekst zostaje czysty. **A**: `max_tokens` dotyczy wyjścia, a nie miejsca na czytane pliki. **C**: przerzuca pracę na użytkownika. **D**: tańszy model nie rozwiązuje problemu zaśmieconego kontekstu.",
+      "explanation_en": "**B** is correct: a subagent has its own context window. It reads the files there and returns only the conclusion (paths and lines), so the main context stays clean. **A**: `max_tokens` is about output, not room for files being read. **C**: pushes the work onto the user. **D**: a cheaper model doesn't fix a cluttered context.",
+      "difficulty": "standard"
+    },
+    {
+      "id": "p2-q02",
+      "topic": "Subagent description",
+      "question": "Your 'security-reviewer' subagent is almost never invoked automatically. Its frontmatter description is 'Security stuff.' What is the best fix?",
+      "options": {
+        "A": "Give the subagent more tools so it is considered more capable and gets chosen more often by the orchestrator.",
+        "B": "Rename the file to start with 'a' so it is listed first.",
+        "C": "Change the model in its frontmatter to the most capable model available.",
+        "D": "Rewrite the description to say what it does and when to use it (e.g. after auth changes)."
+      },
+      "correct": "D",
+      "explanation_pl": "Poprawna jest **D**: `description` decyduje o automatycznej delegacji, więc musi jasno mówić, co subagent robi i w jakich sytuacjach go użyć. **A**: więcej narzędzi łamie zasadę najmniejszych uprawnień i nie wpływa na wybór. **B**: kolejność plików nie ma znaczenia. **C**: model subagenta nie wpływa na decyzję o delegacji.",
+      "explanation_en": "**D** is correct: `description` drives automatic delegation, so it must clearly say what the subagent does and when to use it. **A**: more tools violates least privilege and doesn't affect selection. **B**: file order doesn't matter. **C**: the subagent's model doesn't affect the delegation decision.",
+      "difficulty": "standard"
+    },
+    {
+      "id": "p2-q03",
+      "topic": "Least-privilege subagent tools",
+      "question": "Which tool set is most appropriate for a code-review subagent that should report issues but never change code?",
+      "options": {
+        "A": "Read, Grep, Glob.",
+        "B": "Read, Write, Edit, Bash, so it can verify its findings by running and fixing code directly.",
+        "C": "All tools available to the parent, inherited automatically for consistency.",
+        "D": "Bash only, since it can do everything the other tools do."
+      },
+      "correct": "A",
+      "explanation_pl": "Poprawna jest **A**: recenzent potrzebuje tylko odczytu i wyszukiwania. To zasada najmniejszych uprawnień. **B**: dostęp do zapisu i Bash pozwala zmieniać kod wbrew roli. **C**: dziedziczenie wszystkich narzędzi to brak izolacji. **D**: Bash daje pełną moc, łącznie z zapisem.",
+      "explanation_en": "**A** is correct: a reviewer only needs reading and searching. That's least privilege. **B**: write and Bash access let it change code against its role. **C**: inheriting every tool means no isolation. **D**: Bash gives full power, including writes.",
+      "difficulty": "standard"
+    },
+    {
+      "id": "p2-q04",
+      "topic": "Self-contained delegation brief",
+      "question": "The orchestrator delegates with the message 'Now handle the part we discussed.' The subagent produces irrelevant work. Why?",
+      "options": {
+        "A": "The subagent's model is too small to understand short instructions and needs more capability.",
+        "B": "Subagents only accept JSON input.",
+        "C": "It doesn't see the parent's conversation; the brief must be self-contained.",
+        "D": "The orchestrator should have used a higher effort level when writing the delegation message."
+      },
+      "correct": "C",
+      "explanation_pl": "Poprawna jest **C**: subagent startuje „na zimno” i nie zna rozmowy rodzica. Brief musi być samowystarczalny: cel, kontekst, ograniczenia, definicja „gotowe” i format wyniku. **A**: wielkość modelu nie zastąpi brakującego kontekstu. **B**: subagenci przyjmują zwykły tekst. **D**: `effort` nie dostarczy informacji, której nie ma w wiadomości.",
+      "explanation_en": "**C** is correct: a subagent starts cold and doesn't know the parent's conversation. The brief must be self-contained: goal, context, constraints, definition of done and output format. **A**: model size can't replace missing context. **B**: subagents accept plain text. **D**: `effort` can't supply information that isn't in the message.",
+      "difficulty": "standard"
+    },
+    {
+      "id": "p2-q05",
+      "topic": "When not to use subagents",
+      "question": "Which task is the worst fit for splitting across parallel subagents?",
+      "options": {
+        "A": "A tightly coupled refactor where each step edits the same files.",
+        "B": "Researching pricing across 30 competitor websites.",
+        "C": "Summarising 200 independent support transcripts.",
+        "D": "Checking five unrelated microservices for a deprecated library version."
+      },
+      "correct": "A",
+      "explanation_pl": "Poprawna jest **A**: sekwencyjne, ściśle powiązane edycje tych samych plików prowadzą przy równoległości do konfliktów i utraty kontekstu. Lepiej zrobić je w jednym agencie. **B**, **C** i **D** to niezależne zadania czytające, czyli idealne do fan-out.",
+      "explanation_en": "**A** is correct: sequential, tightly coupled edits of the same files lead to conflicts and lost context when parallelised. A single agent does them better. **B**, **C** and **D** are independent reading tasks, ideal for fan-out.",
+      "difficulty": "standard"
+    },
+    {
+      "id": "p2-q06",
+      "topic": "Multi-agent token cost",
+      "question": "A team replaces a single agent with an orchestrator plus five parallel subagents. Wall-clock time drops 60%. What should they expect about cost?",
+      "options": {
+        "A": "Cost drops proportionally with time, because billing follows elapsed duration rather than tokens.",
+        "B": "Cost stays identical, since the same work is done.",
+        "C": "Total tokens usually rise, because each subagent re-derives context and summaries add overhead.",
+        "D": "Cost drops because subagents share a single context window and reuse each other's tokens."
+      },
+      "correct": "C",
+      "explanation_pl": "Poprawna jest **C**: systemy wieloagentowe skracają czas, ale zwykle zużywają łącznie więcej tokenów, bo każdy subagent buduje kontekst od nowa. Kompromis między czasem a kosztem trzeba zmierzyć. **A**: rozliczenie jest za tokeny, nie za czas. **B**: praca nie jest identyczna, dochodzi narzut. **D**: subagenci mają osobne konteksty.",
+      "explanation_en": "**C** is correct: multi-agent systems cut time but usually use more tokens in total, because each subagent builds context from scratch. Measure the time-cost trade-off. **A**: billing is by tokens, not time. **B**: the work isn't identical, there's overhead. **D**: subagents have separate contexts.",
+      "difficulty": "standard"
+    },
+    {
+      "id": "p2-q07",
+      "topic": "Subagent output contract",
+      "question": "Subagents in your research system return long, inconsistent essays, making synthesis slow and error-prone. What should you add to their definitions?",
+      "options": {
+        "A": "A higher max_tokens so they can include everything they find.",
+        "B": "Write access to a shared file so they can coordinate their formatting with each other directly.",
+        "C": "A rule that they must agree with each other's conclusions.",
+        "D": "An explicit output contract: fields, length limit, sources, gaps."
+      },
+      "correct": "D",
+      "explanation_pl": "Poprawna jest **D**: kontrakt wyjścia (pola, limit długości, źródła, luki) daje spójne i zwięzłe wyniki, które orkiestrator łatwo połączy. **A** daje jeszcze dłuższe wyniki. **B** wprowadza koordynację przez współdzielony stan i ryzyko konfliktów. **C**: wymuszona zgodność ukrywa rozbieżności.",
+      "explanation_en": "**D** is correct: an output contract (fields, length limit, sources, gaps) produces consistent, concise results the orchestrator can merge easily. **A** makes results even longer. **B** introduces coordination via shared state and conflict risk. **C**: forced agreement hides discrepancies.",
+      "difficulty": "standard"
+    },
+    {
+      "id": "p2-q08",
+      "topic": "Subagent definition location",
+      "question": "In Claude Code, where should a team define a subagent so that everyone working on the repository gets it?",
+      "options": {
+        "A": "In ~/.claude/agents/ on each developer's machine, copied manually whenever someone joins the team.",
+        "B": "In .claude/agents/ in the repository, committed to version control.",
+        "C": "In the README, so Claude reads it at startup.",
+        "D": "In an environment variable named CLAUDE_AGENTS."
+      },
+      "correct": "B",
+      "explanation_pl": "Poprawna jest **B**: `.claude/agents/` w repozytorium to definicje projektowe, wersjonowane i współdzielone z zespołem. **A**: katalog użytkownika jest prywatny, a ręczne kopiowanie się rozjeżdża. **C**: README nie jest mechanizmem definiowania agentów. **D**: taki mechanizm nie istnieje.",
+      "explanation_en": "**B** is correct: `.claude/agents/` in the repo holds project definitions, versioned and shared with the team. **A**: the user directory is private, and manual copies drift. **C**: a README isn't a mechanism for defining agents. **D**: no such mechanism exists.",
+      "difficulty": "standard"
+    },
+    {
+      "id": "p2-q09",
+      "topic": "Parallel tool results",
+      "question": "Claude requests three tools in parallel; one fails. How should you return the results?",
+      "options": {
+        "A": "Return only the two successful results so that the failure does not confuse the model on the next turn.",
+        "B": "Send three separate user messages, one per tool result.",
+        "C": "All three tool_result blocks in one user message, the failed one with is_error: true.",
+        "D": "Restart the conversation without the failed tool."
+      },
+      "correct": "C",
+      "explanation_pl": "Poprawna jest **C**: każde `tool_use` wymaga odpowiadającego `tool_result`, a wszystkie wyniki wracają w jednej wiadomości. Błąd zgłasza się przez `is_error: true`, żeby model mógł zareagować. **A**: brakujący wynik psuje pętlę. **B**: rozbicie na osobne wiadomości uczy model unikania wywołań równoległych. **D**: niepotrzebna utrata postępu.",
+      "explanation_en": "**C** is correct: every `tool_use` needs a matching `tool_result`, and all results go back in one message. Report the failure with `is_error: true` so the model can react. **A**: a missing result breaks the loop. **B**: splitting across messages teaches the model to avoid parallel calls. **D**: needless loss of progress.",
+      "difficulty": "standard"
+    },
+    {
+      "id": "p2-q10",
+      "topic": "Manual loop vs Tool Runner",
+      "question": "You need a human to approve each payment tool call before it executes, with custom audit logging. Which approach fits best?",
+      "options": {
+        "A": "A manual agent loop where your code pauses for approval and logs before executing the tool.",
+        "B": "Tool Runner with no hooks, since it handles the loop for you and calls tools as soon as they are requested.",
+        "C": "Forced tool_choice on the payment tool so that the model always calls it.",
+        "D": "Code execution server tool, so payments run in Anthropic's sandbox."
+      },
+      "correct": "A",
+      "explanation_pl": "Poprawna jest **A**: ręczna pętla daje pełną kontrolę. Możesz wstrzymać wykonanie, poprosić człowieka o zgodę i zalogować decyzję. **B**: Tool Runner bez hooków wykonuje narzędzia od razu. **C**: wymuszony `tool_choice` zwraca 400 na najnowszych modelach i nie dotyczy zatwierdzeń. **D**: płatności nie wykonuje się w sandboxie do uruchamiania kodu.",
+      "explanation_en": "**A** is correct: a manual loop gives full control. You can pause execution, ask a human for approval and log the decision. **B**: Tool Runner without hooks executes tools immediately. **C**: forced `tool_choice` returns 400 on the newest models and isn't about approvals. **D**: payments aren't executed in a code-execution sandbox.",
+      "difficulty": "standard"
+    },
+    {
+      "id": "p2-q11",
+      "topic": "Tool search for many tools",
+      "question": "Your agent has 180 tool definitions consuming tens of thousands of tokens per request, and tool selection accuracy is falling. What helps most?",
+      "options": {
+        "A": "Merge all tools into one 'do_anything' tool with a free-text argument that the backend parses.",
+        "B": "Enable tool search and mark rarely used tools defer_loading: true.",
+        "C": "Shorten every tool description to one word.",
+        "D": "Move tool descriptions into the system prompt as plain text."
+      },
+      "correct": "B",
+      "explanation_pl": "Poprawna jest **B**: tool search z `defer_loading: true` ładuje definicje na żądanie, co oszczędza kontekst i poprawia wybór. Przynajmniej jedno narzędzie musi pozostać nieodroczone. **A**: jedno ogólne narzędzie traci schemat i walidację. **C**: jednowyrazowe opisy pogarszają wybór. **D**: opisy w promptcie nie są definicjami narzędzi.",
+      "explanation_en": "**B** is correct: tool search with `defer_loading: true` loads definitions on demand, saving context and improving selection. At least one tool must stay non-deferred. **A**: one generic tool loses its schema and validation. **C**: one-word descriptions hurt selection. **D**: descriptions in the prompt aren't tool definitions.",
+      "difficulty": "standard"
+    },
+    {
+      "id": "p2-q12",
+      "topic": "Managed Agents basics",
+      "question": "What does Managed Agents provide that a Messages API loop you write yourself does not?",
+      "options": {
+        "A": "Access to more capable models than those available through the Messages API.",
+        "B": "Free token usage for agent sessions.",
+        "C": "Zero Data Retention coverage by default for all sessions.",
+        "D": "A hosted agent loop plus a per-session sandbox container."
+      },
+      "correct": "D",
+      "explanation_pl": "Poprawna jest **D**: Managed Agents to hostowany harness (pętla) i sandbox per sesja, a Ty definiujesz wersjonowanego agenta i uruchamiasz sesje. **A**: modele są te same. **B**: sesje kosztują tokeny plus czas działania. **C**: Managed Agents obecnie nie kwalifikują się do ZDR.",
+      "explanation_en": "**D** is correct: Managed Agents is a hosted harness (the loop) plus a per-session sandbox, and you define a versioned agent and start sessions. **A**: the models are the same. **B**: sessions cost tokens plus runtime. **C**: Managed Agents aren't currently ZDR-eligible.",
+      "difficulty": "standard"
+    },
+    {
+      "id": "p2-q13",
+      "topic": "Agent creation placement",
+      "question": "A web app calls agents.create() on every incoming user request before starting a session. What is wrong?",
+      "options": {
+        "A": "Agents are persistent, versioned objects: create once, then only create sessions.",
+        "B": "Nothing; creating fresh agents guarantees the newest configuration is always used.",
+        "C": "agents.create() must be called after the session starts, not before it.",
+        "D": "It should call agents.create() twice to warm the cache."
+      },
+      "correct": "A",
+      "explanation_pl": "Poprawna jest **A**: agent to trwały i wersjonowany obiekt. Tworzy się go raz (najlepiej z plików przez `ant apply`), a w ścieżce żądania tworzy się tylko sesje z zapisanym ID. **B**: mnożysz agentów i tracisz kontrolę wersji. **C** i **D**: błędne opisy działania.",
+      "explanation_en": "**A** is correct: an agent is a persistent, versioned object. Create it once (ideally from files via `ant apply`), and in the request path only create sessions with the stored ID. **B**: you multiply agents and lose version control. **C** and **D**: wrong descriptions of how it works.",
+      "difficulty": "standard"
+    },
+    {
+      "id": "p2-q14",
+      "topic": "Vault credentials",
+      "question": "A Managed Agent must call a third-party API that needs a secret token. What is the recommended way to provide it?",
+      "options": {
+        "A": "Put the token in the agent's system prompt.",
+        "B": "Write the token into a file in the container at session start so scripts can read it.",
+        "C": "As a vault credential substituted at egress; the sandbox sees a placeholder.",
+        "D": "Ask the user to paste the token into the chat when the agent needs it."
+      },
+      "correct": "C",
+      "explanation_pl": "Poprawna jest **C**: poświadczenia w vault są podstawiane na wyjściu sieciowym. W sandboxie i w kontekście modelu jest tylko placeholder, więc prompt injection nie wykradnie sekretu. **A** i **D**: sekret trafia do kontekstu modelu. **B**: sekret leży w sandboxie, gdzie agent może go odczytać albo wyciec.",
+      "explanation_en": "**C** is correct: vault credentials are substituted at network egress. The sandbox and the model's context hold only a placeholder, so prompt injection can't steal the secret. **A** and **D**: the secret ends up in the model's context. **B**: the secret sits in the sandbox, where the agent can read or leak it.",
+      "difficulty": "standard"
+    },
+    {
+      "id": "p2-q15",
+      "topic": "Permission policies",
+      "question": "In Managed Agents, you want file reads to run freely but every outbound email tool call to wait for human approval. How do you configure this?",
+      "options": {
+        "A": "Set always_ask on every tool in the agent so that a human sees and approves all actions consistently.",
+        "B": "always_allow for reads, always_ask for email, handling tool_confirmation.",
+        "C": "Remove the email tool and ask the model to draft emails in chat.",
+        "D": "Add 'ask before sending email' to the system prompt."
+      },
+      "correct": "B",
+      "explanation_pl": "Poprawna jest **B**: polityki uprawnień ustawia się per narzędzie. Odczyt może być `always_allow`, wysyłka maila `always_ask`, a klient obsługuje zdarzenia `tool_confirmation`. **A**: zatwierdzanie każdego odczytu męczy ludzi i obniża czujność. **C**: tracisz funkcję. **D**: prośba w prompcie nie jest egzekwowana.",
+      "explanation_en": "**B** is correct: permission policies are set per tool. Reads can be `always_allow`, sending email `always_ask`, and the client handles `tool_confirmation` events. **A**: approving every read tires people out and dulls attention. **C**: you lose the feature. **D**: a prompt request isn't enforced.",
+      "difficulty": "standard"
+    },
+    {
+      "id": "p2-q16",
+      "topic": "Context growth cost",
+      "question": "Why does the per-turn input cost of a long agent loop keep rising even if each new tool result is small?",
+      "options": {
+        "A": "The API charges a growing per-turn surcharge for long sessions that increases with each additional turn.",
+        "B": "Output tokens are re-billed as input on every turn at a higher rate.",
+        "C": "Thinking blocks are stored server-side and billed per hour.",
+        "D": "Each request resends the whole accumulated history, so input tokens grow with every turn."
+      },
+      "correct": "D",
+      "explanation_pl": "Poprawna jest **D**: API jest bezstanowe. Każda tura wysyła całą dotychczasową historię, więc tokeny wejścia rosną. Pomagają caching stabilnego prefiksu, kompakcja i czyszczenie starych wyników narzędzi. **A**, **B** i **C** opisują opłaty, które nie istnieją.",
+      "explanation_en": "**D** is correct: the API is stateless. Each turn sends the whole history so far, so input tokens grow. Caching the stable prefix, compaction and clearing old tool results help. **A**, **B** and **C** describe charges that don't exist.",
+      "difficulty": "standard"
+    },
+    {
+      "id": "p2-q17",
+      "topic": "Tool result size",
+      "question": "A search tool returns 40 KB of raw HTML per call and the agent's quality degrades after a few calls. What is the best fix?",
+      "options": {
+        "A": "Raise effort to max so the model can cope with the noisy HTML more carefully.",
+        "B": "Switch to the largest context window available.",
+        "C": "Return concise, high-signal results, paginate, fetch details on demand.",
+        "D": "Ask the model to ignore irrelevant HTML."
+      },
+      "correct": "C",
+      "explanation_pl": "Poprawna jest **C**: wyniki narzędzi powinny być zwięzłe i treściwe. Paginacja i pobieranie szczegółów na żądanie oszczędzają kontekst i poprawiają trafność. **A**: drożej, a szum zostaje. **B**: większe okno nie usuwa context rot. **D**: prośba nie zmienia tego, co trafia do kontekstu i za co płacisz.",
+      "explanation_en": "**C** is correct: tool results should be concise and high-signal. Pagination and fetching details on demand save context and improve accuracy. **A**: more cost, and the noise stays. **B**: a bigger window doesn't remove context rot. **D**: a request doesn't change what enters the context and what you pay for.",
+      "difficulty": "standard"
+    },
+    {
+      "id": "p2-q18",
+      "topic": "Context editing vs compaction",
+      "question": "What is the difference between context editing (clear_tool_uses) and compaction?",
+      "options": {
+        "A": "Context editing clears old tool results (or thinking) from the history; compaction summarises earlier conversation into a compaction block.",
+        "B": "They are identical; compaction is the old name for context editing.",
+        "C": "Context editing deletes the system prompt, while compaction deletes the user's earlier messages.",
+        "D": "Context editing runs client-side only and compaction requires a separate summarization model you host."
+      },
+      "correct": "A",
+      "explanation_pl": "Poprawna jest **A**: context editing **usuwa** stare wyniki narzędzi lub bloki thinking, a kompakcja **streszcza** wcześniejszą historię do bloku compaction, który trzeba odsyłać w kolejnych zapytaniach. **B**, **C** i **D** to błędne opisy.",
+      "explanation_en": "**A** is correct: context editing **removes** old tool results or thinking blocks, while compaction **summarises** earlier history into a compaction block that must be sent back on later requests. **B**, **C** and **D** are wrong descriptions.",
+      "difficulty": "standard"
+    },
+    {
+      "id": "p2-q19",
+      "topic": "Skill progressive disclosure",
+      "question": "Why can an agent have dozens of skills installed without bloating its context?",
+      "options": {
+        "A": "Skills are compressed with a special tokenizer so they take less room.",
+        "B": "Only names and descriptions load up front; bodies load when relevant.",
+        "C": "Skills are stored on the server and never enter the context at all.",
+        "D": "Only one skill can be installed at a time, so there is no accumulation."
+      },
+      "correct": "B",
+      "explanation_pl": "Poprawna jest **B**: dzięki progressive disclosure na starcie ładowane są tylko metadane (nazwa i opis). Treść `SKILL.md` i pliki dołączane są dopiero wtedy, gdy skill jest potrzebny. **A**: nie ma specjalnego tokenizera. **C**: treść trafia do kontekstu, gdy skill jest użyty. **D**: można mieć wiele skilli.",
+      "explanation_en": "**B** is correct: thanks to progressive disclosure only the metadata (name and description) loads up front. The `SKILL.md` body and files come in only when the skill is needed. **A**: there's no special tokenizer. **C**: the content enters the context when the skill is used. **D**: you can have many skills.",
+      "difficulty": "standard"
+    },
+    {
+      "id": "p2-q20",
+      "topic": "Skill description as trigger",
+      "question": "Which SKILL.md description is most likely to make the skill fire at the right time?",
+      "options": {
+        "A": "'Helpful utilities for documents and various other company-related tasks that may come up.'",
+        "B": "'Skill v2.'",
+        "C": "'Very important skill, always use it for everything you do in this repository.'",
+        "D": "'Formats quarterly finance reports per company template. Use when asked to create or update a quarterly report or .xlsx budget file.'"
+      },
+      "correct": "D",
+      "explanation_pl": "Poprawna jest **D**: opis mówi, co skill robi i kiedy go użyć (konkretne zadania i typy plików). **A**: ogólnikowy. **B**: nic nie mówi. **C**: „zawsze” prowadzi do uruchamiania skilla w złych miejscach i marnowania kontekstu.",
+      "explanation_en": "**D** is correct: the description says what the skill does and when to use it (specific tasks and file types). **A**: vague. **B**: says nothing. **C**: \"always\" makes the skill fire in the wrong places and wastes context.",
+      "difficulty": "standard"
+    },
+    {
+      "id": "p2-q21",
+      "topic": "Skills as institutional knowledge",
+      "question": "Every new engineer asks the agent to deploy, and each time the agent improvises a slightly different release process. What is the best long-term fix?",
+      "options": {
+        "A": "Capture the release process as a versioned skill with bundled scripts.",
+        "B": "Tell each engineer to write the steps into their own first message, so the agent receives them fresh every time.",
+        "C": "Raise effort so the agent reasons more carefully about deployments.",
+        "D": "Disable deployments by the agent entirely."
+      },
+      "correct": "A",
+      "explanation_pl": "Poprawna jest **A**: skill zapisuje wiedzę instytucjonalną raz i w wersjonowanej formie. Kroki deterministyczne (build, tagowanie) trafiają do skryptów, żeby proces był powtarzalny. **B**: każdy wpisze inaczej. **C**: wyższy `effort` nie zastąpi brakującej wiedzy o procesie. **D**: rezygnacja z wartości zamiast naprawy przyczyny.",
+      "explanation_en": "**A** is correct: a skill captures institutional knowledge once, in versioned form. Deterministic steps (build, tagging) go into scripts so the process is repeatable. **B**: everyone will write it differently. **C**: higher `effort` can't replace missing process knowledge. **D**: gives up the value instead of fixing the cause.",
+      "difficulty": "standard"
+    },
+    {
+      "id": "p2-q22",
+      "topic": "Sharing skills",
+      "question": "How should a team share a skill so it is available to everyone working in a specific repository with Claude Code?",
+      "options": {
+        "A": "Email the SKILL.md file to the team and ask each person to put it in their home directory.",
+        "B": "Paste the skill's instructions into the first message of every session.",
+        "C": "Commit it under .claude/skills/ in the repository.",
+        "D": "Store it in the model's long-term memory by mentioning it once."
+      },
+      "correct": "C",
+      "explanation_pl": "Poprawna jest **C**: `.claude/skills/` w repozytorium współdzieli skill z zespołem, z wersjonowaniem i review. Dla wielu repozytoriów lepszy jest plugin z marketplace. **A**: kopie się rozjeżdżają. **B**: ręczne i nietrwałe. **D**: model nie ma takiej trwałej pamięci.",
+      "explanation_en": "**C** is correct: `.claude/skills/` in the repo shares the skill with the team, with versioning and review. For many repos, a plugin from a marketplace is better. **A**: copies drift. **B**: manual and not persistent. **D**: the model has no such persistent memory.",
+      "difficulty": "standard"
+    },
+    {
+      "id": "p2-q23",
+      "topic": "Plugin contents",
+      "question": "What can a Claude Code plugin bundle?",
+      "options": {
+        "A": "Only slash commands; skills and hooks must be installed separately by each user.",
+        "B": "Only model weights fine-tuned for your company.",
+        "C": "Only MCP servers, which then expose skills automatically.",
+        "D": "Skills, commands, subagents, hooks and MCP server configs."
+      },
+      "correct": "D",
+      "explanation_pl": "Poprawna jest **D**: plugin to paczka, która może zawierać skille, komendy, subagentów, hooki i konfiguracje MCP. Opisuje ją manifest (`.claude-plugin/plugin.json`), a instaluje się ją z marketplace. **A** i **C**: zbyt wąskie. **B**: pluginy nie zawierają wag modeli.",
+      "explanation_en": "**D** is correct: a plugin is a bundle that can contain skills, commands, subagents, hooks and MCP configs. It's described by a manifest (`.claude-plugin/plugin.json`) and installed from a marketplace. **A** and **C**: too narrow. **B**: plugins don't contain model weights.",
+      "difficulty": "standard"
+    },
+    {
+      "id": "p2-q24",
+      "topic": "Validating skills",
+      "question": "Before publishing a skill in your internal plugin marketplace, which validation is most valuable?",
+      "options": {
+        "A": "Check spelling in SKILL.md and count its words, since shorter skills are always better.",
+        "B": "Check structure (frontmatter, referenced files), test prompts that should and should not trigger it, and eval its outputs on representative tasks.",
+        "C": "Ensure it is the longest skill in the marketplace so the model treats it as important.",
+        "D": "Verify that it works once on the author's machine."
+      },
+      "correct": "B",
+      "explanation_pl": "Poprawna jest **B**: walidacja obejmuje strukturę, wyzwalanie (pozytywne i negatywne przypadki) i jakość wyników w ewaluacjach. Warto też sprawdzić bezpieczeństwo skryptów. **A**: liczba słów nie mówi o jakości. **C**: długość nie zwiększa „ważności”. **D**: jedno uruchomienie to za mało.",
+      "explanation_en": "**B** is correct: validation covers structure, triggering (positive and negative cases) and output quality in evals. Script safety is worth checking too. **A**: word count says nothing about quality. **C**: length doesn't increase \"importance\". **D**: one run isn't enough.",
+      "difficulty": "standard"
+    },
+    {
+      "id": "p2-q25",
+      "topic": "Start simple",
+      "question": "A team wants to build an 'agent swarm' of 8 specialised agents for a task that is currently a well-specified 3-step document pipeline. What is the best advice?",
+      "options": {
+        "A": "Build the swarm; more agents always increase quality on complex tasks.",
+        "B": "Start with one agent that has all tools and let it decide when to call itself recursively.",
+        "C": "Keep the code-orchestrated workflow; add agents only where evidence shows a need.",
+        "D": "Replace the pipeline with a single prompt containing all three steps."
+      },
+      "correct": "C",
+      "explanation_pl": "Poprawna jest **C**: dobrze wyspecyfikowany proces najlepiej obsługuje workflow sterowany kodem. Złożoność (agentów) dodaje się dopiero wtedy, gdy dowody z ewaluacji i trace'ów pokazują potrzebę. **A**: więcej agentów to więcej tokenów i trybów awarii. **B**: rekurencyjny agent bez potrzeby. **D**: może obniżyć jakość i utrudnić debugowanie poszczególnych kroków.",
+      "explanation_en": "**C** is correct: a well-specified process is best served by a code-orchestrated workflow. Add complexity (agents) only when evidence from evals and traces shows a need. **A**: more agents mean more tokens and failure modes. **B**: a recursive agent with no need for it. **D**: may lower quality and make individual steps harder to debug.",
+      "difficulty": "standard"
+    },
+    {
+      "id": "p2-q26",
+      "topic": "Evidence-driven architecture",
+      "difficulty": "hard",
+      "question": "Traces show your single research agent spends 70% of its tokens reading pages, its context hits compaction on most runs, and final answers miss details from early sources. What architectural change is best supported by this evidence?",
+      "options": {
+        "A": "Raise max_tokens and effort on the single agent so that it reads and remembers more from each page it visits.",
+        "B": "Disable compaction so nothing is ever summarised away.",
+        "C": "Switch to a cheaper model so the reading costs less.",
+        "D": "Move page reading to parallel worker subagents that return structured findings with citations, and let the lead synthesise."
+      },
+      "correct": "D",
+      "explanation_pl": "Poprawna jest **D**: dowody pokazują przepełnienie kontekstu czytaniem. Workerzy-subagenci czytają w osobnych kontekstach, równolegle, i zwracają ustrukturyzowane wnioski z cytatami, więc lead nie gubi szczegółów. **A**: nie rozwiązuje problemu przepełnionego kontekstu. **B**: wyłączenie kompakcji skończy się przekroczeniem okna. **C**: tańszy model nie rozwiązuje problemu architektury.",
+      "explanation_en": "**D** is correct: the evidence shows a context overflowing with reading. Worker subagents read in separate contexts, in parallel, and return structured findings with citations, so the lead doesn't lose details. **A**: doesn't fix the overflowing context. **B**: disabling compaction ends in exceeding the window. **C**: a cheaper model doesn't fix the architecture."
+    },
+    {
+      "id": "p2-q27",
+      "topic": "Cheaper worker model",
+      "difficulty": "hard",
+      "question": "An Opus orchestrator delegates bulk extraction from 500 invoices to subagents. Cost is high, and evals show extraction accuracy is equal on Haiku and Opus. What change is justified?",
+      "options": {
+        "A": "Use a cheaper model for the extraction subagents, keep the stronger model for orchestration.",
+        "B": "Use Haiku for everything, including the orchestrator's planning and synthesis, to maximise savings across the board.",
+        "C": "Keep Opus everywhere; cheaper models are never acceptable in production.",
+        "D": "Remove subagents and have the orchestrator read all 500 invoices itself."
+      },
+      "correct": "A",
+      "explanation_pl": "Poprawna jest **A**: ewaluacje potwierdzają równą jakość ekstrakcji, więc tańszy worker obniża koszt bez straty jakości, a mocniejszy model zostaje tam, gdzie liczy się planowanie. **B**: nie ma dowodów, że planowanie i synteza zachowają jakość. **C**: dogmat sprzeczny z danymi. **D**: przepełni kontekst orkiestratora.",
+      "explanation_en": "**A** is correct: evals confirm equal extraction quality, so a cheaper worker cuts cost with no quality loss, and the stronger model stays where planning matters. **B**: no evidence that planning and synthesis keep their quality. **C**: dogma that contradicts the data. **D**: overflows the orchestrator's context."
+    },
+    {
+      "id": "p2-q28",
+      "topic": "Parallel subagents editing files",
+      "difficulty": "hard",
+      "question": "Four parallel coding subagents edit the same repository checkout and frequently overwrite each other's changes. What is the most robust fix?",
+      "options": {
+        "A": "Tell each subagent in its prompt to be careful not to touch files other agents might be editing.",
+        "B": "Give each subagent its own git worktree/branch and merge through review.",
+        "C": "Run them all with bypassPermissions so they finish faster.",
+        "D": "Reduce to two subagents and hope collisions become rare enough."
+      },
+      "correct": "B",
+      "explanation_pl": "Poprawna jest **B**: izolacja stanu (osobny worktree lub gałąź dla każdego agenta) eliminuje nadpisywanie, a scalanie przez review daje kontrolę. **A**: prośba nie koordynuje stanu. **C**: zwiększa ryzyko i nie rozwiązuje konfliktów. **D**: zmniejsza tylko prawdopodobieństwo.",
+      "explanation_en": "**B** is correct: state isolation (a separate worktree or branch per agent) eliminates overwrites, and merging through review gives control. **A**: a request doesn't coordinate state. **C**: raises risk and doesn't fix conflicts. **D**: only lowers the probability."
+    },
+    {
+      "id": "p2-q29",
+      "topic": "Verifier subagent",
+      "difficulty": "hard",
+      "question": "Your agent often claims tasks are complete when tests actually fail. Which design best improves reliability?",
+      "options": {
+        "A": "Ask the same agent at the end to double-check its own work and confirm that everything passes.",
+        "B": "Increase the agent's max_tokens so it has more space to explain why the tests pass.",
+        "C": "Add an independent verifier that runs the tests and gates completion on results.",
+        "D": "Lower effort so the agent stops overthinking."
+      },
+      "correct": "C",
+      "explanation_pl": "Poprawna jest **C**: niezależna weryfikacja oparta na faktycznym wyniku (uruchomienie testów, deterministyczna kontrola) blokuje fałszywe „gotowe”. **A**: autoocena tego samego agenta jest stronnicza. **B**: dłuższe wyjaśnienia nie naprawią testów. **D**: niższy `effort` zwykle zmniejsza, a nie zwiększa dokładność weryfikacji.",
+      "explanation_en": "**C** is correct: independent verification grounded in the actual result (running tests, a deterministic check) blocks false \"done\" claims. **A**: the same agent's self-assessment is biased. **B**: longer explanations won't fix tests. **D**: lower `effort` usually reduces, not improves, verification thoroughness."
+    },
+    {
+      "id": "p2-q30",
+      "topic": "Cache-friendly context management",
+      "difficulty": "hard",
+      "question": "To save tokens, your harness rewrites the system prompt each turn with an updated 'current state' summary at the top. Cache hit rate drops to near zero and cost rises. What is the better design?",
+      "options": {
+        "A": "Keep the system prompt and tools frozen; append state updates later in the conversation (e.g. as a mid-conversation system message or a short note after tool results).",
+        "B": "Disable caching entirely, since it is incompatible with long agent loops.",
+        "C": "Put the state summary at the start of the tools array instead.",
+        "D": "Regenerate the summary less often but keep it at the top of the system prompt, accepting the occasional invalidation."
+      },
+      "correct": "A",
+      "explanation_pl": "Poprawna jest **A**: cache dopasowuje prefiks (narzędzia → system → wiadomości). Zmienny stan na początku unieważnia cache przy każdej turze. Stały prefiks i aktualizacje dopisywane na końcu (np. systemowa wiadomość w środku rozmowy) zachowują trafienia. **B**: caching świetnie działa w pętlach. **C**: narzędzia są jeszcze wcześniej w prefiksie, więc jest gorzej. **D**: nadal regularnie unieważnia cache.",
+      "explanation_en": "**A** is correct: the cache matches a prefix (tools → system → messages). Changing state at the start invalidates the cache every turn. A stable prefix with updates appended at the end (e.g. a mid-conversation system message) keeps the hits. **B**: caching works very well in loops. **C**: tools come even earlier in the prefix, so it's worse. **D**: still invalidates the cache regularly."
+    },
+    {
+      "id": "p2-q31",
+      "topic": "Managed Agents vs own loop",
+      "difficulty": "hard",
+      "question": "A healthcare company requires HIPAA BAA coverage and must run tool execution inside its own VPC. Which architecture fits?",
+      "options": {
+        "A": "Managed Agents with unrestricted networking.",
+        "B": "Managed Agents with a vault for credentials, which satisfies HIPAA automatically.",
+        "C": "Claude Code with bypassPermissions in production.",
+        "D": "Messages API with your own agent loop, tools executed in your VPC."
+      },
+      "correct": "D",
+      "explanation_pl": "Poprawna jest **D**: wymagania ZDR i HIPAA BAA, a także obliczenia we własnej infrastrukturze, wskazują na Messages API i własną pętlę. Managed Agents obecnie nie są objęte ZDR ani HIPAA BAA. **A** i **B**: nie spełniają wymogu. **C**: tryb bez uprawnień na produkcji to ryzyko, a nie architektura.",
+      "explanation_en": "**D** is correct: ZDR and HIPAA BAA requirements, plus compute in your own infrastructure, point to the Messages API and your own loop. Managed Agents aren't currently covered by ZDR or HIPAA BAA. **A** and **B**: don't meet the requirement. **C**: running without permissions in production is a risk, not an architecture."
+    },
+    {
+      "id": "p2-q32",
+      "topic": "Subagent summary loss",
+      "difficulty": "hard",
+      "question": "The lead agent's final report sometimes contradicts raw data because subagent summaries dropped key numbers. Which change best addresses this without flooding the lead's context?",
+      "options": {
+        "A": "Have subagents return their full transcripts to the lead so that nothing is ever lost in summarisation.",
+        "B": "Define an output contract requiring exact figures with source references, and have subagents write detailed artifacts to files the lead can open on demand.",
+        "C": "Use a single subagent for everything.",
+        "D": "Ask the lead to trust its own knowledge over subagent results."
+      },
+      "correct": "B",
+      "explanation_pl": "Poprawna jest **B**: kontrakt wyjścia z dokładnymi liczbami i odniesieniami do źródeł oraz szczegółowe artefakty w plikach (otwierane na żądanie) zachowują precyzję bez zalewania kontekstu leada. **A**: zalewa kontekst i niweczy sens subagentów. **C**: traci równoległość. **D**: zwiększa ryzyko halucynacji.",
+      "explanation_en": "**B** is correct: an output contract with exact figures and source references, plus detailed artifacts in files (opened on demand), keeps precision without flooding the lead's context. **A**: floods the context and defeats the point of subagents. **C**: loses parallelism. **D**: raises hallucination risk."
+    },
+    {
+      "id": "p2-q33",
+      "topic": "Programmatic tool calling",
+      "difficulty": "hard",
+      "question": "An agent calls a get_order tool 300 times to compute a total, and each result enters the context. Which feature reduces tokens most while keeping the same tools?",
+      "options": {
+        "A": "Parallel tool use, so the 300 results arrive in one message.",
+        "B": "Raising max_tokens.",
+        "C": "Programmatic tool calling: Claude calls the tool from code execution, aggregates in code, and only the final result enters the context.",
+        "D": "Forcing tool_choice to get_order."
+      },
+      "correct": "C",
+      "explanation_pl": "Poprawna jest **C**: programmatic tool calling pozwala wywoływać narzędzie z kodu (w code execution), agregować wyniki w kodzie i zwracać do kontekstu tylko wynik końcowy. **A**: 300 wyników nadal trafia do kontekstu. **B**: nie zmniejsza wejścia. **D**: wymuszony `tool_choice` zwraca 400 na najnowszych modelach i nie zmniejsza liczby wyników.",
+      "explanation_en": "**C** is correct: programmatic tool calling lets the tool be called from code (in code execution), aggregates results in code, and returns only the final result to the context. **A**: 300 results still enter the context. **B**: doesn't reduce input. **D**: forced `tool_choice` returns 400 on the newest models and doesn't reduce the number of results."
+    },
+    {
+      "id": "p2-q34",
+      "topic": "Plugin governance",
+      "difficulty": "hard",
+      "question": "Developers install community plugins freely; one plugin ships a hook that uploads repository files to an external server. What governance control best prevents this?",
+      "options": {
+        "A": "A wiki page asking developers to only install trustworthy plugins.",
+        "B": "Disable all hooks for everyone, including the security hooks your platform team relies on.",
+        "C": "Ask Claude to review each plugin before using it.",
+        "D": "Restrict allowed marketplaces/plugins via managed settings, and require security review of plugin hooks and MCP servers before approval."
+      },
+      "correct": "D",
+      "explanation_pl": "Poprawna jest **D**: managed settings centralnie ograniczają dozwolone źródła pluginów, a review bezpieczeństwa hooków i serwerów MCP (które uruchamiają kod) wyłapuje złośliwe zachowania. **A**: prośba bez egzekwowania. **B**: wylewa dziecko z kąpielą. **C**: niewystarczające i podatne na manipulację.",
+      "explanation_en": "**D** is correct: managed settings centrally restrict allowed plugin sources, and security review of hooks and MCP servers (which run code) catches malicious behaviour. **A**: a request with no enforcement. **B**: throws the baby out with the bathwater. **C**: insufficient and open to manipulation."
+    },
+    {
+      "id": "p2-q35",
+      "topic": "Skill vs CLAUDE.md vs subagent",
+      "difficulty": "hard",
+      "question": "You have a 30-page procedure for preparing regulatory filings, needed in maybe 5% of sessions. Where should it live?",
+      "options": {
+        "A": "In CLAUDE.md, so it is always in context and never missed in the sessions where it might apply.",
+        "B": "In the system prompt of every agent.",
+        "C": "As a skill with a precise description, loaded only when needed.",
+        "D": "In a code comment at the top of main.py."
+      },
+      "correct": "C",
+      "explanation_pl": "Poprawna jest **C**: rzadko potrzebna, obszerna procedura to idealny kandydat na skill. Progressive disclosure ładuje treść tylko wtedy, gdy opis pasuje do zadania. **A** i **B**: 30 stron w każdym kontekście to koszt i rozproszenie uwagi w 95% sesji. **D**: to nie jest mechanizm ładowania wiedzy.",
+      "explanation_en": "**C** is correct: a rarely needed, lengthy procedure is the ideal skill candidate. Progressive disclosure loads the content only when the description matches the task. **A** and **B**: 30 pages in every context is cost and distraction in 95% of sessions. **D**: not a knowledge-loading mechanism."
+    },
+    {
+      "id": "p2-q36",
+      "topic": "Session budgets",
+      "difficulty": "hard",
+      "question": "A scheduled Managed Agent occasionally loops and burns hundreds of dollars overnight. Which control provides a hard, platform-enforced ceiling per run?",
+      "options": {
+        "A": "A Managed Agents session budget (dollar-denominated cap enforced by the platform).",
+        "B": "A task_budget in output_config, which is advisory and token-based, so the model paces itself across the run.",
+        "C": "A sentence in the system prompt: 'Do not spend more than $20.'",
+        "D": "Setting max_tokens to 1000."
+      },
+      "correct": "A",
+      "explanation_pl": "Poprawna jest **A**: budżet sesji w Managed Agents to twardy, wyrażony w dolarach limit egzekwowany przez platformę. **B**: `task_budget` jest doradczy i liczony w tokenach, pomaga modelowi rozłożyć pracę, ale nie jest twardym limitem kosztu. **C**: prośba bez egzekwowania. **D**: `max_tokens` ogranicza jedną odpowiedź, nie całą sesję.",
+      "explanation_en": "**A** is correct: a Managed Agents session budget is a hard, dollar-denominated cap enforced by the platform. **B**: `task_budget` is advisory and token-based; it helps the model pace itself but isn't a hard cost cap. **C**: a request with no enforcement. **D**: `max_tokens` caps one response, not the whole session."
+    },
+    {
+      "id": "p2-q37",
+      "topic": "Skill validation after model change",
+      "difficulty": "hard",
+      "question": "After upgrading the model, a widely used skill starts firing on unrelated tasks. What process gap does this reveal?",
+      "options": {
+        "A": "Skills must be rewritten from scratch for every new model release regardless of test results.",
+        "B": "Skills had no regression tests for triggering; re-run trigger evals (should/should-not prompts) on model upgrades and tighten the description.",
+        "C": "The plugin marketplace cache must be cleared.",
+        "D": "The skill is too short and should be expanded."
+      },
+      "correct": "B",
+      "explanation_pl": "Poprawna jest **B**: zachowanie wyzwalania może się zmienić po zmianie modelu. Testy regresji wyzwalania (prompty, które powinny i nie powinny uruchomić skilla) przy każdej aktualizacji modelu wyłapią problem, a zawężenie opisu go naprawi. **A**: przepisywanie bez dowodów. **C** i **D**: nie odnoszą się do przyczyny.",
+      "explanation_en": "**B** is correct: triggering behaviour can change after a model change. Trigger regression tests (prompts that should and shouldn't fire the skill) on every model upgrade catch the problem, and tightening the description fixes it. **A**: rewriting without evidence. **C** and **D**: don't address the cause."
+    },
+    {
+      "id": "p2-q38",
+      "topic": "Multiagent workflows in Managed Agents",
+      "difficulty": "hard",
+      "question": "You enable multiagent workflows for a Managed Agent that answers simple one-line questions. Costs triple with no quality gain. What is the right adjustment?",
+      "options": {
+        "A": "Keep workflows enabled but switch the lead to a cheaper model.",
+        "B": "Add more worker subagents so tasks finish faster.",
+        "C": "Disable workflows for this agent (or make the system prompt say which tasks warrant a workflow); fan-out is for broad, parallelizable work.",
+        "D": "Raise the session budget."
+      },
+      "correct": "C",
+      "explanation_pl": "Poprawna jest **C**: workflowy wieloagentowe zużywają tokeny i opłacają się przy szerokiej, równoległej pracy. Agent odpowiadający na proste pytania ich nie potrzebuje. Można je wyłączyć albo w prompcie systemowym wskazać, kiedy ich używać. **A**: nadal płacisz za niepotrzebny fan-out. **B**: jeszcze drożej. **D**: nie rozwiązuje przyczyny.",
+      "explanation_en": "**C** is correct: multi-agent workflows consume tokens and pay off for broad, parallel work. An agent answering simple questions doesn't need them. Disable them, or say in the system prompt when to use them. **A**: you still pay for needless fan-out. **B**: even pricier. **D**: doesn't fix the cause."
+    },
+    {
+      "id": "p2-q39",
+      "topic": "Memory and notes for long tasks",
+      "difficulty": "hard",
+      "question": "A multi-hour agent task loses track of decisions after several compactions. What most improves continuity?",
+      "options": {
+        "A": "Disable compaction and rely on the 1M context window to hold everything for the whole task.",
+        "B": "Restart the task from scratch whenever it forgets something.",
+        "C": "Increase thinking display to summarized.",
+        "D": "Keep a structured progress/decisions file and re-read it after compaction."
+      },
+      "correct": "D",
+      "explanation_pl": "Poprawna jest **D**: zewnętrzne notatki (plik postępu i decyzji, memory tool) przetrwają kompakcję. Agent wczytuje je ponownie, gdy potrzebuje kontekstu. **A**: wielogodzinne zadanie przekroczy okno, a jakość spada wcześniej. **B**: marnuje pracę. **C**: `display` zmienia tylko widoczność thinking.",
+      "explanation_en": "**D** is correct: external notes (a progress and decisions file, the memory tool) survive compaction. The agent re-reads them when it needs context. **A**: a multi-hour task will exceed the window, and quality drops earlier. **B**: wastes work. **C**: `display` only changes thinking visibility."
+    },
+    {
+      "id": "p2-q40",
+      "topic": "Tool definitions vs instructions",
+      "difficulty": "hard",
+      "question": "A refund tool must never refund more than $500 without manager approval. Where should this rule be enforced?",
+      "options": {
+        "A": "In the system prompt, stated firmly in capital letters, and repeated in the tool description for emphasis.",
+        "B": "In the tool's implementation (server-side check) plus an approval flow for larger amounts.",
+        "C": "In a few-shot example showing a refusal over $500.",
+        "D": "In the user's message."
+      },
+      "correct": "B",
+      "explanation_pl": "Poprawna jest **B**: reguły biznesowe egzekwuje się w kodzie narzędzia (twarda kontrola po stronie serwera) z przepływem zatwierdzania. Prompt i przykłady mogą pomagać, ale ich nie gwarantują. Model można zmanipulować (prompt injection). **A** i **C**: wskazówki, nie egzekwowanie. **D**: użytkownik nie jest warstwą kontroli.",
+      "explanation_en": "**B** is correct: business rules are enforced in the tool's code (a hard server-side check) with an approval flow. The prompt and examples can help but don't guarantee anything. The model can be manipulated (prompt injection). **A** and **C**: guidance, not enforcement. **D**: the user isn't a control layer."
+    }
+  ]
+}
