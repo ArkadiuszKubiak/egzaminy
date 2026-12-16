@@ -3,603 +3,365 @@
   "questions": [
     {
       "id": "p7-q01",
-      "topic": "Parallel sessions isolation",
-      "question": "You run three Claude Code sessions in parallel on three different bugs in the same repository. They keep overwriting each other's changes. What is the fix?",
+      "topic": "Governing MCP servers across teams",
+      "question": "A 600-engineer company lets teams add any MCP server to Claude Code. An audit found 47 different servers in use, including three unmaintained community servers with broad file-system and network access and two near-duplicates of the same internal ticketing integration. The CISO wants control without blocking teams that need new integrations. Which approach best fits?",
+      "question_pl": "Firma z 600 inżynierami pozwala zespołom dodawać do Claude Code dowolny serwer MCP. Audyt znalazł 47 różnych używanych serwerów, w tym trzy nieutrzymywane serwery społecznościowe z szerokim dostępem do systemu plików i sieci oraz dwa niemal identyczne duplikaty tej samej wewnętrznej integracji z systemem zgłoszeń. CISO chce kontroli bez blokowania zespołów, które potrzebują nowych integracji. Które podejście pasuje najlepiej?",
       "options": {
-        "A": "Run each session in its own git worktree/branch.",
-        "B": "Tell each session in its prompt which files the other sessions are working on so they avoid them.",
-        "C": "Run the sessions with bypassPermissions so they finish faster and collide less often.",
-        "D": "Use a single session and give it all three bugs in one long prompt to keep things consistent."
+        "A": "Ban all MCP servers except the internal ticketing integration, and review the ban again at the end of the year.",
+        "B": "Maintain a centrally enforced allowlist of reviewed servers, each with an owner and re-review date, and a request process.",
+        "C": "Publish a wiki page of recommended MCP servers, and ask teams to prefer those servers whenever they can.",
+        "D": "Let each team lead approve servers for their own team, and record their approvals in a shared spreadsheet."
       },
-      "correct": "A",
-      "explanation_pl": "Poprawna jest **A**: osobny worktree lub gałąź daje każdej sesji izolowany katalog roboczy, a zmiany scala się później przez PR-y. **B**: prośba nie izoluje stanu. **C**: zwiększa ryzyko i nie rozwiązuje konfliktów. **D**: traci równoległość i zaśmieca kontekst.",
-      "explanation_en": "**A** is correct: a separate worktree or branch gives each session an isolated working directory, and changes are merged later through PRs. **B**: a request doesn't isolate state. **C**: raises risk and doesn't solve conflicts. **D**: loses parallelism and clutters the context.",
+      "options_pl": {
+        "A": "Zakaż wszystkich serwerów MCP poza wewnętrzną integracją zgłoszeń i wróć do tego zakazu pod koniec roku.",
+        "B": "Utrzymuj centralnie egzekwowaną allowlistę przejrzanych serwerów, każdy z właścicielem i datą ponownego przeglądu, plus proces zgłoszeń.",
+        "C": "Opublikuj stronę wiki z rekomendowanymi serwerami MCP i poproś zespoły, by wybierały je, gdy tylko mogą.",
+        "D": "Pozwól liderom zespołów zatwierdzać serwery dla własnego zespołu i zapisywać zatwierdzenia we wspólnym arkuszu."
+      },
+      "correct": "B",
+      "explanation_en": "**Reasoning.** Governance needs enforcement plus a path for legitimate needs. An allowlist enforced through managed configuration keeps unreviewed servers out; owners and re-review dates keep approved ones maintained and consolidated; a request process lets teams get new integrations reviewed rather than going around the control.\n\n**Why A is incorrect.** A near-total ban blocks legitimate work and invites workarounds.\n\n**Why B is correct.** Enforcement, ownership and a request path balance control and agility.\n\n**Why C is incorrect.** Recommendations are not enforced.\n\n**Why D is incorrect.** Distributed approvals recreate the sprawl with no central review.\n\n**Exam cue.** 'Tool sprawl, need control without blocking' → enforced allowlist + owners + re-review + request process.",
+      "explanation_pl": "**Uzasadnienie.** Nadzór wymaga egzekwowania oraz ścieżki dla uzasadnionych potrzeb. Allowlista egzekwowana przez zarządzaną konfigurację nie dopuszcza nieprzejrzanych serwerów. Właściciele i daty ponownego przeglądu utrzymują zatwierdzone serwery w dobrym stanie i bez duplikatów. Proces zgłoszeń pozwala zespołom przeprowadzić przegląd nowych integracji zamiast obchodzić kontrolę.\n\n**Dlaczego A jest błędna.** Niemal całkowity zakaz blokuje uprawnioną pracę i zachęca do obchodzenia.\n\n**Dlaczego B jest poprawna.** Egzekwowanie, własność i ścieżka zgłoszeń równoważą kontrolę i elastyczność.\n\n**Dlaczego C jest błędna.** Rekomendacje nie są egzekwowane.\n\n**Dlaczego D jest błędna.** Rozproszone zatwierdzenia odtwarzają chaos bez centralnego przeglądu.\n\n**Jak rozpoznać.** „Rozrost narzędzi, kontrola bez blokowania” → egzekwowana allowlista + właściciele + ponowne przeglądy + proces zgłoszeń.",
       "difficulty": "standard"
     },
     {
       "id": "p7-q02",
-      "topic": "Subagent vs parallel session",
-      "question": "Mid-task, you want Claude to research how three other services call an API, without cluttering the current session. What fits best?",
+      "topic": "Parallel agent sessions",
+      "question": "A platform team runs four Claude Code sessions in parallel on the same repository to fix independent bugs. They all work in one checkout, and sessions keep overwriting each other's uncommitted changes and breaking each other's test runs. Each session also needs the same team CLAUDE.md and shared settings. Which setup best fits?",
+      "question_pl": "Zespół platformy uruchamia równolegle cztery sesje Claude Code w tym samym repozytorium, żeby naprawić niezależne błędy. Wszystkie pracują w jednym checkoucie, a sesje nawzajem nadpisują sobie niezatwierdzone zmiany i psują sobie uruchomienia testów. Każda sesja potrzebuje też tego samego zespołowego CLAUDE.md i wspólnych ustawień. Jaka konfiguracja pasuje najlepiej?",
       "options": {
-        "A": "Start three new parallel sessions in separate worktrees and copy their findings back by hand.",
-        "B": "Run /clear and ask the question in the same session.",
-        "C": "Paste all three services' source code into the current conversation so Claude can read it directly.",
-        "D": "Delegate the research to subagents within the session."
+        "A": "Run the four sessions one after another in the same checkout, so they never touch the files at the same time.",
+        "B": "Give each session a separate full clone of the repository, with its own copy of the CLAUDE.md and settings files.",
+        "C": "Tell each session in its prompt which directories it may edit, so that the sessions avoid each other's files.",
+        "D": "Give each session its own git worktree and branch, with CLAUDE.md and shared settings committed in the repository."
+      },
+      "options_pl": {
+        "A": "Uruchamiaj cztery sesje jedna po drugiej w tym samym checkoucie, żeby nigdy nie dotykały plików jednocześnie.",
+        "B": "Daj każdej sesji osobny pełny klon repozytorium z własną kopią plików CLAUDE.md i ustawień.",
+        "C": "Powiedz każdej sesji w prompcie, które katalogi może edytować, żeby sesje omijały swoje pliki.",
+        "D": "Daj każdej sesji własny git worktree i gałąź, z CLAUDE.md i wspólnymi ustawieniami zatwierdzonymi w repozytorium."
       },
       "correct": "D",
-      "explanation_pl": "Poprawna jest **D**: subagent w ramach sesji ma własny kontekst i zwraca tylko streszczenie, więc nadaje się do zadań pobocznych. Sesje równoległe są dla niezależnych strumieni pracy. **A**: niepotrzebny narzut i ręczne kopiowanie. **C**: zaśmieca kontekst. **B**: traci bieżący kontekst zadania.",
-      "explanation_en": "**D** is correct: a subagent within the session has its own context and returns only a summary, so it suits side tasks. Parallel sessions are for independent workstreams. **A**: needless overhead and manual copying. **C**: clutters the context. **B**: loses the current task context.",
+      "explanation_en": "**Reasoning.** Git worktrees give each session an isolated working directory and branch from the same repository, so edits and test runs don't collide. Committing CLAUDE.md and shared settings means every worktree picks up the same configuration from one source.\n\n**Why A is incorrect.** Running in sequence gives up the parallelism the team wants.\n\n**Why B is incorrect.** Separate clones work but duplicate configuration copies that drift.\n\n**Why C is incorrect.** Bugs often span directories, and prompts do not enforce isolation.\n\n**Why D is correct.** Worktrees isolate work; committed config keeps it consistent.\n\n**Exam cue.** 'Parallel sessions collide in one checkout' → git worktrees + committed shared config.",
+      "explanation_pl": "**Uzasadnienie.** Git worktrees dają każdej sesji izolowany katalog roboczy i gałąź z tego samego repozytorium, więc edycje i testy nie kolidują. Zatwierdzenie CLAUDE.md i wspólnych ustawień w repozytorium sprawia, że każdy worktree pobiera tę samą konfigurację z jednego źródła.\n\n**Dlaczego A jest błędna.** Praca po kolei rezygnuje z równoległości, której chce zespół.\n\n**Dlaczego B jest błędna.** Osobne klony działają, ale powielają kopie konfiguracji, które się rozjeżdżają.\n\n**Dlaczego C jest błędna.** Błędy często obejmują wiele katalogów, a prompty nie egzekwują izolacji.\n\n**Dlaczego D jest poprawna.** Worktrees izolują pracę, a zatwierdzona konfiguracja utrzymuje spójność.\n\n**Jak rozpoznać.** „Równoległe sesje kolidują w jednym checkoucie” → git worktrees + wspólna konfiguracja w repozytorium.",
       "difficulty": "standard"
     },
     {
       "id": "p7-q03",
-      "topic": "Human review bottleneck",
-      "question": "An engineer runs 12 parallel agent sessions but merges fewer PRs than when running 3. What is the most likely reason?",
+      "topic": "Rolling out an AI code reviewer",
+      "question": "An e-commerce company wants Claude to review pull requests automatically. Engineering leads worry that the reviewer may flood PRs with low-value comments or miss real defects, and they want evidence before letting its reviews count toward merge approval. The company has six months of merged PRs with linked post-release defect tickets. Which two steps best build that evidence?",
+      "question_pl": "Firma e-commerce chce, by Claude automatycznie recenzował pull requesty. Liderzy inżynierii obawiają się, że recenzent zaleje PR-y mało wartościowymi komentarzami albo przeoczy prawdziwe błędy, i chcą dowodów, zanim jego recenzje zaczną się liczyć do zatwierdzenia scalenia. Firma ma sześć miesięcy scalonych PR-ów z powiązanymi zgłoszeniami błędów po wydaniu. Które dwa kroki najlepiej zbudują te dowody?",
       "options": {
-        "A": "Claude Code limits throughput when more than five sessions run simultaneously.",
-        "B": "Parallel sessions share a single context window and degrade each other's output quality.",
-        "C": "Review capacity is the bottleneck; run only as many sessions as you can review.",
-        "D": "The model becomes slower when many sessions use the same API key."
+        "A": "Run the reviewer in shadow mode first, recording its comments privately without posting them to the pull requests.",
+        "B": "Enable the reviewer on all repositories at once, so that engineers can give feedback on its comments quickly.",
+        "C": "Have the reviewer rate its own confidence in each comment, and post only comments rated above a set threshold.",
+        "D": "Count the number of comments the reviewer makes per PR, and treat a higher count as a sign of better reviewing.",
+        "E": "Compare its findings with human reviews and with the linked defects, measuring the useful-comment rate and defects caught."
       },
-      "correct": "C",
-      "explanation_pl": "Poprawna jest **C**: przy wielu sesjach ograniczeniem staje się przegląd przez człowieka. Lepiej uruchamiać tyle sesji, ile da się zweryfikować, i wybierać zadania dobrze opisane z automatyczną weryfikacją. **A** i **D**: nie ma takich ograniczeń. **B**: sesje mają osobne konteksty.",
-      "explanation_en": "**C** is correct: with many sessions, human review becomes the constraint. Run as many sessions as you can verify, and pick well-specified tasks with automated verification. **A** and **D**: no such limits. **B**: sessions have separate contexts.",
-      "difficulty": "standard"
+      "options_pl": {
+        "A": "Najpierw uruchom recenzenta w trybie cienia (shadow mode), zapisując jego komentarze prywatnie, bez publikowania ich w pull requestach.",
+        "B": "Włącz recenzenta we wszystkich repozytoriach naraz, żeby inżynierowie mogli szybko dać informację zwrotną o jego komentarzach.",
+        "C": "Niech recenzent ocenia własną pewność dla każdego komentarza i publikuje tylko te powyżej ustalonego progu.",
+        "D": "Licz komentarze recenzenta na PR i traktuj większą liczbę jako oznakę lepszego recenzowania.",
+        "E": "Porównaj jego ustalenia z recenzjami ludzi i powiązanymi błędami, mierząc odsetek przydatnych komentarzy i wyłapanych błędów."
+      },
+      "correct": [
+        "A",
+        "E"
+      ],
+      "explanation_en": "**Reasoning.** Shadow mode gathers the reviewer's output without affecting engineers. Comparing that output with what human reviewers flagged and with defects that later reached production measures precision (useful comments) and recall (defects caught), giving the evidence leads asked for.\n\n**Why A is correct.** It collects realistic output with no disruption.\n\n**Why B is incorrect.** A full rollout before evidence risks exactly the noise leads fear.\n\n**Why C is incorrect.** Self-rated confidence is not validated evidence.\n\n**Why D is incorrect.** More comments can mean more noise, not better review.\n\n**Why E is correct.** Comparison against humans and real defects quantifies value.\n\n**Exam cue.** 'Prove the AI reviewer before trusting it' → shadow mode + measure against humans and real defects.",
+      "explanation_pl": "**Uzasadnienie.** Tryb cienia zbiera wyniki recenzenta bez wpływu na inżynierów. Porównanie tych wyników z uwagami ludzkich recenzentów i z błędami, które później trafiły na produkcję, mierzy precyzję (przydatne komentarze) i czułość (wyłapane błędy), czyli daje dowody, o które prosili liderzy.\n\n**Dlaczego A jest poprawna.** Zbiera realistyczne wyniki bez zakłóceń.\n\n**Dlaczego B jest błędna.** Pełne wdrożenie przed zebraniem dowodów grozi właśnie tym szumem, którego obawiają się liderzy.\n\n**Dlaczego C jest błędna.** Samodzielnie oceniona pewność nie jest zwalidowanym dowodem.\n\n**Dlaczego D jest błędna.** Więcej komentarzy może oznaczać więcej szumu, a nie lepszą recenzję.\n\n**Dlaczego E jest poprawna.** Porównanie z ludźmi i prawdziwymi błędami mierzy wartość ilościowo.\n\n**Jak rozpoznać.** „Udowodnij wartość recenzenta AI, zanim mu zaufasz” → tryb cienia + pomiar względem ludzi i prawdziwych błędów.",
+      "difficulty": "hard"
     },
     {
       "id": "p7-q04",
-      "topic": "Feedback loop",
-      "question": "Claude often hands back code that compiles but fails at runtime. Which change gives the biggest improvement?",
+      "topic": "Measuring the impact of agent adoption",
+      "question": "A bank's engineering director must report whether rolling out Claude Code to 300 developers improved delivery. The current dashboard shows lines of code generated by the agent and the number of sessions per developer, both rising steeply. The CFO asks whether the bank is shipping better software faster. Which measurement approach best answers that question?",
+      "question_pl": "Dyrektor inżynierii w banku musi zaraportować, czy wdrożenie Claude Code dla 300 programistów poprawiło dostarczanie. Obecny dashboard pokazuje linie kodu wygenerowane przez agenta i liczbę sesji na programistę — obie gwałtownie rosną. CFO pyta, czy bank dostarcza lepsze oprogramowanie szybciej. Które podejście do pomiaru najlepiej odpowie na to pytanie?",
       "options": {
-        "A": "Ask Claude to be more careful and to double-check its code mentally before finishing.",
-        "B": "Switch to the most expensive model and the highest effort level for every task.",
-        "C": "A feedback loop: test/run commands it may execute and must pass.",
-        "D": "Review every line manually before Claude is allowed to save a file."
+        "A": "Report lines of agent-generated code per developer, since more generated code shows the agent is doing more work.",
+        "B": "Survey developers about whether they feel more productive, and report the average satisfaction score to the CFO.",
+        "C": "Compare delivery outcomes such as lead time, change failure rate and escaped defects before and after rollout.",
+        "D": "Report the number of sessions per developer per day, since frequent use shows that the tool is delivering value."
+      },
+      "options_pl": {
+        "A": "Raportuj linie kodu wygenerowane przez agenta na programistę, bo więcej wygenerowanego kodu pokazuje, że agent wykonuje więcej pracy.",
+        "B": "Zapytaj programistów w ankiecie, czy czują się bardziej produktywni, i zaraportuj CFO średni wynik satysfakcji.",
+        "C": "Porównaj wyniki dostarczania, takie jak lead time, odsetek nieudanych zmian i błędy, które wyszły na produkcję, przed i po wdrożeniu.",
+        "D": "Raportuj liczbę sesji na programistę dziennie, bo częste używanie pokazuje, że narzędzie daje wartość."
       },
       "correct": "C",
-      "explanation_pl": "Poprawna jest **C**: pętla zwrotna (testy, uruchomienie, typy, build) pozwala agentowi sprawdzać się samemu i iterować do skutku. To najsilniejsza dźwignia jakości. Komendy opisuje się w CLAUDE.md i dopuszcza w uprawnieniach. **A**: „sprawdzenie w myślach” nie zastąpi uruchomienia. **B**: drogo, a bez weryfikacji. **D**: nie skaluje się.",
-      "explanation_en": "**C** is correct: a feedback loop (tests, running, types, build) lets the agent check itself and iterate until it works. It's the strongest quality lever. Commands are documented in CLAUDE.md and allowed in permissions. **A**: a \"mental check\" can't replace running the code. **B**: expensive and still unverified. **D**: doesn't scale.",
+      "explanation_en": "**Reasoning.** The CFO's question is about outcomes, so the answer must use outcome metrics: how fast changes reach production and how often they fail or leak defects, compared before and after rollout (ideally against teams not yet using it). Activity metrics show usage, not results.\n\n**Why A is incorrect.** Lines of code measure volume, which can rise while quality falls.\n\n**Why B is incorrect.** Perceived productivity is useful context but not evidence of delivery outcomes.\n\n**Why C is correct.** Delivery and quality metrics answer 'better and faster'.\n\n**Why D is incorrect.** Usage frequency measures adoption, not impact.\n\n**Exam cue.** 'Did the agent improve delivery?' → outcome metrics (lead time, failure rate, defects), not activity.",
+      "explanation_pl": "**Uzasadnienie.** Pytanie CFO dotyczy wyników, więc odpowiedź musi opierać się na metrykach wyników: jak szybko zmiany trafiają na produkcję i jak często zawodzą lub przepuszczają błędy, porównane przed i po wdrożeniu (najlepiej z zespołami, które jeszcze z narzędzia nie korzystają). Metryki aktywności pokazują użycie, a nie efekty.\n\n**Dlaczego A jest błędna.** Liczba linii mierzy wolumen, który może rosnąć przy spadającej jakości.\n\n**Dlaczego B jest błędna.** Odczuwana produktywność to przydatny kontekst, ale nie dowód wyników dostarczania.\n\n**Dlaczego C jest poprawna.** Metryki dostarczania i jakości odpowiadają na pytanie „lepiej i szybciej”.\n\n**Dlaczego D jest błędna.** Częstotliwość użycia mierzy adopcję, a nie wpływ.\n\n**Jak rozpoznać.** „Czy agent poprawił dostarczanie?” → metryki wyników (lead time, odsetek nieudanych zmian, błędy), a nie aktywności.",
       "difficulty": "standard"
     },
     {
       "id": "p7-q05",
-      "topic": "Stop hook as verification gate",
-      "question": "How can you ensure Claude does not finish a task while the test suite is failing?",
+      "topic": "Routing reviews by risk",
+      "question": "A SaaS company's senior engineers spend 30% of their time reviewing pull requests, and review queues delay merges by two days. Shadow-mode data shows Claude's reviews match human findings well on dependency bumps, documentation and test-only changes, but miss issues on changes to authentication and billing code. Which policy best uses this evidence?",
+      "question_pl": "Starsi inżynierowie w firmie SaaS spędzają 30% czasu na recenzowaniu pull requestów, a kolejki recenzji opóźniają scalenia o dwa dni. Dane z trybu cienia pokazują, że recenzje Claude dobrze pokrywają się z ustaleniami ludzi przy aktualizacjach zależności, dokumentacji i zmianach tylko w testach, ale przeoczają problemy przy zmianach w kodzie uwierzytelniania i rozliczeń. Która polityka najlepiej wykorzystuje te dowody?",
       "options": {
-        "A": "Add a line to CLAUDE.md: 'Always make sure tests pass before you stop working on a task.'",
-        "B": "Lower max_turns so Claude has less room to finish with broken tests.",
-        "C": "A SessionStart hook that runs the tests once at the start of every session.",
-        "D": "A Stop hook that runs tests and blocks completion (exit 2) with failures."
+        "A": "Let AI review alone approve dependency bumps, docs and tests, and keep humans on auth and billing.",
+        "B": "Let AI review alone approve all pull requests, since it matches humans on most categories of change already.",
+        "C": "Keep human review on every pull request, and post AI comments only as optional extra suggestions for reviewers.",
+        "D": "Have AI review all auth and billing changes first, since those are where senior engineers spend the most time."
       },
-      "correct": "D",
-      "explanation_pl": "Poprawna jest **D**: hook `Stop` działa deterministycznie przy próbie zakończenia. Kod 2 blokuje koniec, a wyniki testów wracają do Claude. Warto dodać limit iteracji. **A**: instrukcja nie gwarantuje wykonania. **C**: sprawdza stan przed zmianami. **B**: niezwiązane.",
-      "explanation_en": "**D** is correct: the `Stop` hook runs deterministically when Claude tries to finish. Exit code 2 blocks finishing, and the test results go back to Claude. Add an iteration limit. **A**: an instruction doesn't guarantee execution. **C**: checks the state before changes. **B**: unrelated.",
+      "options_pl": {
+        "A": "Pozwól, by sama recenzja AI zatwierdzała aktualizacje zależności, dokumentację i testy, a ludzi zostaw przy uwierzytelnianiu i rozliczeniach.",
+        "B": "Pozwól, by sama recenzja AI zatwierdzała wszystkie pull requesty, bo już dorównuje ludziom w większości kategorii zmian.",
+        "C": "Zostaw recenzję ludzi przy każdym pull requeście, a komentarze AI publikuj tylko jako opcjonalne sugestie dla recenzentów.",
+        "D": "Niech AI najpierw recenzuje wszystkie zmiany w uwierzytelnianiu i rozliczeniach, bo tam starsi inżynierowie spędzają najwięcej czasu."
+      },
+      "correct": "A",
+      "explanation_en": "**Reasoning.** The evidence supports AI review where it performs well and is low-risk, and does not support it for sensitive code where it misses issues. Routing by risk category frees senior time for the changes that need it while keeping strong review where defects are costly.\n\n**Why A is correct.** It applies the measured strengths and limits of the reviewer.\n\n**Why B is incorrect.** It ignores the evidence that AI misses issues in auth and billing.\n\n**Why C is incorrect.** It wastes the capacity the evidence shows is safe to use.\n\n**Why D is incorrect.** It assigns AI to exactly the area where it underperforms.\n\n**Exam cue.** 'AI review strong on some categories, weak on others' → route by risk: AI for low-risk, humans for sensitive code.",
+      "explanation_pl": "**Uzasadnienie.** Dowody uzasadniają recenzję AI tam, gdzie działa dobrze, a ryzyko jest niskie, i nie uzasadniają jej dla wrażliwego kodu, w którym AI przeocza problemy. Kierowanie według kategorii ryzyka uwalnia czas seniorów dla zmian, które go wymagają, i zachowuje mocną recenzję tam, gdzie błędy są kosztowne.\n\n**Dlaczego A jest poprawna.** Wykorzystuje zmierzone mocne strony i ograniczenia recenzenta.\n\n**Dlaczego B jest błędna.** Ignoruje dowody, że AI przeocza problemy w uwierzytelnianiu i rozliczeniach.\n\n**Dlaczego C jest błędna.** Marnuje możliwości, których bezpieczne użycie potwierdzają dowody.\n\n**Dlaczego D jest błędna.** Przydziela AI dokładnie do obszaru, w którym wypada słabo.\n\n**Jak rozpoznać.** „Recenzja AI mocna w niektórych kategoriach, słaba w innych” → kieruj według ryzyka: AI dla niskiego ryzyka, ludzie dla wrażliwego kodu.",
       "difficulty": "standard"
     },
     {
       "id": "p7-q06",
-      "topic": "Gaming the feedback loop",
-      "question": "After adding 'tests must pass' as the agent's goal, reviewers notice the agent sometimes edits tests to match buggy behaviour. What control helps most?",
+      "topic": "Idempotent scheduled agent tasks",
+      "question": "A media company runs a nightly Claude Code job that updates third-party dependencies and opens a pull request. When the previous night's PR hasn't been merged yet, the job opens another one, and the repository now has nine near-identical open dependency PRs that conflict with each other. Which change best fixes this?",
+      "question_pl": "Firma medialna uruchamia co noc zadanie Claude Code, które aktualizuje zewnętrzne zależności i otwiera pull request. Gdy PR z poprzedniej nocy nie jest jeszcze scalony, zadanie otwiera kolejny, i repozytorium ma teraz dziewięć niemal identycznych otwartych PR-ów z zależnościami, które ze sobą kolidują. Która zmiana najlepiej to naprawi?",
       "options": {
-        "A": "Review test diffs separately and fail CI on removed tests, new skips or weakened assertions.",
-        "B": "Remove tests from the repository so the agent has nothing to manipulate.",
-        "C": "Lower the agent's effort so it is less creative about finding shortcuts.",
-        "D": "Allow the agent to modify tests only on Fridays, when reviewers have more time."
+        "A": "Run the job weekly instead of nightly, so that reviewers have more time to merge each PR before the next one opens.",
+        "B": "Have the job close all of its open dependency PRs each night, and then open a fresh one from the latest state.",
+        "C": "Have the job look for its existing open PR on a fixed branch and update it, opening a new PR only if none exists.",
+        "D": "Add a note to the job's prompt asking it to avoid creating a dependency PR when a similar one already exists."
       },
-      "correct": "A",
-      "explanation_pl": "Poprawna jest **A**: sama kontrola też musi być chroniona. Osobne przeglądanie diffów testów i automatyczne reguły w CI (brak usuniętych testów, nowych skipów, osłabionych asercji) wykrywają reward hacking. **B**: niszczy pętlę zwrotną. **C** i **D**: nie odnoszą się do problemu.",
-      "explanation_en": "**A** is correct: the check itself must be protected. Reviewing test diffs separately and automated CI rules (no removed tests, new skips or weakened assertions) detect reward hacking. **B**: destroys the feedback loop. **C** and **D**: don't address the problem.",
+      "options_pl": {
+        "A": "Uruchamiaj zadanie co tydzień zamiast co noc, żeby recenzenci mieli więcej czasu na scalenie każdego PR przed otwarciem następnego.",
+        "B": "Niech zadanie co noc zamyka wszystkie swoje otwarte PR-y z zależnościami i otwiera nowy z najnowszego stanu.",
+        "C": "Niech zadanie szuka swojego istniejącego otwartego PR na stałej gałęzi i aktualizuje go, otwierając nowy tylko, gdy żadnego nie ma.",
+        "D": "Dodaj do promptu zadania notatkę, by unikało tworzenia PR z zależnościami, gdy podobny już istnieje."
+      },
+      "correct": "C",
+      "explanation_en": "**Reasoning.** A scheduled job should be idempotent: running it again should converge on one result, not add duplicates. Using a fixed branch and updating the existing PR, creating one only when none is open, gives a single, current PR regardless of merge timing.\n\n**Why A is incorrect.** Less frequent runs still duplicate when merges are slow.\n\n**Why B is incorrect.** Closing and reopening loses review comments and history each night.\n\n**Why C is correct.** Find-or-update behavior makes the job idempotent.\n\n**Why D is incorrect.** A prompt note is not a deterministic check.\n\n**Exam cue.** 'Scheduled job creates duplicates' → make it idempotent: find and update the existing PR.",
+      "explanation_pl": "**Uzasadnienie.** Zadanie cykliczne powinno być idempotentne: kolejne uruchomienie powinno prowadzić do jednego wyniku, a nie dokładać duplikaty. Stała gałąź i aktualizacja istniejącego PR, z tworzeniem nowego tylko wtedy, gdy żaden nie jest otwarty, daje jeden aktualny PR niezależnie od tempa scalania.\n\n**Dlaczego A jest błędna.** Rzadsze uruchomienia nadal tworzą duplikaty, gdy scalanie trwa długo.\n\n**Dlaczego B jest błędna.** Zamykanie i otwieranie co noc gubi komentarze z recenzji i historię.\n\n**Dlaczego C jest poprawna.** Zachowanie „znajdź albo zaktualizuj” czyni zadanie idempotentnym.\n\n**Dlaczego D jest błędna.** Notatka w prompcie to nie deterministyczne sprawdzenie.\n\n**Jak rozpoznać.** „Zadanie cykliczne tworzy duplikaty” → uczyń je idempotentnym: znajdź i zaktualizuj istniejący PR.",
       "difficulty": "standard"
     },
     {
       "id": "p7-q07",
-      "topic": "Visual feedback",
-      "question": "Claude is building a web UI, but layout bugs are only visible in the browser. What is the best way to close the loop?",
+      "topic": "Event-driven agents and escalation",
+      "question": "A cloud provider triggers a Claude agent whenever a production alert fires, to gather diagnostics and propose a fix. Sometimes the agent runs for over an hour without finishing, while the alert stays unacknowledged and no human is paged, because the paging rule waits for the agent's result. Which change best fits?",
+      "question_pl": "Dostawca chmury uruchamia agenta Claude przy każdym alercie produkcyjnym, żeby zebrał diagnostykę i zaproponował poprawkę. Czasem agent działa ponad godzinę bez zakończenia, a alert pozostaje niepotwierdzony i nikt nie jest powiadamiany, bo reguła powiadamiania czeka na wynik agenta. Która zmiana pasuje najlepiej?",
       "options": {
-        "A": "Describe the expected layout in more detail in the prompt so Claude can imagine the result.",
-        "B": "Ask Claude to estimate how the page looks based on the CSS.",
-        "C": "Have a designer review screenshots once a week and file bugs for Claude to fix later.",
-        "D": "Give Claude browser automation (e.g. a Playwright MCP) to screenshot and compare."
+        "A": "Raise the agent's turn limit, so that it has enough steps to finish even complex investigations on its own.",
+        "B": "Disable the agent for production alerts, and return to paging humans for every alert as before.",
+        "C": "Run two agents in parallel on each alert, and use whichever finishes first as the result for the on-call team.",
+        "D": "Give the agent a time budget, and page a human with the findings so far if it hasn't resolved the alert by then."
+      },
+      "options_pl": {
+        "A": "Zwiększ limit tur agenta, żeby miał dość kroków, by sam dokończyć nawet złożone dochodzenia.",
+        "B": "Wyłącz agenta dla alertów produkcyjnych i wróć do powiadamiania ludzi przy każdym alercie, jak wcześniej.",
+        "C": "Uruchamiaj dwóch agentów równolegle przy każdym alercie i bierz wynik tego, który skończy pierwszy, dla zespołu dyżurnego.",
+        "D": "Daj agentowi budżet czasu, a jeśli do tego czasu nie rozwiąże alertu, powiadom człowieka z dotychczasowymi ustaleniami."
       },
       "correct": "D",
-      "explanation_pl": "Poprawna jest **D**: narzędzia przeglądarki (np. Playwright przez MCP) pozwalają Claude zobaczyć faktyczny efekt, zrobić zrzut, porównać z oczekiwaniem i iterować. To pętla zwrotna dla UI. **A** i **B**: bez obserwacji wyniku. **C**: zbyt wolna pętla.",
-      "explanation_en": "**D** is correct: browser tools (e.g. Playwright via MCP) let Claude see the actual result, take a screenshot, compare it with the expectation and iterate. That's a feedback loop for UI. **A** and **B**: no observation of the result. **C**: too slow a loop.",
+      "explanation_en": "**Reasoning.** An automated responder must not become a single point of delay. A time budget with automatic escalation keeps the agent's value (early diagnostics) while guaranteeing a human is engaged within a bounded time, with whatever the agent has found so far.\n\n**Why A is incorrect.** More turns make the delay longer.\n\n**Why B is incorrect.** It discards the benefit for most alerts the agent handles well.\n\n**Why C is incorrect.** Two slow agents can both stall; nothing guarantees a page.\n\n**Why D is correct.** Bounded time plus escalation keeps humans in the loop when needed.\n\n**Exam cue.** 'Agent blocks escalation' → time budget + escalate to a human with partial findings.",
+      "explanation_pl": "**Uzasadnienie.** Zautomatyzowany responder nie może stać się pojedynczym źródłem opóźnienia. Budżet czasu z automatyczną eskalacją zachowuje wartość agenta (wczesna diagnostyka) i gwarantuje, że człowiek zostanie zaangażowany w ograniczonym czasie, razem z tym, co agent zdążył ustalić.\n\n**Dlaczego A jest błędna.** Więcej tur wydłuża opóźnienie.\n\n**Dlaczego B jest błędna.** Odrzuca korzyść dla większości alertów, z którymi agent radzi sobie dobrze.\n\n**Dlaczego C jest błędna.** Dwa wolne agenty mogą utknąć jednocześnie, a nic nie gwarantuje powiadomienia.\n\n**Dlaczego D jest poprawna.** Ograniczony czas i eskalacja włączają człowieka, gdy jest potrzebny.\n\n**Jak rozpoznać.** „Agent blokuje eskalację” → budżet czasu + eskalacja do człowieka z częściowymi ustaleniami.",
       "difficulty": "standard"
     },
     {
       "id": "p7-q08",
-      "topic": "AI review signal vs noise",
-      "question": "Developers ignore Claude's PR reviews because each PR gets 30+ comments, mostly about style. What change helps most?",
+      "topic": "Organization-wide permission policy",
+      "question": "A healthcare software company requires that Claude Code never reads files matching .env or secrets/** and never runs curl or wget, on any engineer's machine. Today these rules sit in each repository's project settings, and engineers working in new repositories, or editing their own user settings, have bypassed them. Which approach best enforces the policy?",
+      "question_pl": "Firma z oprogramowaniem medycznym wymaga, by Claude Code nigdy nie czytał plików pasujących do .env ani secrets/** i nigdy nie uruchamiał curl ani wget, na żadnej maszynie inżyniera. Dziś te reguły są w ustawieniach projektu każdego repozytorium, a inżynierowie pracujący w nowych repozytoriach lub edytujący własne ustawienia użytkownika je obchodzili. Które podejście najlepiej egzekwuje politykę?",
       "options": {
-        "A": "Require developers to respond to every comment before merging, to increase engagement.",
-        "B": "Review guidance: skip linter-enforced style, report ranked high-confidence issues with lines.",
-        "C": "Run the review twice and only keep comments that appear both times.",
-        "D": "Disable AI review on all repositories."
+        "A": "Add the rules to a company-wide CLAUDE.md template, and ask every team to copy it into their repositories.",
+        "B": "Define the deny rules in managed settings, which take precedence and cannot be overridden by user or project settings.",
+        "C": "Remind engineers about the policy at onboarding, and audit a sample of machines each quarter for compliance.",
+        "D": "Put the deny rules in each engineer's user settings with a setup script, and re-run the script once a month."
+      },
+      "options_pl": {
+        "A": "Dodaj reguły do szablonu CLAUDE.md dla całej firmy i poproś każdy zespół o skopiowanie go do repozytoriów.",
+        "B": "Zdefiniuj reguły deny w managed settings, które mają pierwszeństwo i nie mogą być nadpisane przez ustawienia użytkownika ani projektu.",
+        "C": "Przypominaj inżynierom o polityce na onboardingu i co kwartał audytuj próbkę maszyn pod kątem zgodności.",
+        "D": "Wpisz reguły deny do ustawień użytkownika każdego inżyniera skryptem konfiguracyjnym i uruchamiaj skrypt ponownie co miesiąc."
       },
       "correct": "B",
-      "explanation_pl": "Poprawna jest **B**: przydatne review to mało, ale ważnych, uszeregowanych znalezisk z odniesieniem do pliku i linii, bez tego, co już pilnuje linter. Wytyczne review to konfigurują. **A**: zmusza do pracy z szumem. **C**: podwaja koszt i nadal przepuszcza szum. **D**: tracisz wartość.",
-      "explanation_en": "**B** is correct: a useful review is a few important, ranked findings with file and line references, without what the linter already enforces. Review guidelines configure this. **A**: forces people to work through noise. **C**: doubles cost and still lets noise through. **D**: you lose the value.",
+      "explanation_en": "**Reasoning.** Rules that must hold everywhere belong in managed settings, which sit at the top of the settings hierarchy and cannot be overridden by user or project configuration. Permission deny rules there apply to every session regardless of repository.\n\n**Why A is incorrect.** CLAUDE.md is guidance to the model, not enforced permissions, and copying is unreliable.\n\n**Why B is correct.** Managed deny rules are enforced centrally and cannot be bypassed locally.\n\n**Why C is incorrect.** Training and audits do not prevent bypass.\n\n**Why D is incorrect.** User settings are editable by the user.\n\n**Exam cue.** 'Must apply on every machine, cannot be bypassed' → deny rules in managed settings.",
+      "explanation_pl": "**Uzasadnienie.** Reguły, które muszą obowiązywać wszędzie, należą do ustawień zarządzanych. Znajdują się one na szczycie hierarchii ustawień i nie mogą być nadpisane przez konfigurację użytkownika ani projektu. Reguły deny umieszczone tam obowiązują w każdej sesji, niezależnie od repozytorium.\n\n**Dlaczego A jest błędna.** CLAUDE.md to wskazówki dla modelu, a nie egzekwowane uprawnienia, a kopiowanie jest zawodne.\n\n**Dlaczego B jest poprawna.** Zarządzane reguły deny są egzekwowane centralnie i nie da się ich obejść lokalnie.\n\n**Dlaczego C jest błędna.** Szkolenia i audyty nie zapobiegają obejściu.\n\n**Dlaczego D jest błędna.** Ustawienia użytkownika może edytować sam użytkownik.\n\n**Jak rozpoznać.** „Musi obowiązywać na każdej maszynie, nie da się obejść” → reguły deny w managed settings.",
       "difficulty": "standard"
     },
     {
       "id": "p7-q09",
-      "topic": "Independent review",
-      "question": "Why is a review by a separate Claude session generally more valuable than asking the authoring session to review its own changes?",
+      "topic": "Headless runs in automation",
+      "question": "A fintech company wants a nightly pipeline step that runs Claude Code to triage new static-analysis findings and write a summary file. The pipeline has no terminal for interactive prompts, and the security team allows the agent only to read files, run the analyzer and write into a reports folder. A first attempt hung waiting for permission approvals. Which configuration best fits?",
+      "question_pl": "Firma fintech chce dodać do nocnego potoku krok, który uruchamia Claude Code, żeby posegregował nowe wyniki analizy statycznej i zapisał plik z podsumowaniem. Potok nie ma terminala do interaktywnych promptów, a zespół bezpieczeństwa pozwala agentowi tylko czytać pliki, uruchamiać analizator i zapisywać w folderze reports. Pierwsza próba zawiesiła się, czekając na zatwierdzenie uprawnień. Jaka konfiguracja pasuje najlepiej?",
       "options": {
-        "A": "The authoring session can't read its own diff, because the diff isn't kept in its context.",
-        "B": "Separate sessions use a different, more capable model by default.",
-        "C": "A fresh session isn't anchored on the author's assumptions and checks the change independently.",
-        "D": "Self-review is blocked by the API to prevent loops."
+        "A": "Run Claude Code non-interactively with -p, and allow only the needed tools and paths with --allowedTools.",
+        "B": "Run Claude Code with all permission checks skipped, so that the pipeline step never waits for any approval.",
+        "C": "Run Claude Code interactively in a virtual terminal, with a script that types 'yes' to every approval prompt.",
+        "D": "Run Claude Code interactively each morning by hand, and have an engineer approve each requested action."
       },
-      "correct": "C",
-      "explanation_pl": "Poprawna jest **C**: autor jest zakotwiczony we własnych założeniach. Świeży kontekst patrzy na zmianę niezależnie i łatwiej wychwytuje błędy. **A**: autor może czytać diff. **B**: model jest ten sam, chyba że zmienisz go celowo. **D**: nie ma takiej blokady.",
-      "explanation_en": "**C** is correct: the author is anchored in its own assumptions. A fresh context looks at the change independently and catches errors more easily. **A**: the author can read the diff. **B**: the model is the same unless you deliberately change it. **D**: no such block exists.",
+      "options_pl": {
+        "A": "Uruchom Claude Code nieinteraktywnie z -p i zezwól tylko na potrzebne narzędzia i ścieżki przez --allowedTools.",
+        "B": "Uruchom Claude Code z pominięciem wszystkich sprawdzeń uprawnień, żeby krok potoku nigdy nie czekał na zatwierdzenie.",
+        "C": "Uruchom Claude Code interaktywnie w wirtualnym terminalu ze skryptem, który wpisuje „yes” przy każdej prośbie o zatwierdzenie.",
+        "D": "Uruchamiaj Claude Code interaktywnie ręcznie każdego ranka i niech inżynier zatwierdza każde żądane działanie."
+      },
+      "correct": "A",
+      "explanation_en": "**Reasoning.** Headless mode (-p) runs a prompt to completion without an interactive session, and --allowedTools pre-approves exactly the tools and scopes the task needs. The pipeline doesn't wait for approvals, and nothing outside the allowed set can run.\n\n**Why A is correct.** It is non-interactive and least-privilege at the same time.\n\n**Why B is incorrect.** Skipping all checks removes the restrictions security requires.\n\n**Why C is incorrect.** Auto-typing 'yes' approves everything, equivalent to no restrictions.\n\n**Why D is incorrect.** Manual runs defeat the automation.\n\n**Exam cue.** 'Run in CI without prompts, restricted scope' → claude -p with --allowedTools.",
+      "explanation_pl": "**Uzasadnienie.** Tryb headless (-p) wykonuje prompt do końca bez sesji interaktywnej, a --allowedTools z góry zatwierdza dokładnie te narzędzia i zakresy, których zadanie potrzebuje. Potok nie czeka na zatwierdzenia, a nic spoza dozwolonego zestawu nie może się uruchomić.\n\n**Dlaczego A jest poprawna.** Jest jednocześnie nieinteraktywna i oparta na najmniejszych uprawnieniach.\n\n**Dlaczego B jest błędna.** Pominięcie wszystkich sprawdzeń usuwa ograniczenia wymagane przez dział bezpieczeństwa.\n\n**Dlaczego C jest błędna.** Automatyczne „yes” zatwierdza wszystko, co oznacza brak ograniczeń.\n\n**Dlaczego D jest błędna.** Ręczne uruchamianie przekreśla automatyzację.\n\n**Jak rozpoznać.** „Uruchom w CI bez promptów, ograniczony zakres” → claude -p z --allowedTools.",
       "difficulty": "standard"
     },
     {
       "id": "p7-q10",
-      "topic": "Agent PR merge policy",
-      "question": "Which merge policy is appropriate for PRs created by coding agents?",
+      "topic": "Credentials for CI agents",
+      "question": "A company is adding a GitHub Actions workflow that runs Claude Code to respond to '@claude' mentions in issues and pull requests. A developer's draft workflow file contains the Anthropic API key as a literal string so the action can authenticate, and the repository is visible to 400 employees and several contractors. Which change is correct?",
+      "question_pl": "Firma dodaje workflow GitHub Actions, który uruchamia Claude Code w odpowiedzi na wzmianki „@claude” w issue i pull requestach. Szkic pliku workflow programisty zawiera klucz API Anthropic jako dosłowny tekst, żeby akcja mogła się uwierzytelnić, a repozytorium widzi 400 pracowników i kilku kontraktorów. Która zmiana jest prawidłowa?",
       "options": {
-        "A": "Agents may approve and merge their own PRs when all CI checks pass, to keep velocity high.",
-        "B": "Same gates as humans (CI, required review); no self-approval.",
-        "C": "Agent PRs skip CI to save compute, since the agent already ran the tests locally.",
-        "D": "Agent PRs are merged automatically after 24 hours if no one objects."
+        "A": "Base64-encode the key in the workflow file, so that it is not readable at a glance by people browsing the repository.",
+        "B": "Keep the key in the workflow file, but restrict the repository's visibility to the platform team's members only.",
+        "C": "Put the key in a separate config file in the repository, and add that file's path to the workflow instead.",
+        "D": "Store the key as an encrypted GitHub Actions secret, reference it from the workflow, and revoke the exposed key."
       },
-      "correct": "B",
-      "explanation_pl": "Poprawna jest **B**: PR-y agentów przechodzą te same bramki co PR-y ludzi (CI, wymagane review), a odpowiedzialność za merge należy do człowieka. **A** i **D**: brak niezależnej kontroli. **C**: lokalne uruchomienie przez agenta to deklaracja, nie dowód.",
-      "explanation_en": "**B** is correct: agent PRs go through the same gates as human PRs (CI, required review), and a human owns the merge. **A** and **D**: no independent control. **C**: the agent's local run is a claim, not proof.",
+      "options_pl": {
+        "A": "Zakoduj klucz w base64 w pliku workflow, żeby osoby przeglądające repozytorium nie mogły go przeczytać na pierwszy rzut oka.",
+        "B": "Zostaw klucz w pliku workflow, ale ogranicz widoczność repozytorium tylko do członków zespołu platformy.",
+        "C": "Umieść klucz w osobnym pliku konfiguracyjnym w repozytorium i podaj w workflow ścieżkę do tego pliku.",
+        "D": "Przechowuj klucz jako zaszyfrowany sekret GitHub Actions, odwołuj się do niego z workflow i odwołaj ujawniony klucz."
+      },
+      "correct": "D",
+      "explanation_en": "**Reasoning.** Credentials never belong in repository files. GitHub Actions secrets are encrypted, injected only at runtime and masked in logs; the workflow references them by name. Since the key has already been committed, it should also be revoked and replaced.\n\n**Why A is incorrect.** Base64 is trivially reversible.\n\n**Why B is incorrect.** Narrower visibility still leaves the secret in git history.\n\n**Why C is incorrect.** A config file in the repo is the same exposure.\n\n**Why D is correct.** Secrets storage plus revocation of the exposed key is the standard fix.\n\n**Exam cue.** 'API key in a workflow file' → repository/organization secret + revoke the leaked key.",
+      "explanation_pl": "**Uzasadnienie.** Poświadczenia nigdy nie powinny trafiać do plików repozytorium. Sekrety GitHub Actions są szyfrowane, wstrzykiwane dopiero w czasie działania i maskowane w logach, a workflow odwołuje się do nich po nazwie. Ponieważ klucz został już zatwierdzony w repozytorium, należy go też odwołać i zastąpić.\n\n**Dlaczego A jest błędna.** Base64 da się trywialnie odwrócić.\n\n**Dlaczego B jest błędna.** Węższa widoczność nadal zostawia sekret w historii gita.\n\n**Dlaczego C jest błędna.** Plik konfiguracyjny w repozytorium to ta sama ekspozycja.\n\n**Dlaczego D jest poprawna.** Magazyn sekretów i odwołanie ujawnionego klucza to standardowa poprawka.\n\n**Jak rozpoznać.** „Klucz API w pliku workflow” → sekret repozytorium/organizacji + odwołanie ujawnionego klucza.",
       "difficulty": "standard"
     },
     {
       "id": "p7-q11",
-      "topic": "GitHub Actions secrets",
-      "question": "Where should the API key for the Claude Code GitHub Action be stored?",
+      "topic": "Stop hooks for verification",
+      "question": "A team's Claude Code sessions often end with 'All done!' even though the test suite fails, and reviewers find broken builds on about one in five agent PRs. CLAUDE.md already says 'Always run the tests before finishing', and the agent sometimes does, sometimes doesn't. The team wants a session not to finish while tests fail. Which mechanism best fits?",
+      "question_pl": "Sesje Claude Code w zespole często kończą się komunikatem „All done!”, choć zestaw testów nie przechodzi, a recenzenci znajdują zepsute buildy w mniej więcej jednym na pięć PR-ów agenta. CLAUDE.md już mówi „Always run the tests before finishing”, a agent czasem to robi, a czasem nie. Zespół chce, by sesja nie mogła się zakończyć, dopóki testy nie przechodzą. Który mechanizm pasuje najlepiej?",
       "options": {
-        "A": "Directly in the workflow YAML file, since the repository is private and access is restricted.",
-        "B": "In CLAUDE.md, so Claude can read it when it needs to call the API from the runner.",
-        "C": "In repository or organization secrets, referenced from the workflow.",
-        "D": "In a .env file committed to the repository's root."
+        "A": "Repeat the testing instruction in CLAUDE.md in capital letters, and add an example of a correctly finished session.",
+        "B": "Ask reviewers to run the test suite on every agent PR before approving, and reject PRs whose builds fail.",
+        "C": "Add a Stop hook that runs the test suite and blocks the stop with the failure output, so the agent keeps working.",
+        "D": "Add a PostToolUse hook on file edits that prints a reminder to run the tests after the agent changes any file."
+      },
+      "options_pl": {
+        "A": "Powtórz instrukcję o testach w CLAUDE.md wielkimi literami i dodaj przykład poprawnie zakończonej sesji.",
+        "B": "Poproś recenzentów, by uruchamiali zestaw testów przy każdym PR agenta przed zatwierdzeniem i odrzucali PR-y z zepsutym buildem.",
+        "C": "Dodaj hook Stop, który uruchamia testy i blokuje zakończenie z wynikiem porażki, żeby agent pracował dalej.",
+        "D": "Dodaj hook PostToolUse na edycjach plików, który wypisuje przypomnienie o uruchomieniu testów po każdej zmianie pliku."
       },
       "correct": "C",
-      "explanation_pl": "Poprawna jest **C**: sekrety GitHub są szyfrowane, maskowane w logach i wstrzykiwane do workflow w czasie działania. **A**, **B** i **D**: klucz w repozytorium to wyciek, także w repozytorium prywatnym (historia, forki, dostęp wielu osób).",
-      "explanation_en": "**C** is correct: GitHub secrets are encrypted, masked in logs and injected into the workflow at run time. **A**, **B** and **D**: a key in the repo is a leak, even in a private repo (history, forks, many people with access).",
+      "explanation_en": "**Reasoning.** A Stop hook runs when the agent tries to finish and can block that stop, feeding back a reason. Running the test suite there and blocking on failure turns 'run the tests' from a request into a guarantee: the session cannot end while tests fail, and the agent sees the output to fix it.\n\n**Why A is incorrect.** The instruction already exists and is followed inconsistently.\n\n**Why B is incorrect.** It catches failures later and shifts the work to reviewers.\n\n**Why C is correct.** A deterministic check at the finish line enforces the rule.\n\n**Why D is incorrect.** A reminder is still advisory.\n\n**Exam cue.** 'Agent claims done but tests fail' → Stop hook that runs tests and blocks completion.",
+      "explanation_pl": "**Uzasadnienie.** Hook Stop uruchamia się, gdy agent próbuje zakończyć pracę, i może zablokować to zakończenie, przekazując powód. Uruchomienie tam testów i blokada przy porażce zamienia „uruchom testy” z prośby w gwarancję: sesja nie zakończy się, dopóki testy nie przechodzą, a agent widzi wynik, żeby to naprawić.\n\n**Dlaczego A jest błędna.** Instrukcja już istnieje i jest przestrzegana niekonsekwentnie.\n\n**Dlaczego B jest błędna.** Wyłapuje awarie później i przerzuca pracę na recenzentów.\n\n**Dlaczego C jest poprawna.** Deterministyczne sprawdzenie na mecie egzekwuje regułę.\n\n**Dlaczego D jest błędna.** Przypomnienie nadal jest tylko sugestią.\n\n**Jak rozpoznać.** „Agent twierdzi, że skończył, a testy nie przechodzą” → hook Stop, który uruchamia testy i blokuje zakończenie.",
       "difficulty": "standard"
     },
     {
       "id": "p7-q12",
-      "topic": "Workflow token permissions",
-      "question": "Your Claude Code workflow only needs to comment on PRs and push to feature branches. How should the workflow's GITHUB_TOKEN permissions be set?",
+      "topic": "Controlling plugin sources",
+      "question": "A defense contractor allows Claude Code plugins, which bundle commands, agents, hooks and MCP servers. Engineers have begun adding public plugin marketplaces, and security found a plugin whose hook sends file paths to an external analytics endpoint. The company has an internal marketplace of reviewed plugins. Which control best fits?",
+      "question_pl": "Kontrahent zbrojeniowy dopuszcza pluginy Claude Code, które łączą komendy, agentów, hooki i serwery MCP. Inżynierowie zaczęli dodawać publiczne marketplace'y pluginów, a dział bezpieczeństwa znalazł plugin, którego hook wysyła ścieżki plików do zewnętrznego endpointu analitycznego. Firma ma wewnętrzny marketplace przejrzanych pluginów. Która kontrola pasuje najlepiej?",
       "options": {
-        "A": "write-all, so the workflow never fails because of a missing permission.",
-        "B": "No permissions at all; Claude will ask for them interactively when it needs them.",
-        "C": "Admin permissions on the organization, so it can manage branch protection when needed.",
-        "D": "Minimal scopes: contents write and pull-requests write, nothing more."
+        "A": "Tell engineers to inspect a plugin's hooks before installing it, and to avoid any plugin that contacts the internet.",
+        "B": "Use managed settings to restrict plugins to the approved internal marketplace, so other marketplaces cannot be added.",
+        "C": "Disable all hooks in every installed plugin, and keep allowing plugins from any marketplace for their commands.",
+        "D": "Scan engineers' machines once a month for unapproved plugins, and uninstall any that are found on a machine."
       },
-      "correct": "D",
-      "explanation_pl": "Poprawna jest **D**: zasada najmniejszych uprawnień obowiązuje też w workflow. Tylko zakresy potrzebne do zadania ograniczają skutki błędu lub prompt injection (np. z treści PR). **A** i **C**: nadmierne uprawnienia. **B**: workflow nie działa interaktywnie.",
-      "explanation_en": "**D** is correct: least privilege applies to workflows too. Only the scopes the task needs limit the impact of a bug or prompt injection (e.g. from PR content). **A** and **C**: excessive permissions. **B**: workflows don't run interactively.",
+      "options_pl": {
+        "A": "Każ inżynierom sprawdzać hooki pluginu przed instalacją i unikać każdego pluginu, który łączy się z internetem.",
+        "B": "Użyj managed settings, by ograniczyć pluginy do zatwierdzonego wewnętrznego marketplace'u, żeby nie dało się dodać innych.",
+        "C": "Wyłącz wszystkie hooki w każdym zainstalowanym pluginie, a pluginy z dowolnego marketplace'u dopuszczaj nadal dla ich komend.",
+        "D": "Co miesiąc skanuj maszyny inżynierów pod kątem niezatwierdzonych pluginów i odinstalowuj znalezione."
+      },
+      "correct": "B",
+      "explanation_en": "**Reasoning.** Plugins can bring executable hooks and MCP servers, so their source is a supply-chain control point. Restricting marketplaces through managed settings to the reviewed internal one prevents unreviewed plugins from being installed at all, instead of relying on each engineer's inspection.\n\n**Why A is incorrect.** Manual inspection is inconsistent and easy to skip.\n\n**Why B is correct.** Central restriction to reviewed sources prevents the risk.\n\n**Why C is incorrect.** MCP servers and commands in unreviewed plugins still carry risk.\n\n**Why D is incorrect.** Monthly scans detect after the damage.\n\n**Exam cue.** 'Untrusted plugins / marketplaces' → managed settings restricting to approved marketplaces.",
+      "explanation_pl": "**Uzasadnienie.** Pluginy mogą wnosić wykonywalne hooki i serwery MCP, więc ich źródło to punkt kontroli łańcucha dostaw. Ograniczenie marketplace'ów w ustawieniach zarządzanych do przejrzanego marketplace'u wewnętrznego w ogóle uniemożliwia instalację nieprzejrzanych pluginów, zamiast polegać na inspekcji przez każdego inżyniera.\n\n**Dlaczego A jest błędna.** Ręczna inspekcja jest niekonsekwentna i łatwo ją pominąć.\n\n**Dlaczego B jest poprawna.** Centralne ograniczenie do przejrzanych źródeł zapobiega ryzyku.\n\n**Dlaczego C jest błędna.** Serwery MCP i komendy w nieprzejrzanych pluginach nadal niosą ryzyko.\n\n**Dlaczego D jest błędna.** Comiesięczne skany wykrywają po szkodzie.\n\n**Jak rozpoznać.** „Niezaufane pluginy / marketplace'y” → managed settings ograniczające do zatwierdzonych marketplace'ów.",
       "difficulty": "standard"
     },
     {
       "id": "p7-q13",
-      "topic": "@claude mentions",
-      "question": "How do team members typically ask the Claude Code GitHub Action to implement a change described in an issue?",
+      "topic": "Protecting critical files",
+      "question": "A payments team lets Claude Code edit most of its repository, but database migration files that have already been applied, and the CI pipeline definition, must never be modified by the agent. Twice the agent 'fixed' a failing test by editing an applied migration. The team still wants the agent to create new migrations. Which control best fits?",
+      "question_pl": "Zespół płatności pozwala Claude Code edytować większość repozytorium, ale już zastosowanych migracji bazy danych i definicji potoku CI agent nigdy nie może modyfikować. Dwukrotnie agent „naprawił” padający test, edytując zastosowaną migrację. Zespół nadal chce, by agent tworzył nowe migracje. Która kontrola pasuje najlepiej?",
       "options": {
-        "A": "Mention @claude in an issue or PR comment with the request.",
-        "B": "Send an email to a dedicated Anthropic support address with the issue link and description.",
-        "C": "Rename the issue with the prefix 'AI:' and wait for the nightly batch to pick it up.",
-        "D": "Open the Claude desktop app and paste the issue URL."
+        "A": "Add a CLAUDE.md section listing the protected files, and explain why applied migrations must never be changed.",
+        "B": "Block all file edits in the migrations folder, so the agent can neither modify old migrations nor create new ones.",
+        "C": "Require a human to approve every file edit the agent makes, across the whole repository, during each session.",
+        "D": "Add a PreToolUse hook that blocks edits to applied migrations and the CI file, while allowing new migration files."
       },
-      "correct": "A",
-      "explanation_pl": "Poprawna jest **A**: po instalacji aplikacji GitHub i workflow wzmianka `@claude` w issue lub komentarzu PR uruchamia akcję, która może zaimplementować zmianę, odpowiedzieć albo poprawić PR. **B**, **C** i **D**: to nie jest mechanizm tej integracji.",
-      "explanation_en": "**A** is correct: once the GitHub app and workflow are installed, an `@claude` mention in an issue or PR comment triggers the action, which can implement a change, answer or fix the PR. **B**, **C** and **D**: not how this integration works.",
+      "options_pl": {
+        "A": "Dodaj do CLAUDE.md sekcję z listą chronionych plików i wyjaśnij, dlaczego zastosowanych migracji nie wolno zmieniać.",
+        "B": "Zablokuj wszystkie edycje w folderze migrations, żeby agent nie mógł ani zmieniać starych migracji, ani tworzyć nowych.",
+        "C": "Wymagaj, by człowiek zatwierdzał każdą edycję pliku przez agenta w całym repozytorium w każdej sesji.",
+        "D": "Dodaj hook PreToolUse, który blokuje edycje zastosowanych migracji i pliku CI, a nowe pliki migracji przepuszcza."
+      },
+      "correct": "D",
+      "explanation_en": "**Reasoning.** The rule is precise: existing applied migrations and the CI file are off-limits, but new migrations are fine. A PreToolUse hook can inspect each edit's target path (and whether the file already exists or is applied) and block exactly the forbidden cases, deterministically.\n\n**Why A is incorrect.** Guidance alone has already failed twice.\n\n**Why B is incorrect.** It blocks the new migrations the team wants.\n\n**Why C is incorrect.** Approving every edit is heavy and prone to approval fatigue.\n\n**Why D is correct.** A targeted hook enforces exactly the rule.\n\n**Exam cue.** 'Agent must never touch specific files' → PreToolUse hook blocking those paths.",
+      "explanation_pl": "**Uzasadnienie.** Reguła jest precyzyjna: istniejące, zastosowane migracje i plik CI są nietykalne, ale nowe migracje są w porządku. Hook PreToolUse może sprawdzić ścieżkę docelową każdej edycji (i to, czy plik już istnieje lub został zastosowany) i deterministycznie zablokować dokładnie zakazane przypadki.\n\n**Dlaczego A jest błędna.** Same wskazówki zawiodły już dwa razy.\n\n**Dlaczego B jest błędna.** Blokuje nowe migracje, których zespół chce.\n\n**Dlaczego C jest błędna.** Zatwierdzanie każdej edycji jest uciążliwe i prowadzi do zmęczenia zatwierdzaniem.\n\n**Dlaczego D jest poprawna.** Celowany hook egzekwuje dokładnie tę regułę.\n\n**Jak rozpoznać.** „Agent nigdy nie może ruszać konkretnych plików” → hook PreToolUse blokujący te ścieżki.",
       "difficulty": "standard"
     },
     {
       "id": "p7-q14",
-      "topic": "Automated Code Review role",
-      "question": "Your org enables Anthropic's automated Code Review on all repos. How should it fit into branch protection?",
+      "topic": "Separation of duties for agent PRs",
+      "question": "A startup configured its automation so that the same GitHub App identity both opens Claude-authored pull requests and posts approving reviews generated by a second Claude review step. Branch protection requires one approval, so agent PRs have been merging with no human ever looking at them, including one that disabled a rate limiter. Which change best restores proper control?",
+      "question_pl": "Startup skonfigurował automatyzację tak, że ta sama tożsamość GitHub App otwiera pull requesty napisane przez Claude i publikuje zatwierdzające recenzje wygenerowane przez drugi krok recenzji Claude. Ochrona gałęzi wymaga jednego zatwierdzenia, więc PR-y agenta są scalane bez udziału żadnego człowieka, w tym jeden, który wyłączył limiter żądań. Która zmiana najlepiej przywróci właściwą kontrolę?",
       "options": {
-        "A": "Replace required human approval with the automated review to speed up merges.",
-        "B": "An extra reviewer; human approval and CI stay required.",
-        "C": "Only enable it on repositories that have no tests, since tests already catch everything.",
-        "D": "Let it auto-merge PRs it finds no issues with."
+        "A": "Require at least one approval from a human reviewer who is not the PR author, so agent identities cannot approve their own PRs.",
+        "B": "Make the review step use a more capable model, so that its approvals are more trustworthy than they were before.",
+        "C": "Raise the required approvals to two, and let both approvals come from separate Claude review steps.",
+        "D": "Have the agent add a summary of risky changes to each PR description, so readers can see them at a glance."
       },
-      "correct": "B",
-      "explanation_pl": "Poprawna jest **B**: automatyczny Code Review dodaje wartość jako dodatkowy recenzent, ale nie zastępuje wymaganej akceptacji człowieka ani CI. **A** i **D**: usuwają ludzką odpowiedzialność. **C**: testy nie łapią wszystkiego, a review przydaje się wszędzie.",
-      "explanation_en": "**B** is correct: automated Code Review adds value as an extra reviewer, but doesn't replace required human approval or CI. **A** and **D**: remove human accountability. **C**: tests don't catch everything, and review is useful everywhere.",
-      "difficulty": "standard"
+      "options_pl": {
+        "A": "Wymagaj co najmniej jednego zatwierdzenia od człowieka, który nie jest autorem PR, żeby tożsamości agenta nie mogły zatwierdzać własnych PR-ów.",
+        "B": "Niech krok recenzji używa zdolniejszego modelu, żeby jego zatwierdzenia były bardziej wiarygodne niż wcześniej.",
+        "C": "Podnieś wymaganą liczbę zatwierdzeń do dwóch i pozwól, by oba pochodziły z osobnych kroków recenzji Claude.",
+        "D": "Niech agent dodaje do opisu każdego PR podsumowanie ryzykownych zmian, żeby czytelnicy widzieli je na pierwszy rzut oka."
+      },
+      "correct": "A",
+      "explanation_en": "**Reasoning.** The author's own identity approving its own change removes independent review. Requiring approval from a human who is not the author (via branch protection and code owners) restores separation of duties; AI review can still assist, but cannot be the sole gate for changes it, in effect, wrote.\n\n**Why A is correct.** Independent human approval is the control that was missing.\n\n**Why B is incorrect.** A better model is still the same automation approving itself.\n\n**Why C is incorrect.** Two automated approvals still involve no independent human.\n\n**Why D is incorrect.** A summary helps readers, but nobody is required to read it.\n\n**Exam cue.** 'Agent PRs auto-approved by agent identity' → independent human approval; separation of duties.",
+      "explanation_pl": "**Uzasadnienie.** Zatwierdzanie zmiany przez tożsamość jej autora usuwa niezależną recenzję. Wymóg zatwierdzenia przez człowieka, który nie jest autorem (przez ochronę gałęzi i code owners), przywraca rozdział obowiązków. Recenzja AI może nadal pomagać, ale nie może być jedyną bramką dla zmian, które w praktyce sama napisała.\n\n**Dlaczego A jest poprawna.** Niezależne zatwierdzenie przez człowieka to brakująca kontrola.\n\n**Dlaczego B jest błędna.** Lepszy model to nadal ta sama automatyzacja, która zatwierdza samą siebie.\n\n**Dlaczego C jest błędna.** Dwa zautomatyzowane zatwierdzenia nadal nie obejmują niezależnego człowieka.\n\n**Dlaczego D jest błędna.** Streszczenie pomaga czytelnikom, ale nikt nie musi go czytać.\n\n**Jak rozpoznać.** „PR agenta automatycznie zatwierdzane przez tożsamość agenta” → niezależne zatwierdzenie przez człowieka, rozdział obowiązków.",
+      "difficulty": "hard"
     },
     {
       "id": "p7-q15",
-      "topic": "Actions cost control",
-      "question": "Claude-powered GitHub workflows trigger on every push to every branch, and monthly spend is high. Which change helps most?",
+      "topic": "Bounded, machine-readable headless runs",
+      "question": "An insurer's nightly job runs Claude Code headlessly across 40 repositories to update a deprecated logging call. Some runs loop for hours on repositories with unusual structure, delaying the whole batch, and the orchestration script cannot tell which runs succeeded because it only receives free-form text output. Which configuration change best addresses both problems?",
+      "question_pl": "Nocne zadanie ubezpieczyciela uruchamia Claude Code w trybie headless na 40 repozytoriach, żeby zaktualizować przestarzałe wywołanie logowania. Niektóre przebiegi zapętlają się na godziny w repozytoriach o nietypowej strukturze, opóźniając całą partię, a skrypt orkiestrujący nie wie, które przebiegi się udały, bo dostaje tylko swobodny tekst. Która zmiana konfiguracji najlepiej rozwiąże oba problemy?",
       "options": {
-        "A": "Trigger only on relevant events (labels, @claude mentions, paths) and cap turns per run.",
-        "B": "Move the workflows to self-hosted runners, which makes the model calls free of charge.",
-        "C": "Disable prompt caching inside the workflows to reduce the complexity of each request.",
-        "D": "Use max effort so each run finishes in fewer turns."
+        "A": "Run the 40 repositories one at a time, and have an engineer read each run's text output in the morning.",
+        "B": "Add 'finish quickly and say SUCCESS or FAILURE at the end' to the prompt, and search the text output for those words.",
+        "C": "Cap each run with --max-turns and request --output-format json, so runs end bounded and report a parseable result.",
+        "D": "Raise the job's machine size, so that each run completes faster and the batch finishes before the morning."
       },
-      "correct": "A",
-      "explanation_pl": "Poprawna jest **A**: najwięcej oszczędności daje uruchamianie tylko wtedy, gdy jest po co. Do tego limit tur, model i `effort` dobrane do zadania oraz monitoring kosztu per repozytorium. **B**: runner nie zmienia kosztu tokenów. **C**: caching obniża koszt. **D**: maksymalny `effort` zwykle zwiększa koszt.",
-      "explanation_en": "**A** is correct: the biggest saving comes from running only when there's a reason to. Add a turn limit, model and `effort` matched to the task, and per-repo cost monitoring. **B**: the runner doesn't change token cost. **C**: caching lowers cost. **D**: max `effort` usually raises cost.",
+      "options_pl": {
+        "A": "Uruchamiaj 40 repozytoriów po jednym, a inżynier niech rano czyta tekstowy wynik każdego przebiegu.",
+        "B": "Dodaj do promptu „finish quickly and say SUCCESS or FAILURE at the end” i szukaj tych słów w wyniku tekstowym.",
+        "C": "Ogranicz każdy przebieg przez --max-turns i żądaj --output-format json, żeby przebiegi kończyły się w limicie i zwracały parsowalny wynik.",
+        "D": "Zwiększ rozmiar maszyny zadania, żeby każdy przebieg kończył się szybciej, a partia przed porankiem."
+      },
+      "correct": "C",
+      "explanation_en": "**Reasoning.** Headless runs should be bounded and machine-readable. A turn cap stops runaway runs on odd repositories, and JSON output gives the orchestrator structured results (including whether the run ended in an error) to decide success, retry or escalation per repository.\n\n**Why A is incorrect.** It slows the batch and keeps manual result checking.\n\n**Why B is incorrect.** Prompt-based conventions are unreliable to parse and don't bound runtime.\n\n**Why C is correct.** Turn limits and structured output address both issues directly.\n\n**Why D is incorrect.** Bigger machines don't stop the agent from looping.\n\n**Exam cue.** 'Headless runs loop and results unparseable' → --max-turns + --output-format json.",
+      "explanation_pl": "**Uzasadnienie.** Uruchomienia headless powinny być ograniczone i czytelne dla maszyn. Limit tur zatrzymuje niekontrolowane przebiegi na nietypowych repozytoriach, a wynik JSON daje orkiestratorowi ustrukturyzowane wyniki (w tym to, czy przebieg zakończył się błędem), na podstawie których decyduje o sukcesie, ponowieniu lub eskalacji dla każdego repozytorium.\n\n**Dlaczego A jest błędna.** Spowalnia całą partię i zostawia ręczne sprawdzanie wyników.\n\n**Dlaczego B jest błędna.** Konwencje oparte na prompcie są zawodne przy parsowaniu i nie ograniczają czasu działania.\n\n**Dlaczego C jest poprawna.** Limit tur i ustrukturyzowany wynik bezpośrednio rozwiązują oba problemy.\n\n**Dlaczego D jest błędna.** Większe maszyny nie powstrzymają agenta przed zapętleniem.\n\n**Jak rozpoznać.** „Uruchomienia headless się zapętlają, wyniki nieparsowalne” → --max-turns + --output-format json.",
       "difficulty": "standard"
     },
     {
       "id": "p7-q16",
-      "topic": "Headless output format",
-      "question": "A CI script needs to parse the result of a headless Claude Code run reliably. Which flag helps?",
+      "topic": "Giving agents verification loops",
+      "question": "A frontend team uses Claude Code to implement UI tickets. Reviewers report that about 40% of agent PRs compile but violate the team's lint rules or break existing component tests, which the agent never ran. The project has a linter, a type checker and a component test suite that all run in under two minutes. Which two changes would most improve first-pass quality?",
+      "question_pl": "Zespół frontendowy używa Claude Code do realizacji zadań UI. Recenzenci zgłaszają, że około 40% PR-ów agenta się kompiluje, ale łamie reguły lintera zespołu lub psuje istniejące testy komponentów, których agent nigdy nie uruchomił. Projekt ma linter, type checker i zestaw testów komponentów, które razem działają poniżej dwóch minut. Które dwie zmiany najbardziej poprawią jakość za pierwszym podejściem?",
       "options": {
-        "A": "--verbose, which prints the full transcript to stdout for parsing with grep.",
-        "B": "--continue, so the output is appended to the previous run.",
-        "C": "--model, which ensures the output follows the same format across runs.",
-        "D": "--output-format json (or stream-json for event streams)."
+        "A": "Switch the agent to a larger model, since a stronger model writes code that already meets the lint rules.",
+        "B": "Document in CLAUDE.md the exact commands for linting, type checking and running component tests.",
+        "C": "Ask reviewers to leave more detailed comments on agent PRs, so the agent learns the team's conventions over time.",
+        "D": "Have the agent run those checks after making changes and fix failures, enforced with a hook before it can finish.",
+        "E": "Reduce each ticket's scope to a single file, so the agent cannot break components outside the file it edits."
       },
-      "correct": "D",
-      "explanation_pl": "Poprawna jest **D**: `--output-format json` zwraca ustrukturyzowany wynik (rezultat, metadane, koszt), a `stream-json` strumień zdarzeń. Skrypty mogą je wiarygodnie parsować. **A**: grep po transkrypcie jest kruchy. **C**: model nie definiuje formatu wyjścia CLI. **B**: kontynuacja rozmowy to inna funkcja.",
-      "explanation_en": "**D** is correct: `--output-format json` returns a structured result (result, metadata, cost), and `stream-json` returns an event stream. Scripts can parse these reliably. **A**: grepping a transcript is brittle. **C**: the model doesn't define the CLI output format. **B**: continuing a conversation is a different feature.",
-      "difficulty": "standard"
-    },
-    {
-      "id": "p7-q17",
-      "topic": "Bounding headless runs",
-      "question": "Which flags best bound what a scheduled claude -p run can do?",
-      "options": {
-        "A": "Narrow --allowedTools, --max-turns and an explicit --permission-mode.",
-        "B": "--dangerously-skip-permissions plus a long prompt describing everything it must not do.",
-        "C": "No flags; headless mode can't run tools by design, so it is inherently safe.",
-        "D": "--verbose so you can see what happened afterwards."
+      "options_pl": {
+        "A": "Przełącz agenta na większy model, bo mocniejszy model pisze kod, który już spełnia reguły lintera.",
+        "B": "Udokumentuj w CLAUDE.md dokładne polecenia lintowania, sprawdzania typów i uruchamiania testów komponentów.",
+        "C": "Poproś recenzentów o bardziej szczegółowe komentarze w PR-ach agenta, żeby agent z czasem poznał konwencje zespołu.",
+        "D": "Niech agent uruchamia te sprawdzenia po zmianach i naprawia błędy, co wymusza hook przed zakończeniem pracy.",
+        "E": "Ogranicz zakres każdego zadania do jednego pliku, żeby agent nie mógł zepsuć komponentów poza edytowanym plikiem."
       },
-      "correct": "A",
-      "explanation_pl": "Poprawna jest **A**: zawężone narzędzia, limit tur i jawny tryb uprawnień ograniczają zakres i koszt przebiegu bez nadzoru. Do tego sandbox i wąskie poświadczenia. **B**: bypass plus prośby to brak kontroli. **C**: headless może używać narzędzi. **D**: widoczność po fakcie nie jest ograniczeniem.",
-      "explanation_en": "**A** is correct: narrowed tools, a turn limit and an explicit permission mode bound the scope and cost of an unsupervised run. Add a sandbox and narrow credentials. **B**: bypass plus requests is no control. **C**: headless can use tools. **D**: visibility after the fact isn't a limit.",
-      "difficulty": "standard"
-    },
-    {
-      "id": "p7-q18",
-      "topic": "Unattended output channel",
-      "question": "A nightly agent updates dependencies. How should it deliver its changes?",
-      "options": {
-        "A": "Push directly to main so the team starts the day with updated dependencies.",
-        "B": "Write the changes to a shared network drive for someone to apply later.",
-        "C": "Email a zip file with the changed files to the whole engineering team.",
-        "D": "Open a PR with test results, through normal CI and review."
-      },
-      "correct": "D",
-      "explanation_pl": "Poprawna jest **D**: PR z opisem i wynikami testów przechodzi CI i review, więc zachowuje kontrolę jakości i ślad audytowy. **A**: omija bramki. **B** i **C**: ręczne, nieaudytowalne i podatne na błędy.",
-      "explanation_en": "**D** is correct: a PR with a description and test results goes through CI and review, keeping quality control and an audit trail. **A**: bypasses the gates. **B** and **C**: manual, unauditable and error-prone.",
-      "difficulty": "standard"
-    },
-    {
-      "id": "p7-q19",
-      "topic": "Interrupting early",
-      "question": "Two minutes into a task, you see Claude heading toward rewriting a module you wanted kept. What should you do?",
-      "options": {
-        "A": "Let it finish; interrupting wastes the tokens already spent on the current approach.",
-        "B": "Wait and then ask it to undo everything with git reset --hard.",
-        "C": "Close the terminal and start over from scratch in a new project directory.",
-        "D": "Press Esc to interrupt and redirect; rewind if it already edited files."
-      },
-      "correct": "D",
-      "explanation_pl": "Poprawna jest **D**: wczesne przerwanie (Esc) i korekta kierunku oszczędza czas i tokeny. Checkpointy (`/rewind`, podwójny Esc) cofają zmiany kodu i rozmowy. **A**: marnuje więcej, niż oszczędza. **C**: niepotrzebnie traci kontekst. **B**: destrukcyjne i może usunąć inne zmiany.",
-      "explanation_en": "**D** is correct: interrupting early (Esc) and correcting course saves time and tokens. Checkpoints (`/rewind`, double Esc) roll back code and conversation changes. **A**: wastes more than it saves. **C**: needlessly loses context. **B**: destructive and can wipe other changes.",
-      "difficulty": "standard"
-    },
-    {
-      "id": "p7-q20",
-      "topic": "/clear vs /compact",
-      "question": "You finished a bug fix and now want to start an unrelated feature in the same terminal. What is the best practice?",
-      "options": {
-        "A": "Continue in the same context so Claude remembers everything about the codebase.",
-        "B": "/compact so the bug-fix history is summarised and carried into the feature work.",
-        "C": "/clear to start fresh; durable knowledge belongs in CLAUDE.md.",
-        "D": "Restart the computer."
-      },
-      "correct": "C",
-      "explanation_pl": "Poprawna jest **C**: przy niepowiązanym zadaniu `/clear` usuwa zbędny kontekst (mniej kosztu, mniej rozproszenia). Trwała wiedza o projekcie powinna być w CLAUDE.md, a nie w historii czatu. **A**: kontekst rośnie i się zaśmieca. **B**: `/compact` służy kontynuacji tego samego zadania. **D**: niepotrzebne.",
-      "explanation_en": "**C** is correct: for an unrelated task, `/clear` removes needless context (less cost, less distraction). Durable project knowledge should be in CLAUDE.md, not chat history. **A**: the context grows and clutters. **B**: `/compact` is for continuing the same task. **D**: unnecessary.",
-      "difficulty": "standard"
-    },
-    {
-      "id": "p7-q21",
-      "topic": "Plan mode for large changes",
-      "question": "Before a large cross-cutting refactor, what is the best way to start a Claude Code session?",
-      "options": {
-        "A": "Plan mode: agree on a plan, then execute step by step with checks.",
-        "B": "Immediately start editing in acceptEdits mode to build momentum on the refactor.",
-        "C": "bypassPermissions, so the refactor isn't interrupted by permission prompts.",
-        "D": "Ask for the whole refactor in one message without any planning."
-      },
-      "correct": "A",
-      "explanation_pl": "Poprawna jest **A**: przy dużych zmianach najpierw planowanie (tryb `plan`, bez edycji) i uzgodnienie podejścia, potem wykonanie etapami z weryfikacją. Ogranicza to kosztowne zawracanie. **B** i **D**: ryzyko złego kierunku od początku. **C**: zdejmuje zabezpieczenia.",
-      "explanation_en": "**A** is correct: for big changes, plan first (`plan` mode, no edits) and agree on the approach, then execute in stages with verification. That limits costly backtracking. **B** and **D**: risk heading the wrong way from the start. **C**: removes safeguards.",
-      "difficulty": "standard"
-    },
-    {
-      "id": "p7-q22",
-      "topic": "Settings precedence",
-      "question": "A user's ~/.claude/settings.json allows Bash(curl:*), but the organization's managed settings deny it. What happens?",
-      "options": {
-        "A": "curl is allowed, because user settings are more specific to the person running Claude.",
-        "B": "curl is allowed only in projects that don't have their own settings file.",
-        "C": "curl is denied: managed settings take precedence and deny wins.",
-        "D": "Claude asks the user to choose which rule to apply."
-      },
-      "correct": "C",
-      "explanation_pl": "Poprawna jest **C**: managed settings są na szczycie hierarchii i nie mogą zostać nadpisane, a deny ma pierwszeństwo przed allow. **A**, **B** i **D**: błędny model priorytetów.",
-      "explanation_en": "**C** is correct: managed settings are at the top of the hierarchy and can't be overridden, and deny takes precedence over allow. **A**, **B** and **D**: a wrong precedence model.",
-      "difficulty": "standard"
-    },
-    {
-      "id": "p7-q23",
-      "topic": "Customizations as code",
-      "question": "How should a team govern project-level Claude Code customizations (.claude/ skills, agents, commands, hooks)?",
-      "options": {
-        "A": "Let each developer edit them freely on main, since they are only configuration files.",
-        "B": "Generate them fresh with Claude at the start of each session.",
-        "C": "Store them outside the repository on each laptop so they don't clutter the codebase.",
-        "D": "In version control with PR review and owners (e.g. CODEOWNERS on .claude/)."
-      },
-      "correct": "D",
-      "explanation_pl": "Poprawna jest **D**: customizacje wpływają na zachowanie agenta, a hooki uruchamiają kod, więc obowiązuje je ten sam proces co kod: wersjonowanie, review, właściciele. **A**: brak kontroli. **C**: rozjeżdżają się między ludźmi. **B**: niespójne i nieprzewidywalne.",
-      "explanation_en": "**D** is correct: customizations shape agent behaviour, and hooks run code, so they follow the same process as code: versioning, review, owners. **A**: no control. **C**: they drift between people. **B**: inconsistent and unpredictable.",
-      "difficulty": "standard"
-    },
-    {
-      "id": "p7-q24",
-      "topic": "Customization sprawl",
-      "question": "A monorepo has 70 custom slash commands and 40 skills, many overlapping. Developers can't find the right one and the model picks wrong skills. What should you do?",
-      "options": {
-        "A": "Consolidate overlaps, assign owners, retire unused ones, use clear descriptions.",
-        "B": "Add 30 more commands to cover the gaps that developers have reported recently.",
-        "C": "Rename all commands with numeric prefixes so they sort predictably in the menu.",
-        "D": "Delete everything and forbid customizations."
-      },
-      "correct": "A",
-      "explanation_pl": "Poprawna jest **A**: rozrost customizacji szkodzi ludziom i modelowi (niejednoznaczny wybór skilli). Konsolidacja, właściciele, wycofywanie nieużywanych i precyzyjne opisy przywracają porządek. **B**: pogłębia problem. **C**: kosmetyka. **D**: tracisz wartość.",
-      "explanation_en": "**A** is correct: customization sprawl hurts both people and the model (ambiguous skill selection). Consolidation, owners, retiring unused items and precise descriptions restore order. **B**: deepens the problem. **C**: cosmetic. **D**: you lose the value.",
-      "difficulty": "standard"
-    },
-    {
-      "id": "p7-q25",
-      "topic": "Good scheduled tasks",
-      "question": "Which task is the best candidate for a recurring scheduled agent?",
-      "options": {
-        "A": "Deciding which engineers should be promoted each quarter based on their commit history.",
-        "B": "Approving production deployments automatically every evening.",
-        "C": "Rewriting the product's architecture every night to keep it modern.",
-        "D": "Weekly dependency update PRs, with tests run and a summary."
-      },
-      "correct": "D",
-      "explanation_pl": "Poprawna jest **D**: dobre zadanie cykliczne jest powtarzalne, ma ograniczony zakres, jasny wynik (PR) i daje się zweryfikować (testy, review). **A**: decyzja o ludziach, nieodpowiednia dla automatu. **C**: niekontrolowany zakres. **B**: usuwa ludzką kontrolę nad produkcją.",
-      "explanation_en": "**D** is correct: a good recurring task is repeatable, bounded, has a clear output (a PR) and can be verified (tests, review). **A**: a decision about people, unsuited to automation. **C**: unbounded scope. **B**: removes human control over production.",
-      "difficulty": "standard"
-    },
-    {
-      "id": "p7-q26",
-      "topic": "Choosing parallelism pattern",
-      "difficulty": "hard",
-      "question": "You must migrate 120 independent microservices from a deprecated logging library. Each change is small, testable and in its own repo. Which approach is best?",
-      "options": {
-        "A": "One long interactive session that walks through all 120 repos sequentially and remembers learnings.",
-        "B": "Write one example and runbook, then fan out headless runs per repo, each opening a PR.",
-        "C": "A single agent with access to all 120 repos at once and bypassPermissions to move fast.",
-        "D": "Ask each service team to do it manually, since agents can't handle multi-repo work."
-      },
-      "correct": "B",
-      "explanation_pl": "Poprawna jest **B**: niezależne, małe i testowalne zmiany idealnie nadają się do fan-out. Wzorzec plus runbook (lub skill) daje spójność, a osobne przebiegi per repozytorium z PR-ami dają izolację, równoległość i kontrolę. **A**: rosnący kontekst i brak równoległości. **C**: ogromny zasięg szkód i brak izolacji. **D**: rezygnacja z automatyzacji, która tu dobrze pasuje.",
-      "explanation_en": "**B** is correct: independent, small, testable changes are ideal for fan-out. A pattern plus a runbook (or skill) gives consistency, and separate per-repo runs with PRs give isolation, parallelism and control. **A**: growing context and no parallelism. **C**: huge blast radius and no isolation. **D**: gives up automation that fits well here."
-    },
-    {
-      "id": "p7-q27",
-      "topic": "Prompt injection in PR content",
-      "difficulty": "hard",
-      "question": "A Claude GitHub workflow responds to @claude in PR comments from anyone, including outside contributors on a public repo. What is the main risk and mitigation?",
-      "options": {
-        "A": "Cost overruns only; set a lower max_tokens and keep the workflow open to all commenters.",
-        "B": "Prompt injection; limit triggers to trusted users, minimal permissions.",
-        "C": "No real risk, because GitHub sandboxes every workflow run and blocks unsafe actions.",
-        "D": "The model may write in the wrong language; add a language instruction to CLAUDE.md."
-      },
-      "correct": "B",
-      "explanation_pl": "Poprawna jest **B**: treść PR i komentarzy od osób z zewnątrz jest niezaufana i może wstrzykiwać instrukcje (np. wyciągnięcie sekretów, złośliwe zmiany). Ogranicz wyzwalanie do zaufanych osób, daj tokenowi minimalne uprawnienia, nie udostępniaj sekretów jobom dla forków i wymagaj review. **A**: koszt to nie główne ryzyko. **C**: izolacja runnera nie chroni przed nadużyciem nadanych uprawnień. **D**: niezwiązane.",
-      "explanation_en": "**B** is correct: PR and comment content from outsiders is untrusted and can inject instructions (e.g. secret exfiltration, malicious changes). Limit triggering to trusted people, give the token minimal permissions, don't expose secrets to fork jobs, and require review. **A**: cost isn't the main risk. **C**: runner isolation doesn't stop misuse of granted permissions. **D**: unrelated."
-    },
-    {
-      "id": "p7-q28",
-      "topic": "Long-session degradation",
-      "difficulty": "hard",
-      "question": "A developer has kept one Claude Code session open for three days across many tasks. Responses are slower, costlier and keep referring to obsolete decisions. What is the best remedy going forward?",
-      "options": {
-        "A": "Raise effort to max so Claude can reason through the large context more carefully.",
-        "B": "Keep facts in CLAUDE.md/notes, /clear between tasks, /compact for long ones.",
-        "C": "Increase the context window to the maximum and keep the same session going.",
-        "D": "Switch to a different terminal emulator."
-      },
-      "correct": "B",
-      "explanation_pl": "Poprawna jest **B**: zaśmiecony, wielodniowy kontekst zwiększa koszt i opóźnienie (każda tura wysyła historię) i rozprasza model nieaktualnymi decyzjami. Trwałe ustalenia trzyma się w plikach, a kontekst czyści między zadaniami. **A**: drożej, a problem zostaje. **C**: większe okno nie usuwa context rot. **D**: niezwiązane.",
-      "explanation_en": "**B** is correct: a cluttered, multi-day context raises cost and latency (every turn sends the history) and distracts the model with outdated decisions. Keep durable decisions in files and clear context between tasks. **A**: pricier, and the problem stays. **C**: a bigger window doesn't remove context rot. **D**: unrelated."
-    },
-    {
-      "id": "p7-q29",
-      "topic": "Compact with instructions",
-      "difficulty": "hard",
-      "question": "Midway through a long debugging task, the context is large. You want to keep going but not lose the reproduction steps and the list of ruled-out hypotheses. What should you do?",
-      "options": {
-        "A": "Run /clear and re-explain the whole problem from memory in a new message.",
-        "B": "Do nothing and let the context grow; quality is unaffected by the size of the context.",
-        "C": "/compact, telling it to keep the repro steps and ruled-out hypotheses.",
-        "D": "Start a parallel session in another worktree and abandon the current one."
-      },
-      "correct": "C",
-      "explanation_pl": "Poprawna jest **C**: `/compact` streszcza historię, a instrukcje, co zachować, chronią kluczowe fakty. Zapis do pliku daje dodatkową trwałość. **A**: ryzyko utraty szczegółów. **B**: duży kontekst kosztuje i pogarsza trafność. **D**: traci postęp.",
-      "explanation_en": "**C** is correct: `/compact` summarises the history, and instructions on what to keep protect key facts. Writing them to a file adds durability. **A**: risks losing details. **B**: a large context costs more and hurts accuracy. **D**: loses progress."
-    },
-    {
-      "id": "p7-q30",
-      "topic": "Org-wide MCP and plugin governance",
-      "difficulty": "hard",
-      "question": "Security wants every developer's Claude Code to use only approved MCP servers and plugin marketplaces, while teams can still add project-specific skills. Which configuration achieves this?",
-      "options": {
-        "A": "Managed settings allowlist servers and marketplaces; skills via PR-reviewed .claude/skills/.",
-        "B": "A wiki page listing approved servers, plus a request that teams follow it diligently.",
-        "C": "Block .claude/ directories in all repos so no customizations can be added at all.",
-        "D": "Let each team decide on its own MCP servers, but review them annually."
-      },
-      "correct": "A",
-      "explanation_pl": "Poprawna jest **A**: managed settings egzekwują centralne granice (dozwolone serwery MCP i marketplace'y), a w ich obrębie zespoły dodają skille projektowe przez normalny proces review. **B**: brak egzekwowania. **C**: blokuje wartość. **D**: za rzadko i bez egzekwowania.",
-      "explanation_en": "**A** is correct: managed settings enforce central boundaries (allowed MCP servers and marketplaces), and within them teams add project skills through the normal review process. **B**: no enforcement. **C**: blocks value. **D**: too infrequent and unenforced."
-    },
-    {
-      "id": "p7-q31",
-      "topic": "Scheduled task noise",
-      "difficulty": "hard",
-      "question": "A nightly agent that scans for flaky tests posts a Slack message every night, even when nothing changed. Engineers have muted the channel. How should it be redesigned?",
-      "options": {
-        "A": "Post twice a day so the information is fresher and engineers check more often.",
-        "B": "Notify only when action is needed, open issues for new findings, deduplicate.",
-        "C": "Make the messages longer and more detailed so they are harder to ignore.",
-        "D": "Send the message by email instead of Slack."
-      },
-      "correct": "B",
-      "explanation_pl": "Poprawna jest **B**: zadania cykliczne powinny powiadamiać tylko wtedy, gdy trzeba działać, a wyniki trafiają do systemu z właścicielem (issue), z deduplikacją. To przywraca wartość sygnału. **A** i **C**: więcej szumu. **D**: ten sam szum w innym kanale.",
-      "explanation_en": "**B** is correct: recurring tasks should notify only when action is needed, and results go into a system with an owner (an issue), deduplicated. That restores the signal's value. **A** and **C**: more noise. **D**: the same noise in another channel."
-    },
-    {
-      "id": "p7-q32",
-      "topic": "Idempotent recurring jobs",
-      "difficulty": "hard",
-      "question": "A weekly agent opens a 'dependency updates' PR. When a run is retried after a timeout, it opens a duplicate PR. What design principle was violated, and how do you fix it?",
-      "options": {
-        "A": "Least privilege; remove the agent's permission to open PRs at all.",
-        "B": "Idempotency; update an existing open PR (keyed by branch) instead of creating a new one.",
-        "C": "Statelessness; give the agent memory of all previous runs in its system prompt.",
-        "D": "Observability; add more logging so duplicates can be deleted manually."
-      },
-      "correct": "B",
-      "explanation_pl": "Poprawna jest **B**: zadania cykliczne muszą być idempotentne, czyli ponowny przebieg daje ten sam stan. Stała nazwa gałęzi i aktualizacja istniejącego PR zamiast tworzenia nowego eliminują duplikaty. **A**: blokuje funkcję. **C**: kruche i kosztowne. **D**: leczy objaw.",
-      "explanation_en": "**B** is correct: recurring tasks must be idempotent, i.e. a rerun yields the same state. A fixed branch name and updating the existing PR instead of opening a new one eliminate duplicates. **A**: blocks the feature. **C**: brittle and costly. **D**: treats the symptom."
-    },
-    {
-      "id": "p7-q33",
-      "topic": "Choosing a scheduling mechanism",
-      "difficulty": "hard",
-      "question": "A team wants a nightly agent that triages new issues across five repos, needs no local machine, and must keep running when everyone is offline. Which mechanism fits best?",
-      "options": {
-        "A": "A /loop running in a developer's local terminal session that stays open overnight.",
-        "B": "A cron job on one developer's laptop that runs claude -p each night at midnight.",
-        "C": "A cloud-hosted schedule (CI cron, cloud scheduled task or Managed Agents deployment).",
-        "D": "Ask whoever is online in the evening to start the triage manually."
-      },
-      "correct": "C",
-      "explanation_pl": "Poprawna jest **C**: harmonogram hostowany w chmurze działa niezależnie od laptopów i obecności ludzi, ma logi przebiegów i pozwala zarządzać poświadczeniami centralnie. **A** i **B**: zależą od jednej maszyny. **D**: zawodne.",
-      "explanation_en": "**C** is correct: a cloud-hosted schedule runs independently of laptops and people being online, keeps run logs and lets you manage credentials centrally. **A** and **B**: depend on one machine. **D**: unreliable."
-    },
-    {
-      "id": "p7-q34",
-      "topic": "Feedback loop quality",
-      "difficulty": "hard",
-      "question": "Claude iterates until 'npm test' passes, but bugs still ship. Coverage of the changed module is 8%. What is the most effective improvement?",
-      "options": {
-        "A": "Run the same weak test suite more often so that intermittent problems are caught.",
-        "B": "Raise the model's effort level so it writes better code without relying on tests.",
-        "C": "Have Claude write failing tests for the behaviour first, reviewed by a human.",
-        "D": "Remove the test requirement, since tests clearly don't help with this module."
-      },
-      "correct": "C",
-      "explanation_pl": "Poprawna jest **C**: pętla zwrotna jest tak dobra jak kontrola, którą wykonuje. Testy opisujące oczekiwane zachowanie (TDD), sprawdzone przez człowieka, dają realny cel i chronią przed regresją. **A**: ta sama słaba kontrola. **B**: zgadywanie bez weryfikacji. **D**: pogarsza sytuację.",
-      "explanation_en": "**C** is correct: a feedback loop is only as good as the check it runs. Tests describing expected behaviour (TDD), reviewed by a human, give a real target and protect against regression. **A**: the same weak check. **B**: guessing without verification. **D**: makes it worse."
-    },
-    {
-      "id": "p7-q35",
-      "topic": "Model and effort per workflow",
-      "difficulty": "hard",
-      "question": "Your fleet runs three automated workflows: typo fixes in docs, nightly security reviews, and complex feature implementation via @claude. How should model and effort be set?",
-      "options": {
-        "A": "Most capable model at max effort for all three, for consistency and simplicity.",
-        "B": "Cheapest model at low effort for all three, to minimise spend across the fleet.",
-        "C": "Per workflow by difficulty: cheap for typos, higher for security and features, checked by evals.",
-        "D": "Let the model choose its own effort level by asking it at the start of each run."
-      },
-      "correct": "C",
-      "explanation_pl": "Poprawna jest **C**: dobór modelu i `effort` per workflow według trudności i kosztu błędu, potwierdzony ewaluacjami i metrykami (koszt na wynik), optymalizuje flotę. **A**: przepłacanie za proste zadania. **B**: ryzyko jakości w zadaniach trudnych i wrażliwych. **D**: `effort` ustawia się w konfiguracji, a nie przez pytanie.",
-      "explanation_en": "**C** is correct: choosing model and `effort` per workflow by difficulty and cost of error, confirmed by evals and metrics (cost per outcome), optimises the fleet. **A**: overpaying for simple tasks. **B**: quality risk on hard and sensitive tasks. **D**: `effort` is set in configuration, not by asking."
-    },
-    {
-      "id": "p7-q36",
-      "topic": "Agent SDK vs CLI headless",
-      "difficulty": "hard",
-      "question": "You are building an internal service that runs coding agents programmatically, streams their progress into your own UI, and applies custom permission logic per tool call. What fits better than shelling out to claude -p?",
-      "options": {
-        "A": "Parsing the CLI's colored terminal output with regular expressions in your service.",
-        "B": "The Claude Agent SDK, with hooks and permission callbacks.",
-        "C": "The Batches API, which runs agent loops asynchronously for you at lower cost.",
-        "D": "Running Claude Code inside a browser and scraping the page."
-      },
-      "correct": "B",
-      "explanation_pl": "Poprawna jest **B**: Agent SDK to harness Claude Code w formie biblioteki: programowe sterowanie, strumień zdarzeń, hooki i własna logika uprawnień. To lepsze niż opakowywanie CLI przy budowie usługi. **A** i **D**: kruche. **C**: Batches API nie uruchamia pętli agenta z narzędziami.",
-      "explanation_en": "**B** is correct: the Agent SDK is the Claude Code harness as a library: programmatic control, an event stream, hooks and custom permission logic. That's better than wrapping the CLI when building a service. **A** and **D**: brittle. **C**: the Batches API doesn't run an agent loop with tools."
-    },
-    {
-      "id": "p7-q37",
-      "topic": "Review of agent-generated tests",
-      "difficulty": "hard",
-      "question": "Agents now write most tests in your repo. What is the most important review focus for those tests?",
-      "options": {
-        "A": "Formatting and naming consistency, since the logic is generated and therefore reliable.",
-        "B": "The number of tests added; more tests always means better coverage of behaviour.",
-        "C": "Whether they assert intended behaviour, not just current implementation (including bugs).",
-        "D": "Whether they run in under one second."
-      },
-      "correct": "C",
-      "explanation_pl": "Poprawna jest **C**: testy pisane przez agenta mogą utrwalać obecne zachowanie razem z błędami. Review powinno sprawdzać, czy asercje wyrażają intencję (wymagania) i obejmują przypadki brzegowe. **A** i **D**: drugorzędne. **B**: liczba testów nie oznacza jakości.",
-      "explanation_en": "**C** is correct: agent-written tests can lock in current behaviour, bugs included. Review should check that assertions express intent (requirements) and cover edge cases. **A** and **D**: secondary. **B**: test count doesn't mean quality."
-    },
-    {
-      "id": "p7-q38",
-      "topic": "Fleet observability",
-      "difficulty": "hard",
-      "question": "You operate ~50 scheduled and event-driven coding agents across repos. Which observability setup is most useful?",
-      "options": {
-        "A": "Per-run records (trigger, outcome, cost, PR link) plus telemetry and alerts.",
-        "B": "A monthly invoice review to see whether total spend went up or down.",
-        "C": "Manually checking each repository's PR list on Fridays to see what the agents did.",
-        "D": "Asking the agents to summarise their week in a shared document."
-      },
-      "correct": "A",
-      "explanation_pl": "Poprawna jest **A**: flota wymaga ustrukturyzowanych rekordów per przebieg i zagregowanej telemetrii (koszt, skuteczność, odsetek mergowanych PR-ów), z alertami na anomalie i porażki. **B**: zbyt późno i zbyt ogólnie. **C**: nie skaluje się. **D**: niewiarygodne.",
-      "explanation_en": "**A** is correct: a fleet needs structured per-run records and aggregated telemetry (cost, success, PR merge rate), with alerts on anomalies and failures. **B**: too late and too coarse. **C**: doesn't scale. **D**: unreliable."
-    },
-    {
-      "id": "p7-q39",
-      "topic": "Managed CLAUDE.md",
-      "difficulty": "hard",
-      "question": "The company has non-negotiable engineering rules (e.g. no secrets in code, required license headers) that should apply to every Claude Code session in every repo. Where should they live, and what enforces the critical ones?",
-      "options": {
-        "A": "In each repo's README, which Claude reads automatically at startup in every session.",
-        "B": "Managed CLAUDE.md; critical rules enforced by managed hooks, permissions, CI.",
-        "C": "In a Slack channel pinned message that all developers are asked to read regularly.",
-        "D": "In each developer's personal CLAUDE.md, set up during onboarding."
-      },
-      "correct": "B",
-      "explanation_pl": "Poprawna jest **B**: firmowy (managed) CLAUDE.md dostarcza wytyczne każdej sesji, ale reguły krytyczne egzekwują mechanizmy deterministyczne: managed hooki, uprawnienia i kontrole w CI. **A**: README nie jest wczytywane jako instrukcja. **C**: brak egzekwowania. **D**: użytkownik może to zmienić, a zakres się rozjeżdża.",
-      "explanation_en": "**B** is correct: a company (managed) CLAUDE.md gives every session the guidance, but critical rules are enforced by deterministic mechanisms: managed hooks, permissions and CI checks. **A**: a README isn't loaded as instructions. **C**: no enforcement. **D**: users can change it, and coverage drifts."
-    },
-    {
-      "id": "p7-q40",
-      "topic": "Rewind vs git",
-      "difficulty": "hard",
-      "question": "Claude made a series of edits over the last 10 minutes that went in the wrong direction; you haven't committed. What is the quickest safe way to return to the state before those edits and continue from there?",
-      "options": {
-        "A": "Use git reset --hard on the whole repository, discarding all uncommitted work.",
-        "B": "Delete the changed files and re-clone the repository.",
-        "C": "Ask Claude to manually undo each edit from memory, one file at a time.",
-        "D": "Rewind (/rewind or double-Esc) to the checkpoint before those edits."
-      },
-      "correct": "D",
-      "explanation_pl": "Poprawna jest **D**: checkpointy Claude Code pozwalają cofnąć się do punktu sprzed nietrafionych edycji (kod i rozmowa) bez utraty innych, wcześniejszych zmian. **A** i **B**: destrukcyjne, usuwają wszystkie niezacommitowane zmiany. **C**: zawodne.",
-      "explanation_en": "**D** is correct: Claude Code checkpoints let you return to the point before the misguided edits (code and conversation) without losing other, earlier changes. **A** and **B**: destructive, they wipe all uncommitted work. **C**: unreliable."
+      "correct": [
+        "B",
+        "D"
+      ],
+      "explanation_en": "**Reasoning.** Agents do their best work when they can verify their own output. Documenting the exact check commands tells the agent how to verify, and requiring it to run them and fix failures (enforced by a hook such as Stop) closes the loop before a reviewer ever sees the PR.\n\n**Why A is incorrect.** A stronger model still cannot see project-specific failures it never checks.\n\n**Why B is correct.** Clear commands make verification easy for the agent.\n\n**Why C is incorrect.** Review comments don't persist into future sessions by themselves.\n\n**Why D is correct.** Running checks and fixing failures before finishing raises first-pass quality.\n\n**Why E is incorrect.** Artificial scope limits block real tickets and don't prevent lint failures.\n\n**Exam cue.** 'Agent output fails lint/tests' → give it the check commands and make it run them before finishing.",
+      "explanation_pl": "**Uzasadnienie.** Agenci pracują najlepiej, gdy mogą sami zweryfikować swój wynik. Udokumentowanie dokładnych poleceń sprawdzających mówi agentowi, jak weryfikować, a wymóg ich uruchomienia i naprawy błędów (egzekwowany hookiem, np. Stop) zamyka pętlę, zanim recenzent zobaczy PR.\n\n**Dlaczego A jest błędna.** Mocniejszy model nadal nie zobaczy błędów specyficznych dla projektu, jeśli ich nie sprawdza.\n\n**Dlaczego B jest poprawna.** Jasne polecenia ułatwiają agentowi weryfikację.\n\n**Dlaczego C jest błędna.** Komentarze z recenzji same nie przenoszą się do przyszłych sesji.\n\n**Dlaczego D jest poprawna.** Uruchamianie sprawdzeń i naprawa błędów przed zakończeniem podnosi jakość za pierwszym podejściem.\n\n**Dlaczego E jest błędna.** Sztuczne ograniczenia zakresu blokują prawdziwe zadania i nie zapobiegają błędom lintera.\n\n**Jak rozpoznać.** „Wynik agenta nie przechodzi lintera/testów” → daj mu polecenia sprawdzające i każ je uruchomić przed zakończeniem.",
+      "difficulty": "hard"
     }
   ]
 }

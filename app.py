@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import json
 import random
+import re
 from pathlib import Path
 
 import streamlit as st
@@ -107,6 +108,33 @@ def load_bank(module_id: str) -> list[dict]:
     return _load_bank_file(QUESTIONS_DIR / f"{module_id}.json")
 
 
+@st.cache_data
+def load_glossary(path: Path) -> list[dict]:
+    if not path.exists():
+        return []
+    terms = json.loads(path.read_text(encoding="utf-8"))["terms"]
+    return [{**t, "rx": re.compile(t["match"], re.IGNORECASE)} for t in terms]
+
+
+def glossary_for(q: dict) -> list[dict]:
+    text = " ".join([q["question"], *q["options"].values()])
+    return [t for t in load_glossary(ROOT / "data" / "glossary.json") if t["rx"].search(text)]
+
+
+def show_polish_help(q: dict) -> None:
+    terms = glossary_for(q)
+    if not q.get("question_pl") and not terms:
+        return
+    with st.expander("🇵🇱 Pokaż po polsku + słowniczek"):
+        if q.get("question_pl"):
+            st.markdown(q["question_pl"])
+            for letter, text in q.get("options_pl", {}).items():
+                st.markdown(f"**{letter})** {text}")
+        if terms:
+            st.markdown("---\n**📖 Słowniczek**")
+            st.markdown("\n".join(f"- **{t['term']}** — {t['pl']}" for t in terms))
+
+
 def quiz_state(module_id: str, source: str) -> dict:
     all_quiz = st.session_state.setdefault("quiz", {})
     return all_quiz.setdefault(
@@ -183,6 +211,24 @@ def show_exam_focus() -> None:
 
 DIFFICULTY_ALL = "Wszystkie / All"
 DIFFICULTY_LABELS = {"standard": "Standardowe / Standard", "hard": "Trudne / Hard"}
+
+
+NUMBER_WORDS = {2: "two", 3: "three"}
+
+
+def is_multi(q: dict) -> bool:
+    """Pytanie typu 'Select two': correct to lista liter."""
+    return isinstance(q["correct"], list)
+
+
+def is_correct(q: dict, chosen) -> bool:
+    if is_multi(q):
+        return sorted(chosen or []) == sorted(q["correct"])
+    return chosen == q["correct"]
+
+
+def fmt_answer(ans) -> str:
+    return ", ".join(sorted(ans)) if isinstance(ans, list) else str(ans)
 
 
 def seen_ids(mid: str) -> set[str]:
@@ -265,7 +311,8 @@ def show_quiz() -> None:
                 st.rerun()
             return
         st.write("Pytania są losowane po jednym i nie powtarzają się w trakcie sesji. "
-                 "Pytania i odpowiedzi są po angielsku, wyjaśnienia po polsku i angielsku.")
+                 "Pytania i odpowiedzi są po angielsku (jak na egzaminie), wyjaśnienia po polsku i angielsku. "
+                 "Pod pytaniem z bazy jest panel „🇵🇱 Pokaż po polsku + słowniczek”.")
         if st.button("▶️ Rozpocznij quiz / Start", type="primary"):
             next_question(qs, source, difficulty)
             st.rerun()
@@ -275,17 +322,32 @@ def show_quiz() -> None:
     st.subheader(f"Question {qs['asked']}")
     level = q.get("difficulty", "standard")
     st.caption(f"Topic: {q['topic']} · {'🔥 Hard' if level == 'hard' else 'Standard'}")
-    st.markdown(f"**{q['question']}**")
+    st.markdown(q["question"])
+    show_polish_help(q)
 
     letters = list(q["options"])
-    choice = st.radio(
-        "Your answer",
-        letters,
-        format_func=lambda l: f"{l}) {q['options'][l]}",
-        index=letters.index(qs["chosen"]) if answered else None,
-        disabled=answered,
-        key=f"answer_{exam_id}_{module_id}_{source}_{qs['asked']}",
-    )
+    answer_key = f"answer_{exam_id}_{module_id}_{source}_{qs['asked']}"
+    if is_multi(q):
+        need = len(q["correct"])
+        st.markdown(f"**Select {NUMBER_WORDS.get(need, need)}.** / Zaznacz {need}.")
+        prev = set(qs["chosen"] or [])
+        picks = [
+            l for l in letters
+            if st.checkbox(f"{l}) {q['options'][l]}", value=l in prev,
+                           disabled=answered, key=f"{answer_key}_{l}")
+        ]
+        choice = picks if len(picks) == need else None
+        if not answered and picks and choice is None:
+            st.caption(f"Zaznaczono {len(picks)} z {need}.")
+    else:
+        choice = st.radio(
+            "Your answer",
+            letters,
+            format_func=lambda l: f"{l}) {q['options'][l]}",
+            index=letters.index(qs["chosen"]) if answered else None,
+            disabled=answered,
+            key=answer_key,
+        )
 
     if not answered:
         if st.button("✅ Sprawdź / Check", type="primary", disabled=choice is None):
@@ -300,15 +362,16 @@ def show_quiz() -> None:
                         return
             qs["chosen"] = choice
             qs["explanation"] = exp
-            if choice == q["correct"]:
+            if is_correct(q, choice):
                 qs["correct"] += 1
             st.rerun()
         return
 
-    if qs["chosen"] == q["correct"]:
-        st.success(f"✅ Dobrze! / Correct! Odpowiedź: {q['correct']}")
+    if is_correct(q, qs["chosen"]):
+        st.success(f"✅ Dobrze! / Correct! Odpowiedź: {fmt_answer(q['correct'])}")
     else:
-        st.error(f"❌ Źle / Wrong. Wybrano {qs['chosen']}, poprawna: {q['correct']}")
+        st.error(f"❌ Źle / Wrong. Wybrano {fmt_answer(qs['chosen'])}, "
+                 f"poprawna: {fmt_answer(q['correct'])}")
 
     tab_pl, tab_en = st.tabs(["🇵🇱 Wyjaśnienie (PL)", "🇬🇧 Explanation (EN)"])
     with tab_pl:

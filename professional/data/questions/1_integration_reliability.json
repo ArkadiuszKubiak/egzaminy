@@ -3,603 +3,546 @@
   "questions": [
     {
       "id": "p1-q01",
-      "topic": "Web search allowed_domains",
-      "question": "A compliance assistant must answer tax questions using only the national tax authority's website and your own help center. Which configuration enforces this?",
+      "topic": "Which errors to retry",
+      "question": "An insurance claims-intake service calls the Messages API through an in-house HTTP client that retries every failed call five times at a fixed one-second interval, including 400 invalid_request_error and 401 authentication_error responses, and ignores all response headers. During a provider overload last week the retries tripled outbound traffic, and malformed requests from a new form version were each retried five times, inflating the error dashboards. The team is replacing the client's retry policy. Which policy best fits?",
+      "question_pl": "Serwis przyjmowania zgłoszeń szkód w firmie ubezpieczeniowej wywołuje Messages API przez własnego klienta HTTP, który ponawia każde nieudane wywołanie pięć razy w stałym odstępie jednej sekundy, także odpowiedzi 400 invalid_request_error i 401 authentication_error, i ignoruje wszystkie nagłówki odpowiedzi. Podczas przeciążenia u dostawcy w zeszłym tygodniu ponowienia potroiły ruch wychodzący, a błędnie zbudowane żądania z nowej wersji formularza były ponawiane po pięć razy, zawyżając dashboardy błędów. Zespół wymienia politykę ponowień w kliencie. Która polityka pasuje najlepiej?",
       "options": {
-        "A": "Add a system-prompt rule: 'Only use official government sources when searching.'",
-        "B": "Set allowed_domains on the web_search tool to the tax authority's domain and your help-center domain.",
-        "C": "Set blocked_domains to a long list of known low-quality sites, forums and content farms so they never appear in results.",
-        "D": "Lower effort so the model performs fewer, more conservative searches."
+        "A": "Retry every error five times but stretch the fixed interval to ten seconds, so retries stop piling up while the provider is overloaded.",
+        "B": "Retry only connection errors, timeouts, 408, 409, 429 and 5xx, honor retry-after, and back off exponentially with jitter and a cap.",
+        "C": "Retry only 529 overloaded errors, and treat every 429 as a permanent failure that the caller has to resubmit by hand later.",
+        "D": "Stop retrying in the client entirely, and let claimants press the submit button again whenever an intake request fails."
+      },
+      "options_pl": {
+        "A": "Ponawiaj każdy błąd pięć razy, ale wydłuż stały odstęp do dziesięciu sekund, żeby ponowienia nie piętrzyły się podczas przeciążenia dostawcy.",
+        "B": "Ponawiaj tylko błędy połączenia, timeouty, 408, 409, 429 i 5xx, respektuj retry-after i stosuj wykładnicze wycofanie (backoff) z jitterem i limitem.",
+        "C": "Ponawiaj tylko błędy 529 overloaded, a każdy 429 traktuj jako trwałą porażkę, którą wywołujący musi później ręcznie wysłać ponownie.",
+        "D": "Całkowicie przestań ponawiać w kliencie i pozwól zgłaszającym ponownie kliknąć „wyślij”, gdy zgłoszenie się nie powiedzie."
       },
       "correct": "B",
-      "explanation_pl": "Poprawna jest **B**: `allowed_domains` to mechanizm po stronie API, który ogranicza wyszukiwanie do wskazanych serwisów (z subdomenami). **A**: prośba w prompcie nie jest egzekwowana. **C**: lista blokad nigdy nie będzie kompletna, więc inne strony nadal mogą trafić do wyników. **D**: `effort` nie ma nic wspólnego ze źródłami.",
-      "explanation_en": "**B** is correct: `allowed_domains` is an API-side mechanism that restricts search to the listed sites (subdomains included). **A**: a prompt request isn't enforced. **C**: a blocklist is never complete, so other sites can still appear in results. **D**: `effort` has nothing to do with sources.",
+      "explanation_en": "**Reasoning.** Two faults combine: the client retries errors that can never succeed (400, 401 fail the same way every time) and it retries transient errors too aggressively (fixed interval, no retry-after). The standard policy, also used by the official SDKs, retries only transient classes (connection errors, 408, 409, 429, 5xx including 529), honors the server's retry-after hint and spreads retries with capped exponential backoff and jitter.\n\n**Why A is incorrect.** A longer fixed interval still retries 400s and 401s that will fail every time, and synchronized fixed waits still hit the provider in waves.\n\n**Why B is correct.** It separates permanent from transient errors and paces the transient ones, which fixes both symptoms in the stem.\n\n**Why C is incorrect.** 429 is a transient error that should be retried after retry-after; treating it as permanent pushes work onto users.\n\n**Why D is incorrect.** Removing retries turns every brief overload into a user-visible failure; the fix is a correct policy, not no policy.\n\n**Exam cue.** 'Retries everything' → retry only transient errors, honor retry-after, exponential backoff with jitter and a cap.",
+      "explanation_pl": "**Uzasadnienie.** Łączą się dwa błędy: klient ponawia błędy, które nigdy się nie udadzą (400 i 401 zawsze kończą się tak samo), a błędy przejściowe ponawia zbyt agresywnie (stały odstęp, ignorowanie retry-after). Standardowa polityka, stosowana też w oficjalnych SDK, ponawia tylko klasy przejściowe (błędy połączenia, 408, 409, 429, 5xx z 529), respektuje retry-after i rozkłada ponowienia wykładniczym backoffem z jitterem i limitem.\n\n**Dlaczego A jest błędna.** Dłuższy stały odstęp dalej ponawia 400 i 401, które zawsze zawiodą, a zsynchronizowane stałe odczekania nadal uderzają w dostawcę falami.\n\n**Dlaczego B jest poprawna.** Oddziela błędy trwałe od przejściowych i odpowiednio rozkłada w czasie te przejściowe. To usuwa oba objawy ze scenariusza.\n\n**Dlaczego C jest błędna.** 429 to błąd przejściowy, który należy ponowić po czasie z retry-after. Traktowanie go jako trwałego przerzuca pracę na użytkowników.\n\n**Dlaczego D jest błędna.** Brak ponowień zamienia każde krótkie przeciążenie w błąd widoczny dla użytkownika. Rozwiązaniem jest poprawna polityka, a nie jej brak.\n\n**Jak rozpoznać.** „Ponawia wszystko” → ponawiaj tylko błędy przejściowe, respektuj retry-after, backoff wykładniczy z jitterem i limitem.",
       "difficulty": "standard"
     },
     {
       "id": "p1-q02",
-      "topic": "Web search max_uses",
-      "question": "Your research feature occasionally triggers 15+ web searches for a single question, blowing up per-request cost. What is the most direct control?",
+      "topic": "429 from a spend limit",
+      "question": "A marketing-content SaaS runs an overnight generation job. At 01:10 on the last day of the month every request began returning 429. None of the responses carried a retry-after header, the error message referred to the organization's spend limit, and the job's backoff loop kept retrying until 07:00 without one success. Token and request usage were far below the published rate limits. What should the job's error handling do differently?",
+      "question_pl": "Firma SaaS do treści marketingowych uruchamia nocne zadanie generowania. O 01:10 ostatniego dnia miesiąca każde żądanie zaczęło zwracać 429. Żadna odpowiedź nie miała nagłówka retry-after, komunikat błędu odnosił się do limitu wydatków organizacji, a pętla backoff ponawiała do 07:00 bez ani jednego sukcesu. Zużycie tokenów i liczba żądań były daleko poniżej opublikowanych limitów szybkości. Co obsługa błędów zadania powinna robić inaczej?",
       "options": {
-        "A": "Reduce max_tokens to 512 so the response ends sooner.",
-        "B": "Set max_uses on the web_search tool to cap the number of searches per request.",
-        "C": "Switch from web_search to web_fetch, which is free.",
-        "D": "Add 'search at most twice, and only when the answer is not already in the conversation' to the user message."
+        "A": "Recognize 429s that report a spend limit, stop retrying them, alert the account owner, and resume only once the limit is raised or resets.",
+        "B": "Treat every 429 as a short request-rate burst and retry it with a shorter wait, since the backlog has to clear before morning.",
+        "C": "Switch the job to the Message Batches API whenever 429s persist, since batches are processed under their own rate limits.",
+        "D": "Rotate to a second API key in the same organization whenever retries keep failing for more than ten minutes in a row."
       },
-      "correct": "B",
-      "explanation_pl": "Poprawna jest **B**: `max_uses` twardo ogranicza liczbę wyszukiwań w zapytaniu, a więc koszt. **A**: `max_tokens` ucina odpowiedź, ale nie ogranicza wyszukiwań i daje urwany wynik. **C**: web fetch też kosztuje (tokeny treści) i pobiera tylko URL-e obecne już w rozmowie. **D**: instrukcja jest mniej pewna niż parametr.",
-      "explanation_en": "**B** is correct: `max_uses` hard-caps the number of searches per request, and with it the cost. **A**: `max_tokens` truncates the answer but doesn't limit searches, and yields a cut-off result. **C**: web fetch also costs (content tokens) and only fetches URLs already in the conversation. **D**: an instruction is less reliable than a parameter.",
-      "difficulty": "standard"
+      "options_pl": {
+        "A": "Rozpoznawać 429 zgłaszające limit wydatków, przestać je ponawiać, powiadomić właściciela konta i wznowić dopiero po podniesieniu lub zresetowaniu limitu.",
+        "B": "Traktować każdy 429 jako krótki skok liczby żądań i ponawiać z krótszym czekaniem, bo zaległości muszą zniknąć przed rankiem.",
+        "C": "Przełączać zadanie na Message Batches API, gdy 429 się utrzymują, bo batche są przetwarzane w ramach własnych limitów.",
+        "D": "Przechodzić na drugi klucz API w tej samej organizacji, gdy ponowienia zawodzą dłużej niż dziesięć minut z rzędu."
+      },
+      "correct": "A",
+      "explanation_en": "**Reasoning.** Not every 429 is transient. A rate-limit 429 carries retry-after and clears within seconds or minutes; a 429 caused by reaching the organization's spend limit carries no retry-after and keeps failing until the limit is raised or the period resets. The evidence (no retry-after, spend-limit message, usage far below rate limits) points to the second case, so retrying only burns time and hides the real problem.\n\n**Why A is correct.** It classifies the error by its cause, stops futile retries and routes the issue to a human who can change the limit.\n\n**Why B is incorrect.** Shorter waits retry faster against a condition that does not clear with time.\n\n**Why C is incorrect.** The spend limit applies to the organization, so batch requests are refused for the same reason.\n\n**Why D is incorrect.** Spend and rate limits apply at organization level; another key in the same organization changes nothing.\n\n**Exam cue.** 429 without retry-after + 'spend limit' + usage below rate limits → stop retrying, alert, raise the limit.",
+      "explanation_pl": "**Uzasadnienie.** Nie każdy błąd 429 jest przejściowy. 429 z limitu szybkości ma nagłówek retry-after i mija po sekundach lub minutach. 429 wynikający z osiągnięcia limitu wydatków organizacji nie ma retry-after i powtarza się do czasu podniesienia limitu albo rozpoczęcia nowego okresu. Dowody (brak retry-after, komunikat o limicie wydatków, zużycie daleko poniżej limitów szybkości) wskazują na drugi przypadek, więc ponawianie tylko marnuje czas i ukrywa prawdziwy problem.\n\n**Dlaczego A jest poprawna.** Klasyfikuje błąd po przyczynie, zatrzymuje bezcelowe ponowienia i przekazuje sprawę człowiekowi, który może zmienić limit.\n\n**Dlaczego B jest błędna.** Krótsze odczekanie tylko szybciej ponawia żądania wobec stanu, który nie mija z czasem.\n\n**Dlaczego C jest błędna.** Limit wydatków dotyczy całej organizacji, więc żądania wsadowe zostaną odrzucone z tego samego powodu.\n\n**Dlaczego D jest błędna.** Limity wydatków i szybkości działają na poziomie organizacji. Inny klucz w tej samej organizacji niczego nie zmienia.\n\n**Jak rozpoznać.** 429 bez retry-after + „spend limit” + zużycie poniżej limitów szybkości → przestań ponawiać, zaalarmuj, podnieś limit.",
+      "difficulty": "hard"
     },
     {
       "id": "p1-q03",
-      "topic": "Web search error handling",
-      "question": "Your code iterates over web_search_tool_result.content as a list and occasionally crashes, though the HTTP status was 200. What is happening?",
+      "topic": "Per-tenant retry budgets and breakers",
+      "question": "An e-signature platform summarizes contracts for 300 customer organizations through one worker pool with a shared retry budget and a single circuit breaker. Yesterday one customer began uploading 900-page scanned contracts. Traces show those requests failing with 400 invalid_request_error ('prompt is too long') and being retried until the shared budget ran out, after which the breaker opened for every customer for 15 minutes. The breaker has protected the platform well during past 529 overload events. Which two changes together contain one customer's failures without weakening protection for the whole platform?",
+      "question_pl": "Platforma podpisów elektronicznych streszcza umowy dla 300 organizacji klientów przez jedną pulę workerów ze wspólnym budżetem ponowień i jednym circuit breakerem. Wczoraj jeden klient zaczął wgrywać 900-stronicowe zeskanowane umowy. Trace'y pokazują, że te żądania kończą się błędem 400 invalid_request_error („prompt is too long”) i są ponawiane aż do wyczerpania wspólnego budżetu, po czym breaker otworzył się dla wszystkich klientów na 15 minut. Breaker dobrze chronił platformę podczas wcześniejszych przeciążeń 529. Które dwie zmiany razem ograniczą awarie jednego klienta, nie osłabiając ochrony całej platformy?",
       "options": {
-        "A": "The SDK is returning a streaming chunk instead of a final message.",
-        "B": "The tool was silently disabled for your organization mid-request, so the API returns HTTP 200 with content set to null instead of an error.",
-        "C": "The model hallucinated a malformed tool result that the API forwarded unchanged.",
-        "D": "On a search error, content is a single error object (e.g. with an error_code), not a list of results."
+        "A": "Fail invalid-request errors immediately without retrying, and keep capped backoff only for transient errors such as 429, 529 and 5xx.",
+        "B": "Raise the shared retry budget tenfold and halve the breaker's open period, so one customer's burst cannot drain it as quickly.",
+        "C": "Keep a retry budget and breaker state per customer, plus a service-wide breaker that trips only on provider-side failures.",
+        "D": "Remove the circuit breaker and rely on a 30-second per-request timeout, since the breaker turned one customer's problem into an outage.",
+        "E": "Email the customer a page limit for uploads, and add that limit to the onboarding guide that every new customer receives."
       },
-      "correct": "D",
-      "explanation_pl": "Poprawna jest **D**: błędy narzędzi serwerowych nie rzucają wyjątku. Przy sukcesie `content` jest listą wyników, przy błędzie pojedynczym obiektem z `error_code` (np. `max_uses_exceeded`). Sprawdź typ przed iteracją. **A**, **B** i **C** opisują mechanizmy, które tak nie działają.",
-      "explanation_en": "**D** is correct: server-tool errors don't raise. On success `content` is a list of results; on error it's a single object with an `error_code` (e.g. `max_uses_exceeded`). Check the type before iterating. **A**, **B** and **C** describe mechanisms that don't work that way.",
-      "difficulty": "standard"
+      "options_pl": {
+        "A": "Natychmiast kończ błędy invalid-request bez ponawiania, a ograniczony backoff stosuj tylko dla błędów przejściowych, takich jak 429, 529 i 5xx.",
+        "B": "Zwiększ wspólny budżet ponowień dziesięciokrotnie i skróć o połowę czas otwarcia breakera, żeby skok jednego klienta nie wyczerpał go tak szybko.",
+        "C": "Prowadź budżet ponowień i stan breakera osobno dla każdego klienta oraz breaker dla całej usługi, który reaguje tylko na awarie po stronie dostawcy.",
+        "D": "Usuń circuit breaker i polegaj na 30-sekundowym timeoucie na żądanie, bo breaker zamienił problem jednego klienta w awarię wszystkich.",
+        "E": "Wyślij klientowi e-mail z limitem stron dla wgrywanych plików i dodaj ten limit do przewodnika onboardingowego dla nowych klientów."
+      },
+      "correct": [
+        "A",
+        "C"
+      ],
+      "explanation_en": "**Reasoning.** Requests that can never succeed were retried, and their failures were counted against a budget and a breaker shared by all customers. Failing non-retryable errors at once removes the wasted retries; per-customer budgets and breakers keep one customer's failures inside that customer, while a service-wide breaker on provider-side errors keeps the protection that has worked during overloads.\n\n**Why A is correct.** A 'prompt is too long' 400 fails identically on every attempt, so returning it immediately stops the budget drain, while transient errors still get bounded retries.\n\n**Why B is incorrect.** A bigger budget admits more doomed retries, and a shorter open period weakens protection during real overloads.\n\n**Why C is correct.** Isolation per customer contains the blast radius, and the service-wide breaker still trips on the provider failures it exists for.\n\n**Why D is incorrect.** Removing the breaker discards protection the team already relies on during 529 events.\n\n**Why E is incorrect.** Guidance depends on customer behavior and does not stop the client from retrying requests that cannot succeed.\n\n**Exam cue.** 'One tenant caused an outage for all' → don't retry 4xx + per-tenant isolation, keep the global breaker for provider failures.",
+      "explanation_pl": "**Uzasadnienie.** Ponawiano żądania, które nigdy nie mogły się udać, a ich błędy obciążały budżet i bezpiecznik wspólne dla wszystkich klientów. Natychmiastowe zwracanie błędów nieponawialnych usuwa zbędne ponowienia. Budżety i bezpieczniki per klient zamykają awarie jednego klienta w jego obrębie, a bezpiecznik globalny reagujący tylko na błędy po stronie dostawcy zachowuje ochronę, która sprawdziła się przy przeciążeniach.\n\n**Dlaczego A jest poprawna.** Błąd 400 „prompt is too long” przy każdej próbie kończy się tak samo, więc natychmiastowe zwrócenie go zatrzymuje drenowanie budżetu. Błędy przejściowe nadal mają ograniczone ponowienia.\n\n**Dlaczego B jest błędna.** Większy budżet przepuszcza więcej skazanych na porażkę ponowień, a krótsze otwarcie bezpiecznika osłabia ochronę przy prawdziwych przeciążeniach.\n\n**Dlaczego C jest poprawna.** Izolacja per klient ogranicza zasięg awarii, a bezpiecznik globalny nadal działa przy błędach dostawcy, do których został stworzony.\n\n**Dlaczego D jest błędna.** Usunięcie bezpiecznika odbiera ochronę, na której zespół polega podczas zdarzeń 529.\n\n**Dlaczego E jest błędna.** Wytyczne zależą od zachowania klienta i nie powstrzymują klienta HTTP przed ponawianiem żądań, które nie mogą się udać.\n\n**Jak rozpoznać.** „Jeden tenant wywołał awarię u wszystkich” → nie ponawiaj 4xx + izolacja per tenant, globalny bezpiecznik tylko na błędy dostawcy.",
+      "difficulty": "hard"
     },
     {
       "id": "p1-q04",
-      "topic": "Web fetch scope",
-      "question": "An agent with web_fetch enabled is asked to 'read the latest pricing page' but no URL appears anywhere in the conversation. What should you expect?",
+      "topic": "Catching tool-selection regressions on a shared MCP server",
+      "question": "A data-platform team runs a remote MCP server used by agents in 45 analytics teams. Last week's release added an export_dataset tool whose description overlaps heavily with the existing query_dataset tool, and it reached every team at once. Within a day, traces showed agents calling the slow, expensive export_dataset for simple lookup questions, and several teams' dashboards timed out. The release had passed the server's tests, which validate each tool's input schema and response format. Which two release practices together catch this kind of regression before it reaches every team?",
+      "question_pl": "Zespół platformy danych utrzymuje zdalny serwer MCP używany przez agentów 45 zespołów analitycznych. W zeszłym tygodniu wydanie dodało narzędzie export_dataset, którego opis mocno pokrywa się z istniejącym query_dataset, i trafiło ono do wszystkich zespołów naraz. W ciągu doby trace'y pokazały, że agenci wywołują wolne i drogie export_dataset przy prostych pytaniach o dane, a dashboardy kilku zespołów przekraczały limity czasu. Wydanie przeszło testy serwera, które sprawdzają schemat wejścia i format odpowiedzi każdego narzędzia. Które dwie praktyki wydawnicze razem wyłapią taką regresję, zanim dotrze do wszystkich zespołów?",
       "options": {
-        "A": "Web fetch will infer the most likely pricing URL from the company name and retrieve it, then cite the guessed page in the answer.",
-        "B": "Web fetch can only fetch URLs already present in the conversation; pair it with web_search to discover the URL first.",
-        "C": "Web fetch will fail with a 400 error for the whole request.",
-        "D": "Web fetch will automatically fall back to the cached version of the page."
+        "A": "Pin every team's agents to the previous server version permanently, and require a written request before any team receives new tools.",
+        "B": "Before each release, run a labelled set of representative prompts against the new tool catalog and score whether agents pick the expected tool.",
+        "C": "Add schema tests for the new tool's optional parameters and error codes, so that any contract change makes the server's build fail.",
+        "D": "Release to a few teams first, compare their traces for shifts in which tools agents select, and widen the rollout only if selection holds.",
+        "E": "Announce each new tool in release notes, and ask every team to add guidance on when to use it to their agents' system prompts."
       },
-      "correct": "B",
-      "explanation_pl": "Poprawna jest **B**: web fetch pobiera wyłącznie adresy URL, które już są w rozmowie (podane przez użytkownika albo znalezione przez web search). To także zabezpieczenie przed eksfiltracją przez URL-e wymyślone przez model. **A**: narzędzie nie zgaduje adresów. **C**: nie ma błędu 400 dla całego zapytania. **D**: nie ma automatycznego fallbacku do cache.",
-      "explanation_en": "**B** is correct: web fetch only retrieves URLs already present in the conversation (supplied by the user or found by web search). This also guards against exfiltration via model-invented URLs. **A**: the tool doesn't guess addresses. **C**: there's no 400 for the whole request. **D**: there's no automatic fallback to a cache.",
-      "difficulty": "standard"
+      "options_pl": {
+        "A": "Na stałe przypnij agentów każdego zespołu do poprzedniej wersji serwera i wymagaj pisemnego wniosku, zanim zespół dostanie nowe narzędzia.",
+        "B": "Przed każdym wydaniem uruchom oznaczony zestaw reprezentatywnych promptów na nowym katalogu narzędzi i oceń, czy agenci wybierają oczekiwane narzędzie.",
+        "C": "Dodaj testy schematu dla opcjonalnych parametrów i kodów błędów nowego narzędzia, żeby każda zmiana kontraktu psuła build serwera.",
+        "D": "Wydaj najpierw kilku zespołom, porównaj ich trace'y pod kątem zmian w wyborze narzędzi i poszerzaj wdrożenie tylko, jeśli wybór się utrzymuje.",
+        "E": "Ogłaszaj każde nowe narzędzie w release notes i poproś zespoły o dopisanie do promptów systemowych agentów, kiedy go używać."
+      },
+      "correct": [
+        "B",
+        "D"
+      ],
+      "explanation_en": "**Reasoning.** Agents choose tools by reading names and descriptions, so adding or rewording a tool can change which tool gets called without touching any schema. Contract tests cannot see that. A tool-selection eval on labelled prompts catches shifts those prompts cover before release, and a staged rollout watching selection in traces catches the rest while only a few teams are exposed.\n\n**Why A is incorrect.** Freezing teams on an old version blocks legitimate improvements and does not test selection at all.\n\n**Why B is correct.** It measures the behavior that descriptions steer, tool choice, before any team receives the change.\n\n**Why C is incorrect.** The release already passed contract tests; more of them still do not exercise how agents read descriptions.\n\n**Why D is correct.** A canary limits exposure and uses real traces to spot selection shifts the eval missed.\n\n**Why E is incorrect.** It pushes coordination onto 45 teams and tests nothing before the change takes effect.\n\n**Exam cue.** 'Description change broke tool choice, schema tests passed' → tool-selection eval + staged rollout watching traces.",
+      "explanation_pl": "**Uzasadnienie.** Agenci wybierają narzędzia na podstawie nazw i opisów, więc dodanie lub przeredagowanie narzędzia może zmienić wybór bez zmiany jakiegokolwiek schematu. Testy kontraktu tego nie widzą. Ewaluacja wyboru narzędzi na oznaczonych promptach wyłapuje przed wydaniem zmiany, które te prompty pokrywają. Stopniowe wdrożenie z obserwacją wyboru w trace'ach wyłapuje resztę, gdy narażonych jest tylko kilka zespołów.\n\n**Dlaczego A jest błędna.** Zamrożenie zespołów na starej wersji blokuje uzasadnione ulepszenia i w ogóle nie testuje wyboru narzędzi.\n\n**Dlaczego B jest poprawna.** Mierzy zachowanie sterowane opisami, czyli wybór narzędzia, zanim zmiana trafi do jakiegokolwiek zespołu.\n\n**Dlaczego C jest błędna.** Wydanie już przeszło testy kontraktu. Kolejne takie testy nadal nie sprawdzają, jak agenci czytają opisy.\n\n**Dlaczego D jest poprawna.** Canary ogranicza zasięg i na podstawie prawdziwych trace'ów wykrywa przesunięcia wyboru, których ewaluacja nie pokryła.\n\n**Dlaczego E jest błędna.** Przerzuca koordynację na 45 zespołów i niczego nie testuje, zanim zmiana zacznie działać.\n\n**Jak rozpoznać.** „Zmiana opisu zepsuła wybór narzędzia, testy schematu przeszły” → ewaluacja wyboru narzędzi + stopniowe wdrożenie z obserwacją trace'ów.",
+      "difficulty": "hard"
     },
     {
       "id": "p1-q05",
-      "topic": "Citations for grounded answers",
-      "question": "Legal reviewers need to verify every statement your web-grounded assistant makes. What should the product do?",
+      "topic": "Versioned prompt releases",
+      "question": "A commercial insurer's underwriting assistant keeps its prompts inside a monolithic application that deploys once a month. Last month a prompt change produced overly cautious quotes, and rolling it back also reverted an unrelated billing fix shipped in the same deployment. The state regulator now requires the insurer to show which instructions produced each quote, and the team wants to ship or revert a prompt within a day. Which change best meets these needs?",
+      "question_pl": "Asystent underwritingu w ubezpieczycielu komercyjnym trzyma prompty w monolitycznej aplikacji wdrażanej raz w miesiącu. W zeszłym miesiącu zmiana promptu dała zbyt ostrożne wyceny, a jej wycofanie cofnęło też niezwiązaną poprawkę rozliczeń z tego samego wdrożenia. Regulator wymaga teraz wykazania, które instrukcje dały każdą wycenę, a zespół chce wydawać lub wycofywać prompt w ciągu doby. Która zmiana najlepiej spełnia te potrzeby?",
       "options": {
-        "A": "Ask the model to append a confidence percentage to each sentence.",
-        "B": "Store the full search results in a database so reviewers can search them later.",
-        "C": "Display and log the citations (URL, title, cited text) returned with grounded answers, and flag claims without a citation.",
-        "D": "Re-run every query twice and show the answer only when both runs match exactly."
+        "A": "Keep prompts in the monolith but ship each prompt change in its own monthly deployment, so a rollback only touches that one change.",
+        "B": "Write the full prompt text into the application log for every quote, so the regulator can search the logs for the instructions used.",
+        "C": "Release prompts as versioned artifacts outside the monolith with one-step rollback, and record the prompt version on every quote.",
+        "D": "Let senior underwriters edit prompts in an admin console where changes go live immediately, without waiting for a deployment."
+      },
+      "options_pl": {
+        "A": "Zostaw prompty w monolicie, ale wydawaj każdą zmianę promptu w osobnym miesięcznym wdrożeniu, żeby wycofanie dotyczyło tylko jej.",
+        "B": "Zapisuj pełny tekst promptu w logu aplikacji przy każdej wycenie, żeby regulator mógł przeszukać logi pod kątem użytych instrukcji.",
+        "C": "Wydawaj prompty jako wersjonowane artefakty poza monolitem z wycofaniem jednym krokiem i zapisuj wersję promptu przy każdej wycenie.",
+        "D": "Pozwól starszym underwriterom edytować prompty w konsoli admina, gdzie zmiany działają od razu, bez czekania na wdrożenie."
       },
       "correct": "C",
-      "explanation_pl": "Poprawna jest **C**: cytaty wiążą każde twierdzenie z konkretnym źródłem, a ich logowanie umożliwia audyt. Twierdzenia bez cytatu warto oznaczać. **A**: procent pewności podany przez model nie jest weryfikowalny. **B**: same wyniki nie pokazują, które zdanie skąd pochodzi. **D**: wyniki są niedeterministyczne, a zgodność dwóch odpowiedzi nie dowodzi poprawności.",
-      "explanation_en": "**C** is correct: citations tie each claim to a specific source, and logging them enables audit. Claims without a citation should be flagged. **A**: a model-stated confidence percentage isn't verifiable. **B**: raw results don't show which sentence came from where. **D**: output is non-deterministic, and two matching answers don't prove correctness.",
+      "explanation_en": "**Reasoning.** Prompts and code share one release unit, so neither can move without the other. Versioned prompt artifacts with their own release path let a prompt ship or roll back alone within a day, and stamping the version on every quote gives the regulator a direct link from each decision to the instructions behind it.\n\n**Why A is incorrect.** Prompt changes remain tied to the monthly cycle, missing the one-day goal, and nothing records which prompt produced a quote.\n\n**Why B is incorrect.** Logging text helps tracing, but prompts still ship with the monolith, so rollbacks still drag unrelated fixes along.\n\n**Why C is correct.** Independent versioned releases meet the speed goal, and the recorded version answers the regulator for every quote.\n\n**Why D is incorrect.** Instant edits remove versioning, review and rollback, so nobody can prove which wording produced a past quote.\n\n**Exam cue.** 'Prompt change tied to app release' + 'auditors ask which prompt' → prompt registry with versions + version stored per decision.",
+      "explanation_pl": "**Uzasadnienie.** Prompty i kod tworzą jedną jednostkę wydania, więc żadne z nich nie może się zmienić bez drugiego. Wersjonowane artefakty promptów z własną ścieżką wydań pozwalają wydać lub wycofać prompt osobno w ciągu dnia. Zapisanie wersji przy każdej wycenie daje regulatorowi bezpośrednie powiązanie każdej decyzji z instrukcjami, które za nią stały.\n\n**Dlaczego A jest błędna.** Zmiany promptów pozostają związane z miesięcznym cyklem, więc cel jednego dnia nie jest spełniony. Nic też nie zapisuje, który prompt wygenerował wycenę.\n\n**Dlaczego B jest błędna.** Logowanie tekstu pomaga w śledzeniu, ale prompty nadal są wydawane razem z monolitem, więc wycofanie dalej pociąga za sobą niezwiązane poprawki.\n\n**Dlaczego C jest poprawna.** Niezależne, wersjonowane wydania spełniają cel szybkości, a zapisana wersja odpowiada regulatorowi dla każdej wyceny.\n\n**Dlaczego D jest błędna.** Natychmiastowe edycje usuwają wersjonowanie, przegląd i rollback, więc nikt nie udowodni, które sformułowanie dało dawną wycenę.\n\n**Jak rozpoznać.** „Zmiana promptu związana z wydaniem aplikacji” + „audytorzy pytają, który prompt” → rejestr promptów z wersjami + wersja zapisana przy każdej decyzji.",
       "difficulty": "standard"
     },
     {
       "id": "p1-q06",
-      "topic": "Prompts as code",
-      "question": "A product manager edits the production system prompt directly in an admin panel; a typo breaks JSON formatting for an hour. Which practice prevents this class of incident?",
+      "topic": "Model version parity across routes",
+      "question": "A multinational bank serves EU clients through the Claude API directly and US clients through Claude on a cloud platform, behind one internal gateway that maps the name summarizer-default to a model identifier on each route. After a routine gateway update, US relationship managers began receiving summaries that are longer and structured differently. A config diff shows the US route now resolves to a newer model version than the EU route. Which change best prevents a repeat?",
+      "question_pl": "Międzynarodowy bank obsługuje klientów z UE przez Claude API bezpośrednio, a klientów z USA przez Claude na platformie chmurowej, za jedną wewnętrzną bramką, która mapuje nazwę summarizer-default na identyfikator modelu na każdej trasie. Po rutynowej aktualizacji bramki opiekunowie klientów w USA zaczęli dostawać dłuższe i inaczej zbudowane streszczenia. Diff konfiguracji pokazuje, że trasa USA wskazuje teraz nowszą wersję modelu niż trasa UE. Która zmiana najlepiej zapobiegnie powtórce?",
       "options": {
-        "A": "Keep prompts in version control, review changes, and deploy them through the pipeline with an eval gate.",
-        "B": "Restrict prompt edits to business hours so engineers are available.",
-        "C": "Increase max_retries on the client so that any malformed JSON outputs are automatically retried until a parseable response comes back.",
-        "D": "Switch to a larger model, which tolerates typos better."
+        "A": "Add strict length and structure instructions to the system prompt, so that both regions get the same style whatever model serves them.",
+        "B": "Compare customer satisfaction by region every month, and alert the team when US and EU scores diverge by more than five points.",
+        "C": "Freeze the gateway configuration, so no route can change after today without written approval from a vice president.",
+        "D": "Pin each route to an explicit model version, and fail gateway releases whose routes resolve to different versions or fail shared evals."
       },
-      "correct": "A",
-      "explanation_pl": "Poprawna jest **A**: zmiana promptu to wdrożenie. Wersjonowanie, review i bramka ewaluacyjna (np. test poprawności JSON) wyłapią błąd przed produkcją, a w razie problemu pozwolą na rollback. **B**: godziny pracy nie zapobiegają błędom. **C**: ponowienia nie naprawią błędnego promptu. **D**: większy model nie zastępuje procesu.",
-      "explanation_en": "**A** is correct: a prompt change is a deployment. Versioning, review and an eval gate (e.g. a JSON-validity test) catch the error before production and allow rollback if something slips through. **B**: business hours don't prevent errors. **C**: retries won't fix a broken prompt. **D**: a bigger model doesn't replace process.",
+      "options_pl": {
+        "A": "Dodaj do promptu systemowego ścisłe instrukcje długości i struktury, żeby oba regiony dostawały ten sam styl bez względu na model.",
+        "B": "Co miesiąc porównuj satysfakcję klientów według regionu i alarmuj, gdy wyniki USA i UE różnią się o więcej niż pięć punktów.",
+        "C": "Zamroź konfigurację bramki, żeby od dziś żadna trasa nie mogła się zmienić bez pisemnej zgody wiceprezesa.",
+        "D": "Przypnij każdą trasę do jawnej wersji modelu i blokuj wydania bramki, w których trasy wskazują różne wersje lub nie przechodzą wspólnych ewaluacji."
+      },
+      "correct": "D",
+      "explanation_en": "**Reasoning.** One internal name silently resolved to different model versions, and different versions format output differently. Pinning explicit versions and making the gateway release fail when routes diverge, or when shared format evals fail on any route, stops the mismatch at deploy time instead of after clients notice.\n\n**Why A is incorrect.** A stricter prompt treats one visible symptom while two model versions keep serving different clients.\n\n**Why B is incorrect.** A monthly comparison detects drift long after clients are affected and does not block a mismatched route from shipping.\n\n**Why C is incorrect.** Freezing locks in the current mismatch and blocks legitimate, tested upgrades.\n\n**Why D is correct.** Version checks catch unintended routing differences and shared evals catch behavioral regressions before release.\n\n**Exam cue.** 'Alias / mapping resolved to a different model' → pin explicit versions + release gate with evals per route.",
+      "explanation_pl": "**Uzasadnienie.** Jedna wewnętrzna nazwa po cichu wskazała różne wersje modelu, a różne wersje inaczej formatują odpowiedzi. Przypięcie jawnych wersji i blokowanie wydania bramki, gdy trasy się rozjeżdżają albo wspólne ewaluacje formatu nie przechodzą na którejś trasie, zatrzymuje rozbieżność przy wdrożeniu, a nie dopiero wtedy, gdy zauważą ją klienci.\n\n**Dlaczego A jest błędna.** Bardziej restrykcyjny prompt leczy jeden widoczny objaw, a dwie wersje modelu nadal obsługują różnych klientów.\n\n**Dlaczego B jest błędna.** Miesięczne porównanie wykrywa rozjazd długo po tym, jak dotknął klientów, i nie blokuje wydania rozbieżnej trasy.\n\n**Dlaczego C jest błędna.** Zamrożenie utrwala obecną rozbieżność i blokuje uzasadnione, przetestowane aktualizacje.\n\n**Dlaczego D jest poprawna.** Sprawdzanie wersji wyłapuje niezamierzone różnice w routingu, a wspólne ewaluacje wyłapują regresje zachowania przed wydaniem.\n\n**Jak rozpoznać.** „Alias lub mapowanie wskazało inny model” → przypnij jawne wersje + bramka wydania z ewaluacjami dla każdej trasy.",
       "difficulty": "standard"
     },
     {
       "id": "p1-q07",
-      "topic": "Pinning model IDs",
-      "question": "Why should a production integration reference an exact model ID such as claude-opus-5-5 rather than 'whatever is newest'?",
+      "topic": "Separating workloads under shared rate limits",
+      "question": "An online marketplace sends three workloads through one workspace: a live shopper assistant, a catalog-enrichment job whose results are needed within 36 hours, and fraud checks at checkout, each of which must return within 30 seconds. During a flash sale the shopper assistant receives 429 errors. Usage data shows catalog enrichment taking about half of the input tokens per minute while it runs, and fraud checks arriving in bursts of a few seconds that briefly take most of the rest. Which two changes together keep the shopper assistant responsive without making fraud checks miss their deadline?",
+      "question_pl": "Marketplace internetowy wysyła trzy obciążenia przez jeden workspace: asystenta kupujących na żywo, zadanie wzbogacania katalogu z wynikami potrzebnymi w ciągu 36 godzin oraz kontrole antyfraudowe przy kasie, z których każda musi wrócić w 30 sekund. Podczas wyprzedaży błyskawicznej asystent dostaje błędy 429. Dane zużycia pokazują, że wzbogacanie katalogu zabiera około połowy tokenów wejściowych na minutę, gdy działa, a kontrole antyfraudowe przychodzą w kilkusekundowych falach, które na chwilę zabierają większość reszty. Które dwie zmiany razem utrzymają responsywność asystenta, nie powodując spóźnień kontroli antyfraudowych?",
       "options": {
-        "A": "Exact model IDs are billed at a lower per-token rate than moving aliases, and they also receive priority capacity during peak hours.",
-        "B": "Exact IDs unlock higher rate limits.",
-        "C": "Only exact IDs support prompt caching.",
-        "D": "So behaviour changes only through a deliberate, reviewed and evaluated upgrade rather than silently."
+        "A": "Submit catalog enrichment through the Message Batches API, which processes it asynchronously under a separate set of rate limits.",
+        "B": "Raise the SDK retry count for shopper-assistant calls, so that requests rejected during the sale eventually succeed on a later try.",
+        "C": "Split catalog enrichment into runs every ten minutes, so that each run sends a smaller burst of requests during the flash sale.",
+        "D": "Lower max_tokens on shopper-assistant requests, so each conversation reserves less output-token capacity during the peak.",
+        "E": "Give fraud checks their own workspace with a rate-limit ceiling, and queue checks above it so each burst drains within seconds."
       },
-      "correct": "D",
-      "explanation_pl": "Poprawna jest **D**: przypięcie ID daje powtarzalność, a każda zmiana modelu przechodzi review, ewaluacje i stopniowy rollout. **A**, **B** i **C**: ani cena, ani limity, ani caching nie zależą od sposobu wskazania modelu.",
-      "explanation_en": "**D** is correct: pinning gives reproducibility, and every model change goes through review, evals and a staged rollout. **A**, **B** and **C**: neither price, rate limits nor caching depend on how the model is referenced.",
-      "difficulty": "standard"
+      "options_pl": {
+        "A": "Wysyłaj wzbogacanie katalogu przez Message Batches API, które przetwarza je asynchronicznie w ramach osobnego zestawu limitów.",
+        "B": "Zwiększ liczbę ponowień w SDK dla wywołań asystenta, żeby żądania odrzucone w czasie wyprzedaży w końcu się udały.",
+        "C": "Podziel wzbogacanie katalogu na przebiegi co dziesięć minut, żeby każdy wysyłał mniejszą falę żądań podczas wyprzedaży.",
+        "D": "Obniż max_tokens w żądaniach asystenta, żeby każda rozmowa rezerwowała mniej przepustowości tokenów wyjściowych w szczycie.",
+        "E": "Daj kontrolom antyfraudowym własny workspace z limitem szybkości i kolejkuj kontrole ponad nim, żeby każda fala rozładowała się w kilka sekund."
+      },
+      "correct": [
+        "A",
+        "E"
+      ],
+      "explanation_en": "**Reasoning.** Two workloads crowd out the assistant. Catalog enrichment can wait 36 hours, so the Message Batches API (asynchronous, its own rate limits, most batches finish within an hour, all within 24) takes it off the shared capacity. Fraud checks cannot wait long but their bursts are short; a workspace ceiling stops them from taking the assistant's share, and a queue spreads each burst over seconds instead of rejecting checks. Workspace limits are ceilings, not reservations.\n\n**Why A is correct.** Deferrable bulk work moves out of the real-time limit pool.\n\n**Why B is incorrect.** More retries add load to an exhausted limit and lengthen shoppers' waits.\n\n**Why C is incorrect.** Smaller, more frequent runs still draw on the same per-minute limit and do nothing about fraud bursts.\n\n**Why D is incorrect.** max_tokens does not count toward output-token rate limits, so lowering it frees no capacity, and the pressure is on input tokens anyway.\n\n**Why E is correct.** A capped workspace plus a queue contains fraud bursts while keeping each check within its deadline.\n\n**Exam cue.** 'Can wait hours' → Batches; 'bursty but latency-bound' → own workspace with a ceiling + queue.",
+      "explanation_pl": "**Uzasadnienie.** Dwa obciążenia wypychają asystenta. Wzbogacanie katalogu może czekać 36 godzin, więc Message Batches API (asynchroniczne, własne limity szybkości, większość wsadów kończy się w ciągu godziny, wszystkie w ciągu 24) zdejmuje je ze wspólnej puli. Kontrole fraudowe nie mogą długo czekać, ale ich skoki są krótkie. Limit workspace'u nie pozwala im zabrać udziału asystenta, a kolejka rozkłada każdy skok na kilka sekund zamiast odrzucać kontrole. Limity workspace'u są sufitami, a nie rezerwacjami.\n\n**Dlaczego A jest poprawna.** Odraczalna praca masowa wychodzi z puli limitów czasu rzeczywistego.\n\n**Dlaczego B jest błędna.** Więcej ponowień dokłada obciążenia do wyczerpanego limitu i wydłuża oczekiwanie kupujących.\n\n**Dlaczego C jest błędna.** Mniejsze, częstsze przebiegi nadal korzystają z tego samego limitu na minutę i nic nie robią z falami kontroli fraudowych.\n\n**Dlaczego D jest błędna.** max_tokens nie wlicza się do limitów tokenów wyjściowych, więc jego obniżenie nie zwalnia przepustowości. Poza tym presja dotyczy tokenów wejściowych.\n\n**Dlaczego E jest poprawna.** Workspace z sufitem i kolejka opanowują fale kontroli, a każda kontrola mieści się w swoim terminie.\n\n**Jak rozpoznać.** „Może czekać godziny” → Batches. „Falowe, ale z limitem czasu odpowiedzi” → osobny workspace z sufitem + kolejka.",
+      "difficulty": "hard"
     },
     {
       "id": "p1-q08",
-      "topic": "Eval gate in CI",
-      "question": "Which CI design best prevents prompt regressions from reaching production?",
+      "topic": "Full document in cache instead of RAG",
+      "question": "A university's admissions assistant answers applicant questions from a 55,000-token admissions handbook that is revised twice a year. The team's draft design adds a vector database, a chunking pipeline and a reranker. In testing, the assistant gave a wrong answer about application fee waivers: the retrieved chunk held the waiver rule, but the exception for international applicants sat in a chunk that was not retrieved. A trial that sends the full handbook with every question met the latency and cost targets. The team wants the simplest design that keeps answers grounded. Which approach best fits?",
+      "question_pl": "Asystent rekrutacyjny uczelni odpowiada kandydatom na podstawie podręcznika rekrutacji o długości 55 000 tokenów, aktualizowanego dwa razy w roku. Projekt zespołu zakłada bazę wektorową, potok dzielenia na fragmenty (chunking) i reranker. W testach asystent źle odpowiedział o zwolnieniu z opłaty rekrutacyjnej: pobrany fragment zawierał regułę zwolnienia, ale wyjątek dla kandydatów zagranicznych był w fragmencie, który nie został pobrany. Próba wysyłania całego podręcznika z każdym pytaniem spełniła cele opóźnienia i kosztu. Zespół chce najprostszego projektu, który utrzyma odpowiedzi ugruntowane w źródle. Które podejście pasuje najlepiej?",
       "options": {
-        "A": "Run unit tests with a mocked API on every PR; check model quality manually once per quarter.",
-        "B": "On every PR touching prompts, tools or model settings, run the eval suite and block merge if scores fall below the baseline beyond noise.",
-        "C": "Deploy every change and monitor user complaints for a week.",
-        "D": "Ask the model to self-assess whether the new prompt is better than the old one."
+        "A": "Add hybrid keyword search alongside the reranker, so that both a rule and its exception rank highly for fee-waiver questions.",
+        "B": "Send the whole handbook behind a prompt-cache breakpoint with citations enabled, so every answer sees each rule with its exceptions.",
+        "C": "Keep the retrieval design but double the chunk size, so a rule and its exceptions are more likely to land in the same chunk.",
+        "D": "Fine-tune a smaller model on the handbook text, so that the assistant answers from memory without any retrieval step at all."
+      },
+      "options_pl": {
+        "A": "Dodaj hybrydowe wyszukiwanie słów kluczowych obok rerankera, żeby zarówno reguła, jak i wyjątek wysoko się pozycjonowały.",
+        "B": "Wysyłaj cały podręcznik za punktem przerwania cache promptu z włączonymi cytatami, żeby każda odpowiedź widziała regułę wraz z wyjątkami.",
+        "C": "Zostaw wyszukiwanie, ale podwój rozmiar fragmentów, żeby reguła i jej wyjątki częściej trafiały do tego samego fragmentu.",
+        "D": "Dostrój (fine-tune) mniejszy model na tekście podręcznika, żeby asystent odpowiadał z pamięci bez wyszukiwania."
       },
       "correct": "B",
-      "explanation_pl": "Poprawna jest **B**: ewaluacje uruchamiane na każdej istotnej zmianie i blokujące merge to właściwa bramka. **A**: mockowane testy jednostkowe nie sprawdzają zachowania modelu, a kwartalna ręczna kontrola to za rzadko. **C**: skargi użytkowników to bardzo późny i zaszumiony sygnał. **D**: autoocena modelu jest stronnicza.",
-      "explanation_en": "**B** is correct: evals that run on every relevant change and block merge are the right gate. **A**: mocked unit tests don't check model behaviour, and a quarterly manual check is too rare. **C**: user complaints are a very late, noisy signal. **D**: model self-assessment is biased.",
+      "explanation_en": "**Reasoning.** Retrieval selects passages, so a rule whose exception lives elsewhere can be answered from half the text. A small, stable corpus that fits comfortably in context, with a trial already meeting cost and latency targets, does not need RAG: sending it whole puts every rule beside its exceptions, prompt caching keeps resending it cheap, and citations tie each answer to a passage.\n\n**Why A is incorrect.** More retrieval machinery adds complexity and still risks missing one of two related passages.\n\n**Why B is correct.** The whole document is always in view, caching controls cost, and citations keep answers verifiable.\n\n**Why C is incorrect.** Larger chunks make split rules less likely, not impossible, and keep the complexity the team wants to avoid.\n\n**Why D is incorrect.** Fine-tuning does not reliably make a model recall exact rules, cannot cite sources, and must be redone after each revision.\n\n**Exam cue.** 'Small, stable document' + 'full text met targets' + 'simplest' → whole document + prompt caching + citations, no RAG.",
+      "explanation_pl": "**Uzasadnienie.** Wyszukiwanie wybiera fragmenty, więc regułę, której wyjątek leży gdzie indziej, można zrealizować tylko na połowie tekstu. Mały, stabilny korpus, który swobodnie mieści się w kontekście, i próba, która już spełniła cele kosztu i opóźnienia, nie wymagają RAG. Wysłanie całości stawia każdą regułę obok jej wyjątków, prompt caching sprawia, że ponowne wysyłanie jest tanie, a cytaty wiążą każdą odpowiedź z fragmentem.\n\n**Dlaczego A jest błędna.** Więcej maszynerii wyszukiwania dodaje złożoności i nadal grozi pominięciem jednego z dwóch powiązanych fragmentów.\n\n**Dlaczego B jest poprawna.** Cały dokument jest zawsze widoczny, cache kontroluje koszt, a cytaty pozwalają weryfikować odpowiedzi.\n\n**Dlaczego C jest błędna.** Większe chunki zmniejszają ryzyko rozdzielenia reguły, ale go nie usuwają, i zostawiają złożoność, której zespół chce uniknąć.\n\n**Dlaczego D jest błędna.** Fine-tuning nie gwarantuje wiernego przywoływania dokładnych reguł, nie daje cytatów i trzeba go powtarzać po każdej zmianie podręcznika.\n\n**Jak rozpoznać.** „Mały, stabilny dokument” + „pełny tekst spełnił cele” + „najprostsze” → cały dokument + prompt caching + cytaty, bez RAG.",
       "difficulty": "standard"
     },
     {
       "id": "p1-q09",
-      "topic": "Secrets per environment",
-      "question": "Which setup for API credentials in CI/CD is most appropriate?",
+      "topic": "Segmented canary decisions",
+      "question": "A mobile carrier released a new support-assistant prompt to a 10% canary. The new prompt fixes a billing-date error that the old prompt makes for every plan type. After 24 hours, overall resolution rate and satisfaction in the canary match the control group. Complaints from canary customers on prepaid plans rose from 3 to 11 across about 400 conversations, and they say the assistant quoted top-up bonuses that do not exist on their plan. Other plan types show no change. The rollout plan says to expand to 50% after one flat day. Which action should the team take?",
+      "question_pl": "Operator komórkowy wydał nowy prompt asystenta wsparcia na canary 10%. Nowy prompt naprawia błąd daty rozliczenia, który stary prompt popełnia dla każdego typu planu. Po 24 godzinach ogólny odsetek rozwiązanych spraw i satysfakcja w canary są takie same jak w grupie kontrolnej. Skargi klientów canary na planach prepaid wzrosły z 3 do 11 na około 400 rozmów — mówią, że asystent podawał bonusy za doładowanie, których nie ma w ich planie. Inne typy planów nie wykazują zmian. Plan wdrożenia mówi, by po jednym spokojnym dniu poszerzyć do 50%. Co powinien zrobić zespół?",
       "options": {
-        "A": "One shared API key in the repository's config file so all pipelines work.",
-        "B": "The production key pasted into the system prompt so the agent can call internal services.",
-        "C": "Separate keys or workspaces per environment, stored in the CI secret manager, with short-lived credentials where available.",
-        "D": "A single key exported as an environment variable on every developer laptop and on the CI runner, so behaviour is identical everywhere."
+        "A": "Expand to 50% as planned, since overall satisfaction is flat and eleven complaints are too few to be statistically meaningful.",
+        "B": "Roll back the new prompt for every customer, since any rise in complaints during a canary means the release has failed.",
+        "C": "Hold at 10%, serve prepaid customers the previous prompt, and review their conversations against the control group's.",
+        "D": "Keep the canary unchanged for three more weeks, then decide once enough complaints have accumulated to reach significance."
+      },
+      "options_pl": {
+        "A": "Poszerzyć do 50% zgodnie z planem, bo ogólna satysfakcja się nie zmieniła, a jedenaście skarg to za mało, by było istotne statystycznie.",
+        "B": "Wycofać nowy prompt dla wszystkich klientów, bo każdy wzrost skarg w trakcie canary oznacza, że wydanie się nie udało.",
+        "C": "Zatrzymać się na 10%, obsługiwać klientów prepaid poprzednim promptem i przejrzeć ich rozmowy w porównaniu z grupą kontrolną.",
+        "D": "Zostawić canary bez zmian na trzy kolejne tygodnie i zdecydować, gdy zbierze się dość skarg, by osiągnąć istotność."
       },
       "correct": "C",
-      "explanation_pl": "Poprawna jest **C**: osobne poświadczenia per środowisko ograniczają skutki wycieku i ułatwiają przypisanie kosztów. Sejf sekretów CI oraz krótkotrwałe poświadczenia (np. Workload Identity Federation) minimalizują ryzyko. **A**: klucz w repozytorium to wyciek. **B**: sekret w prompcie może zostać ujawniony przez model. **D**: wspólny klucz wszędzie oznacza brak izolacji.",
-      "explanation_en": "**C** is correct: separate credentials per environment limit the blast radius of a leak and make cost attribution easier. A CI secret manager and short-lived credentials (e.g. Workload Identity Federation) minimise risk. **A**: a key in the repo is a leak. **B**: a secret in the prompt can be revealed by the model. **D**: one shared key everywhere means no isolation.",
+      "explanation_en": "**Reasoning.** Aggregate metrics average across segments and can hide a problem confined to one. The complaint count alone is not significant, but the complaints describe a concrete, checkable error (bonuses that do not exist). Holding the rollout, routing the affected segment to the old prompt and reviewing transcripts protects those customers now, keeps the billing-date fix for everyone else, and investigates without exposing more people.\n\n**Why A is incorrect.** Expanding ignores a specific, verifiable report and exposes five times as many prepaid customers.\n\n**Why B is incorrect.** A full rollback also removes the billing fix from every other plan type before the cause is known.\n\n**Why C is correct.** Segment-level mitigation plus transcript review acts on the evidence without waiting for significance.\n\n**Why D is incorrect.** Waiting leaves prepaid customers exposed to wrong amounts while nobody checks the transcripts.\n\n**Exam cue.** 'Overall metrics flat, one segment complains about a concrete error' → hold, mitigate that segment, review transcripts.",
+      "explanation_pl": "**Uzasadnienie.** Metryki zbiorcze uśredniają segmenty i mogą ukryć problem dotyczący tylko jednego z nich. Sama liczba skarg nie jest istotna statystycznie, ale skargi opisują konkretny, sprawdzalny błąd (nieistniejące bonusy). Wstrzymanie wdrożenia, skierowanie dotkniętego segmentu na stary prompt i przegląd transkryptów chroni tych klientów od razu, zachowuje poprawkę dat rozliczeń dla pozostałych i pozwala zbadać problem bez narażania kolejnych osób.\n\n**Dlaczego A jest błędna.** Rozszerzenie ignoruje konkretne, weryfikowalne zgłoszenie i naraża pięć razy więcej klientów prepaid.\n\n**Dlaczego B jest błędna.** Pełny rollback zabiera poprawkę rozliczeń wszystkim innym typom planów, zanim przyczyna jest znana.\n\n**Dlaczego C jest poprawna.** Mitygacja na poziomie segmentu i przegląd transkryptów działają na podstawie dowodów, bez czekania na istotność statystyczną.\n\n**Dlaczego D jest błędna.** Czekanie zostawia klientów prepaid z błędnymi kwotami, a nikt nie sprawdza transkryptów.\n\n**Jak rozpoznać.** „Metryki ogólne płaskie, jeden segment skarży się na konkretny błąd” → wstrzymaj, zmityguj ten segment, przejrzyj transkrypty.",
       "difficulty": "standard"
     },
     {
       "id": "p1-q10",
-      "topic": "Shadow traffic",
-      "question": "You want to compare a new prompt version against production on real traffic without any user seeing its output. Which technique fits?",
+      "topic": "Degraded failover with honest messaging",
+      "question": "A law firm's research assistant runs on the Claude API and uses the web search tool in about a quarter of requests to check recent case law. The team plans failover to Claude on a second cloud platform where that tool is not available. During last month's three-hour outage, lawyers lost the assistant entirely. In a failover drill without the tool, several lawyers assumed answers had been checked against current case law when they had not. A survey shows lawyers value document analysis and drafting help most. Which failover design best serves the lawyers?",
+      "question_pl": "Asystent badawczy kancelarii prawnej działa na Claude API i w około jednej czwartej żądań używa narzędzia wyszukiwania w sieci, żeby sprawdzić najnowsze orzecznictwo. Zespół planuje failover do Claude na drugiej platformie chmurowej, gdzie to narzędzie nie jest dostępne. Podczas trzygodzinnej awarii w zeszłym miesiącu prawnicy całkowicie stracili asystenta. W ćwiczeniu failoveru bez narzędzia kilku prawników założyło, że odpowiedzi zostały sprawdzone z aktualnym orzecznictwem, choć nie były. Ankieta pokazuje, że prawnicy najbardziej cenią analizę dokumentów i pomoc w pisaniu. Który projekt failoveru najlepiej służy prawnikom?",
       "options": {
-        "A": "Shadow deployment: mirror real requests to the new version and evaluate its output, but serve only the old answers.",
-        "B": "Canary release to 5% of users, watching their satisfaction scores closely before deciding whether to widen the rollout to everyone.",
-        "C": "A/B test with a 50/50 split.",
-        "D": "Blue-green deployment with an instant switch."
+        "A": "Fail over without web search, show a notice that live case-law search is paused, and restore it when the primary recovers.",
+        "B": "Fail over without web search and keep the interface unchanged, so that lawyers notice no difference during the outage.",
+        "C": "Build a self-hosted search service that mirrors web search, and enable failover only once it passes parity tests.",
+        "D": "Block failover until the second platform offers web search, so that lawyers never receive a reduced version of the assistant."
+      },
+      "options_pl": {
+        "A": "Przełącz bez wyszukiwania w sieci, pokaż komunikat, że wyszukiwanie orzecznictwa na żywo jest wstrzymane, i przywróć je, gdy główna platforma wróci.",
+        "B": "Przełącz bez wyszukiwania w sieci i zostaw interfejs bez zmian, żeby prawnicy nie zauważyli różnicy w trakcie awarii.",
+        "C": "Zbuduj własną usługę wyszukiwania odwzorowującą wyszukiwanie w sieci i włącz failover dopiero, gdy przejdzie testy zgodności.",
+        "D": "Blokuj failover, dopóki druga platforma nie zaoferuje wyszukiwania w sieci, żeby prawnicy nigdy nie dostali okrojonej wersji asystenta."
       },
       "correct": "A",
-      "explanation_pl": "Poprawna jest **A**: ruch cieniowy (shadow) testuje nową wersję na prawdziwych danych bez wpływu na użytkowników. Uwaga: podwaja koszt tokenów dla objętego ruchu. **B** i **C**: część użytkowników widzi nową wersję. **D**: blue-green przełącza wszystkich naraz.",
-      "explanation_en": "**A** is correct: shadow traffic tests the new version on real data with no user impact. Note that it doubles token cost for the mirrored traffic. **B** and **C**: some users see the new version. **D**: blue-green switches everyone at once.",
+      "explanation_en": "**Reasoning.** A reduced assistant that still analyzes and drafts is better than none, and those are the uses lawyers value most. Platforms support different feature sets, so the failover path must send only supported requests and tell users what is missing, because the drill showed that silence leads lawyers to assume checks happened.\n\n**Why A is correct.** Graceful degradation keeps the most valued functions, and the notice sets accurate expectations.\n\n**Why B is incorrect.** Hiding the change reproduces the dangerous assumption seen in the drill.\n\n**Why C is incorrect.** Until a mirror is built and passes parity, there is no failover, so the next outage repeats the total loss.\n\n**Why D is incorrect.** Blocking failover trades a reduced assistant for no assistant to protect a minority feature.\n\n**Exam cue.** 'Failover target lacks a feature' → degrade to supported features + tell users clearly.",
+      "explanation_pl": "**Uzasadnienie.** Okrojony asystent, który nadal analizuje dokumenty i pomaga w redagowaniu, jest lepszy niż żaden, a to właśnie są funkcje najbardziej cenione przez prawników. Platformy obsługują różne zestawy funkcji, więc ścieżka failover musi wysyłać tylko obsługiwane żądania i informować użytkowników, czego brakuje. Test pokazał, że przy braku informacji prawnicy zakładają, że weryfikacja się odbyła.\n\n**Dlaczego A jest poprawna.** Łagodna degradacja zachowuje najcenniejsze funkcje, a komunikat ustawia właściwe oczekiwania.\n\n**Dlaczego B jest błędna.** Ukrycie zmiany powtarza niebezpieczne założenie, które ujawnił test.\n\n**Dlaczego C jest błędna.** Dopóki zamiennik nie powstanie i nie przejdzie testów zgodności, failoveru nie ma, więc następna awaria znowu oznacza utratę całego asystenta.\n\n**Dlaczego D jest błędna.** Blokada failoveru zamienia okrojonego asystenta na brak asystenta, żeby chronić funkcję używaną przez mniejszość.\n\n**Jak rozpoznać.** „Platforma zapasowa nie ma funkcji” → degradacja do obsługiwanych funkcji + jasna informacja dla użytkownika.",
       "difficulty": "standard"
     },
     {
       "id": "p1-q11",
-      "topic": "Retry policy by error",
-      "question": "Which retry policy is correct?",
+      "topic": "Query rewriting for vocabulary gaps",
+      "question": "A pharmacy chain's assistant retrieves formulary sections to answer customers' medication questions. It passes an offline eval of 350 questions written with generic drug names, yet customers report wrong answers. Logs show customers asking about drugs by brand names and descriptions such as 'the purple inhaler', which never appear in the formulary; for those queries, retrieval returns sections about unrelated drugs. Last month the team added a reranker, with no change in these failures. Which change fixes the failure at the stage that causes it?",
+      "question_pl": "Asystent sieci aptek pobiera sekcje receptariusza, żeby odpowiadać na pytania klientów o leki. Przechodzi ewaluację offline 350 pytań napisanych z nazwami generycznymi leków, a mimo to klienci zgłaszają złe odpowiedzi. Logi pokazują, że klienci pytają o leki nazwami handlowymi i opisami typu „ten fioletowy inhalator”, które nigdy nie występują w receptariuszu — dla takich zapytań wyszukiwanie zwraca sekcje o niezwiązanych lekach. W zeszłym miesiącu zespół dodał reranker, bez zmiany tych błędów. Która zmiana usuwa awarię na etapie, który ją powoduje?",
       "options": {
-        "A": "Retry 429 after the retry-after delay, retry 5xx/529 with exponential backoff and jitter, don't retry 400.",
-        "B": "Retry all errors immediately in a tight loop until success.",
-        "C": "Never retry; surface every error to the user.",
-        "D": "Retry 400 errors up to 5 times; give up immediately on 429."
+        "A": "Add a reranker with a larger candidate pool, so that the right formulary section moves to the top for every customer question.",
+        "B": "Map brand names and descriptions to generic names before retrieval using a maintained synonym table, and add those phrasings to the eval.",
+        "C": "Instruct the model to ask customers for the generic drug name whenever the retrieved sections do not match the drug they mention.",
+        "D": "Re-chunk the formulary into larger overlapping windows, so that each chunk carries more surrounding context for the retriever."
       },
-      "correct": "A",
-      "explanation_pl": "Poprawna jest **A**: 429 respektuje `retry-after`, błędy przejściowe (5xx, 529) ponawia się z backoffem i jitterem, a 400 oznacza błąd w zapytaniu i trzeba je poprawić. **D** odwraca logikę. **B**: ponawianie w ciasnej pętli pogłębia przeciążenie. **C**: rezygnacja z ponowień obniża niezawodność przy błędach przejściowych.",
-      "explanation_en": "**A** is correct: 429 honours `retry-after`, transient errors (5xx, 529) are retried with backoff and jitter, and a 400 means the request is wrong and must be fixed. **D** inverts the logic. **B**: a tight retry loop deepens overload. **C**: giving up on retries hurts reliability on transient errors.",
+      "options_pl": {
+        "A": "Dodaj reranker z większą pulą kandydatów, żeby właściwa sekcja receptariusza trafiała na górę przy każdym pytaniu klienta.",
+        "B": "Przed wyszukiwaniem mapuj nazwy handlowe i opisy na nazwy generyczne przez utrzymywaną tabelę synonimów i dodaj takie sformułowania do ewaluacji.",
+        "C": "Każ modelowi pytać klienta o nazwę generyczną leku, gdy pobrane sekcje nie pasują do wspomnianego leku.",
+        "D": "Podziel receptariusz na większe, nakładające się okna, żeby każdy fragment niósł więcej kontekstu dla wyszukiwarki."
+      },
+      "correct": "B",
+      "explanation_en": "**Reasoning.** The failure is a vocabulary gap at the query stage: the words customers use do not exist in the corpus, so no ranking or chunking of that corpus can match them. Rewriting queries to the corpus vocabulary before retrieval fixes the mismatch where it occurs, and adding customer phrasings to the eval stops the gap from hiding behind generic-name test questions again.\n\n**Why A is incorrect.** A reranker only reorders what retrieval returned, and the stem shows a reranker already did not help.\n\n**Why B is correct.** Query rewriting bridges the vocabulary gap, and the eval change keeps it covered.\n\n**Why C is incorrect.** It may rescue single conversations but leaves the retrieval failure in place for everyone else.\n\n**Why D is incorrect.** The brand names appear nowhere in the documents, so larger chunks still contain nothing to match.\n\n**Exam cue.** 'Users' words don't appear in the documents' + 'eval uses official names' → query rewriting / synonym mapping + realistic eval phrasings.",
+      "explanation_pl": "**Uzasadnienie.** Błąd to luka słownikowa na etapie zapytania: słowa, których używają klienci, nie występują w korpusie, więc żadne rankingowanie ani chunkowanie tego korpusu ich nie dopasuje. Przepisanie zapytania na słownictwo korpusu przed wyszukiwaniem naprawia rozbieżność tam, gdzie powstaje. Dodanie sformułowań klientów do ewaluacji sprawia, że luka nie ukryje się znowu za pytaniami testowymi z nazwami generycznymi.\n\n**Dlaczego A jest błędna.** Reranker tylko zmienia kolejność tego, co zwróciło wyszukiwanie, a scenariusz pokazuje, że reranker już nie pomógł.\n\n**Dlaczego B jest poprawna.** Przepisywanie zapytań zamyka lukę słownikową, a zmiana ewaluacji utrzymuje ją pod kontrolą.\n\n**Dlaczego C jest błędna.** Może uratować pojedyncze rozmowy, ale problem z wyszukiwaniem zostaje dla wszystkich pozostałych.\n\n**Dlaczego D jest błędna.** Nazw handlowych nie ma w dokumentach, więc większe chunki nadal nie zawierają niczego do dopasowania.\n\n**Jak rozpoznać.** „Słów użytkowników nie ma w dokumentach” + „ewaluacja używa oficjalnych nazw” → przepisywanie zapytań / mapa synonimów + realistyczne sformułowania w ewaluacji.",
       "difficulty": "standard"
     },
     {
       "id": "p1-q12",
-      "topic": "SDK built-in retries",
-      "question": "Your service wraps client.messages.create in its own 5-attempt retry loop, and the job queue retries failed jobs 3 times. What is the main risk?",
+      "topic": "Graceful degradation fallback",
+      "question": "An airline's disruption-notification service uses Claude to turn operations notes into friendly passenger messages about delays and gate changes. When the API returns overloaded errors or times out for a minute or two, passengers receive nothing at all. The operations notes are accurate but terse. The team already added retries with exponential backoff, which recover most short failures but leave passengers waiting without information. Which fallback keeps passengers informed during short model outages?",
+      "question_pl": "Usługa powiadomień o zakłóceniach w liniach lotniczych używa Claude do zamiany notatek operacyjnych na przyjazne wiadomości dla pasażerów o opóźnieniach i zmianach bramek. Gdy API zwraca błędy przeciążenia lub timeouty przez minutę czy dwie, pasażerowie nie dostają nic. Notatki operacyjne są poprawne, ale lakoniczne. Zespół dodał już ponowienia z wykładniczym backoffem, które naprawiają większość krótkich awarii, ale zostawiają pasażerów bez informacji w trakcie czekania. Który fallback utrzyma pasażerów poinformowanych podczas krótkich awarii modelu?",
       "options": {
-        "A": "Prompt caching stops working on retried requests.",
-        "B": "The SDK also retries by default, so attempts multiply (up to dozens per job), amplifying load during an outage.",
-        "C": "Retried requests change the model's answer each time, so results from the same job become non-deterministic and impossible to reproduce.",
-        "D": "The API rejects requests that were retried more than twice."
+        "A": "Raise the retry count and the maximum backoff, so that more calls eventually succeed before passengers are left without a message.",
+        "B": "Hold failed notifications in a queue and send them all together once the API recovers, so every message keeps the generated style.",
+        "C": "Resend each passenger the last generated message for their flight, labelled with the time it was originally sent to them.",
+        "D": "After a short retry budget, send the operations note in a fixed message template, then replace it once a generated message succeeds."
       },
-      "correct": "B",
-      "explanation_pl": "Poprawna jest **B**: SDK domyślnie ponawia (`max_retries=2`). Trzy warstwy ponowień dają 3 × 5 × 3 = 45 prób na zadanie, czyli retry storm w czasie awarii. Wybierz jedną warstwę odpowiedzialną za ponowienia. **A**: caching działa normalnie. **C**: niedeterminizm istnieje niezależnie od ponowień. **D**: API nie ma takiego limitu.",
-      "explanation_en": "**B** is correct: the SDK retries by default (`max_retries=2`). Three retry layers give 3 × 5 × 3 = 45 attempts per job, which is a retry storm during an outage. Pick one layer that owns retries. **A**: caching works normally. **C**: non-determinism exists regardless of retries. **D**: the API has no such limit.",
+      "options_pl": {
+        "A": "Zwiększ liczbę ponowień i maksymalny backoff, żeby więcej wywołań w końcu się udało, zanim pasażerowie zostaną bez wiadomości.",
+        "B": "Trzymaj nieudane powiadomienia w kolejce i wyślij je wszystkie razem po powrocie API, żeby każda wiadomość miała wygenerowany styl.",
+        "C": "Wyślij pasażerowi ponownie ostatnią wygenerowaną wiadomość dla jego lotu, oznaczoną godziną pierwotnego wysłania.",
+        "D": "Po krótkim budżecie ponowień wyślij notatkę operacyjną w stałym szablonie wiadomości, a potem zastąp ją, gdy wygenerowana wiadomość się uda."
+      },
+      "correct": "D",
+      "explanation_en": "**Reasoning.** Graceful degradation means serving a simpler but correct result when a dependency is down. The operations note is already accurate, so a fixed template can deliver it without the model; a bounded retry budget keeps the delay short, and replacing it with the generated message later restores the normal experience.\n\n**Why A is incorrect.** More retries and longer backoff lengthen exactly the silent wait the stem describes.\n\n**Why B is incorrect.** Holding messages leaves passengers uninformed for the whole outage, which is the problem to solve.\n\n**Why C is incorrect.** An earlier message may describe a different situation, so resending it can mislead passengers.\n\n**Why D is correct.** The template fallback delivers accurate information immediately and upgrades it when the model returns.\n\n**Exam cue.** 'Users see nothing during short outages' + 'raw input is accurate' → bounded retries, then deterministic fallback.",
+      "explanation_pl": "**Uzasadnienie.** Łagodna degradacja to podanie prostszego, ale poprawnego wyniku, gdy zależność nie działa. Notatka operacyjna jest już dokładna, więc stały szablon może ją dostarczyć bez modelu. Ograniczony budżet ponowień skraca opóźnienie, a późniejsze zastąpienie szablonu wygenerowaną wiadomością przywraca normalne działanie.\n\n**Dlaczego A jest błędna.** Więcej ponowień i dłuższy backoff wydłużają właśnie to ciche oczekiwanie, które opisuje scenariusz.\n\n**Dlaczego B jest błędna.** Wstrzymanie wiadomości zostawia pasażerów bez informacji przez całą awarię, czyli nie rozwiązuje problemu.\n\n**Dlaczego C jest błędna.** Wcześniejsza wiadomość może opisywać inną sytuację, więc jej ponowne wysłanie może wprowadzić pasażerów w błąd.\n\n**Dlaczego D jest poprawna.** Szablon zastępczy od razu dostarcza poprawną informację i zostaje zastąpiony, gdy model wraca.\n\n**Jak rozpoznać.** „Użytkownik nic nie widzi przy krótkich awariach” + „dane wejściowe są poprawne” → ograniczone ponowienia, potem deterministyczny fallback.",
       "difficulty": "standard"
     },
     {
       "id": "p1-q13",
-      "topic": "Idempotent tools",
-      "question": "A network timeout causes your agent loop to retry a turn, and the customer receives the refund email twice. What design fixes this?",
+      "topic": "Matching retrieval to source freshness",
+      "question": "An e-commerce company's internal support assistant answers agents' questions about current promotions and about return policy. Both come from one vector index that is re-embedded weekly. Promotions change several times a day in the pricing service, and agents report answers that cite promotions that ended that morning. Return-policy answers, from documents that change quarterly, are rated well. Which retrieval change best fits the freshness each source needs?",
+      "question_pl": "Wewnętrzny asystent wsparcia firmy e-commerce odpowiada konsultantom na pytania o bieżące promocje i zasady zwrotów. Oba źródła pochodzą z jednego indeksu wektorowego, przeliczanego co tydzień. Promocje zmieniają się kilka razy dziennie w usłudze cenowej, a konsultanci zgłaszają odpowiedzi cytujące promocje, które skończyły się rano. Odpowiedzi o zwrotach, z dokumentów zmienianych co kwartał, są dobrze oceniane. Która zmiana wyszukiwania najlepiej pasuje do świeżości potrzebnej każdemu źródłu?",
       "options": {
-        "A": "Tell the model in the system prompt never to send the same email twice.",
-        "B": "Disable retries for all requests that involve tools.",
-        "C": "Make the send_email tool idempotent with an idempotency key derived from the operation, so repeats are no-ops.",
-        "D": "Lower the client timeout so retries happen sooner."
+        "A": "Rebuild the whole index every hour, so that promotions and return policies are both at most an hour old when agents ask.",
+        "B": "Show the index build date on every answer, with a note telling agents to confirm promotions in the pricing service themselves.",
+        "C": "Give the assistant a tool that queries the pricing service live for promotions, and keep the weekly index for return policies.",
+        "D": "Replace the index with live tools for every source, so that promotions and return policies are both always read at question time."
+      },
+      "options_pl": {
+        "A": "Przebudowuj cały indeks co godzinę, żeby promocje i zasady zwrotów miały najwyżej godzinę w chwili pytania.",
+        "B": "Pokazuj datę budowy indeksu przy każdej odpowiedzi z notką, by konsultanci sami sprawdzali promocje w usłudze cenowej.",
+        "C": "Daj asystentowi narzędzie, które odpytuje usługę cenową na żywo o promocje, a cotygodniowy indeks zostaw dla zasad zwrotów.",
+        "D": "Zastąp indeks narzędziami na żywo dla każdego źródła, żeby promocje i zasady zwrotów zawsze były czytane w chwili pytania."
       },
       "correct": "C",
-      "explanation_pl": "Poprawna jest **C**: idempotentne narzędzie z kluczem idempotencji sprawia, że ponowienie nie powtarza skutku ubocznego. **A**: model nie wie, że to ponowienie, a prośba w prompcie niczego nie gwarantuje. **B**: wyłączenie ponowień psuje niezawodność. **D**: krótszy timeout pogłębia problem.",
-      "explanation_en": "**C** is correct: an idempotent tool with an idempotency key means a retry doesn't repeat the side effect. **A**: the model doesn't know it's a retry, and a prompt request guarantees nothing. **B**: disabling retries hurts reliability. **D**: a shorter timeout makes the problem worse.",
+      "explanation_en": "**Reasoning.** The two sources change at very different rates. Fast-changing data belongs behind a live tool that reads the system of record at question time; slow-changing documents already work well from the index. Matching the retrieval method to each source's change rate fixes the stale answers with the smallest change.\n\n**Why A is incorrect.** Hourly rebuilds still leave promotions up to an hour stale and spend effort re-embedding documents that rarely change.\n\n**Why B is incorrect.** Labelling staleness pushes the work onto agents and leaves wrong answers in place.\n\n**Why C is correct.** Live lookup covers the volatile data, and the index keeps serving stable documents that are already rated well.\n\n**Why D is incorrect.** Replacing a retrieval path that works for policies is an overcorrection.\n\n**Exam cue.** 'One source changes hourly, another monthly' → live tool / agentic search for the volatile one, keep the index for the stable one.",
+      "explanation_pl": "**Uzasadnienie.** Oba źródła zmieniają się w bardzo różnym tempie. Szybko zmieniające się dane powinny być pobierane narzędziem, które odczytuje system źródłowy w momencie pytania. Rzadko zmieniane dokumenty już dobrze działają z indeksu. Dopasowanie metody wyszukiwania do tempa zmian źródła naprawia nieaktualne odpowiedzi najmniejszą zmianą.\n\n**Dlaczego A jest błędna.** Przebudowa co godzinę nadal zostawia promocje nieaktualne nawet o godzinę i marnuje wysiłek na ponowne embedowanie dokumentów, które rzadko się zmieniają.\n\n**Dlaczego B jest błędna.** Oznaczenie nieaktualności przerzuca pracę na agentów i zostawia błędne odpowiedzi.\n\n**Dlaczego C jest poprawna.** Odczyt na żywo obsługuje zmienne dane, a indeks dalej obsługuje stabilne dokumenty, które są dobrze oceniane.\n\n**Dlaczego D jest błędna.** Zastępowanie ścieżki wyszukiwania, która dobrze działa dla zasad zwrotów, to przesadna korekta.\n\n**Jak rozpoznać.** „Jedno źródło zmienia się co godzinę, drugie co miesiąc” → narzędzie na żywo / agentic search dla zmiennego źródła, indeks dla stabilnego.",
       "difficulty": "standard"
     },
     {
       "id": "p1-q14",
-      "topic": "Refusal stop reason",
-      "question": "Your error handler catches exceptions, but some empty answers still reach users. Logs show HTTP 200 responses. What is the likely missing check?",
+      "topic": "Handling 429 during a traffic surge",
+      "question": "A sports-streaming app generates short match recaps with one Messages API call per user request. At kickoff of major matches, request volume jumps within seconds and many calls fail with 429 rate_limit_error responses that include a retry-after header. The client retries each failed call immediately, and logs show the failure count climbing until the surge passes. The company's rate limits are shared across its whole organization. Which client behavior should replace the immediate retries?",
+      "question_pl": "Aplikacja streamingu sportowego generuje krótkie podsumowania meczów jednym wywołaniem Messages API na żądanie użytkownika. Przy rozpoczęciu dużych meczów liczba żądań skacze w ciągu sekund, a wiele wywołań kończy się błędem 429 rate_limit_error z nagłówkiem retry-after. Klient natychmiast ponawia każde nieudane wywołanie, a logi pokazują, że liczba porażek rośnie, aż fala minie. Limity szybkości firmy są współdzielone w całej organizacji. Jakie zachowanie klienta powinno zastąpić natychmiastowe ponowienia?",
       "options": {
-        "A": "Checking stop_reason: a refusal returns HTTP 200 with stop_reason 'refusal', not an exception.",
-        "B": "Checking the request-id header for duplicates.",
-        "C": "Checking that temperature was set.",
-        "D": "Checking whether the response arrived within the configured client timeout, since late responses are delivered with an empty content list."
+        "A": "Retry each failed call at once through a second API key, so the kickoff surge is spread across two keys and fewer calls fail.",
+        "B": "Wait the time given in retry-after, use exponential backoff with jitter when it is absent, and cap the attempts so the burst drains.",
+        "C": "Keep the immediate retries but shorten the prompt, so that every request uses fewer input tokens and stays under the limit.",
+        "D": "Send recap requests through the Message Batches API during kickoff, so that requests wait on the provider side instead of failing."
       },
-      "correct": "A",
-      "explanation_pl": "Poprawna jest **A**: odmowa to odpowiedź HTTP 200 z `stop_reason: \"refusal\"` i `stop_details`. Trzeba sprawdzić `stop_reason`, zanim odczyta się treść, i obsłużyć odmowę (fallback albo komunikat). **B**: `request-id` służy do śledzenia, nie do wykrywania pustych odpowiedzi. **C**: na obecnych modelach parametry samplingu zostały usunięte. **D**: timeout dałby wyjątek, a nie odpowiedź 200.",
-      "explanation_en": "**A** is correct: a refusal is an HTTP 200 response with `stop_reason: \"refusal\"` and `stop_details`. Check `stop_reason` before reading content and handle the refusal (fallback or message). **B**: `request-id` is for tracing, not for detecting empty answers. **C**: sampling parameters have been removed on current models. **D**: a timeout would raise an exception, not return a 200.",
+      "options_pl": {
+        "A": "Ponawiaj każde nieudane wywołanie od razu przez drugi klucz API, żeby fala przy rozpoczęciu meczu rozłożyła się na dwa klucze.",
+        "B": "Czekaj czas podany w retry-after, gdy go brak — stosuj wykładniczy backoff z jitterem, i ogranicz liczbę prób, żeby fala się rozładowała.",
+        "C": "Zostaw natychmiastowe ponowienia, ale skróć prompt, żeby każde żądanie zużywało mniej tokenów wejściowych i mieściło się w limicie.",
+        "D": "Wysyłaj żądania podsumowań przez Message Batches API w czasie rozpoczęcia meczu, żeby czekały po stronie dostawcy zamiast zawodzić."
+      },
+      "correct": "B",
+      "explanation_en": "**Reasoning.** A 429 means the organization exceeded a limit, and retry-after says how long to wait; earlier retries will likely fail and add load to the very burst that caused the limit. Honoring retry-after, falling back to exponential backoff with jitter when it is missing, and capping attempts spreads requests out so capacity can recover.\n\n**Why A is incorrect.** Limits apply to the organization, so a second key adds no capacity, and immediate retries keep the burst going.\n\n**Why B is correct.** It follows the documented guidance and jitter prevents synchronized retry waves.\n\n**Why C is incorrect.** Shorter prompts may ease token pressure, but immediate retries still ignore retry-after and amplify the surge.\n\n**Why D is incorrect.** Batches are asynchronous and suit work that can wait, not users expecting a recap now.\n\n**Exam cue.** '429 with retry-after' + 'immediate retries' → honor retry-after, backoff + jitter, cap attempts.",
+      "explanation_pl": "**Uzasadnienie.** 429 oznacza, że organizacja przekroczyła limit, a retry-after mówi, ile czekać. Wcześniejsze ponowienia prawdopodobnie się nie udadzą i dociążą ten sam skok ruchu, który spowodował limit. Respektowanie retry-after, wykładniczy backoff z jitterem, gdy nagłówka brak, oraz limit prób rozkładają żądania w czasie, więc przepustowość może się odbudować.\n\n**Dlaczego A jest błędna.** Limity dotyczą całej organizacji, więc drugi klucz nie dodaje przepustowości, a natychmiastowe ponowienia podtrzymują skok ruchu.\n\n**Dlaczego B jest poprawna.** Odpowiada udokumentowanym zaleceniom, a jitter zapobiega zsynchronizowanym falom ponowień.\n\n**Dlaczego C jest błędna.** Krótsze prompty mogą zmniejszyć presję na tokeny, ale natychmiastowe ponowienia nadal ignorują retry-after i wzmacniają skok.\n\n**Dlaczego D jest błędna.** Batches działają asynchronicznie i nadają się do pracy, która może czekać, a nie dla użytkownika, który chce podsumowania teraz.\n\n**Jak rozpoznać.** „429 z retry-after” + „natychmiastowe ponowienia” → respektuj retry-after, backoff + jitter, limit prób.",
       "difficulty": "standard"
     },
     {
       "id": "p1-q15",
-      "topic": "Server-side fallbacks",
-      "question": "You want declined requests on claude-opus-5-5 to be retried automatically on another suitable model inside the same API call, without maintaining a model list. What should you use?",
+      "topic": "Pacing a bulk job with rate-limit headers",
+      "question": "A real-estate portal runs a nightly job that writes descriptions for 200,000 listings through the Messages API within a five-hour window. Whenever a request returns 429, the job waits a fixed 30 seconds and retries, and logs show long idle stretches followed by bursts that hit the limit again. Every logged 429 names the requests-per-minute limit, while the token-limit headers on those responses show capacity remaining. Recorded anthropic-ratelimit-requests-reset times fall well under 30 seconds after each 429. Which change best paces the job?",
+      "question_pl": "Portal nieruchomości uruchamia nocne zadanie, które pisze opisy 200 000 ofert przez Messages API w pięciogodzinnym oknie. Gdy żądanie zwraca 429, zadanie czeka stałe 30 sekund i ponawia, a logi pokazują długie okresy bezczynności, po których następują fale znów uderzające w limit. Każdy zalogowany 429 wskazuje limit żądań na minutę, a nagłówki limitu tokenów w tych odpowiedziach pokazują wolną przepustowość. Zapisane czasy anthropic-ratelimit-requests-reset wypadają znacznie poniżej 30 sekund po każdym 429. Która zmiana najlepiej ureguluje tempo zadania?",
       "options": {
-        "A": "A client-side loop that catches refused responses and resends them to the cheapest model available, maintained in your own config.",
-        "B": "max_retries=5 on the SDK client.",
-        "C": "Raising effort to max, which avoids refusals.",
-        "D": "Server-side fallbacks with fallbacks: 'default' and the server-side-fallback beta header."
+        "A": "Send requests at a steady rate paced to the remaining request capacity in the response headers, and honor retry-after on any 429.",
+        "B": "Run the job from eight parallel workers, each keeping its fixed 30-second wait, so more requests are in flight when capacity frees.",
+        "C": "Wait until the reset time reported on each 429 response, then send requests as fast as possible until the next 429 arrives.",
+        "D": "Drop the job's own wait and send as fast as possible, relying on the SDK's automatic retries to absorb each 429 as it returns."
       },
-      "correct": "D",
-      "explanation_pl": "Poprawna jest **D**: `fallbacks: \"default\"` (beta `server-side-fallback-2026-07-01`) ponawia odrzucone zapytanie na odpowiednim modelu, dobranym na podstawie kategorii odmowy, w tym samym wywołaniu. **A**: działa, ale wymaga własnej logiki i listy modeli. **B**: `max_retries` dotyczy błędów sieci i HTTP, a odmowa to odpowiedź 200. **C**: `effort` nie zapobiega odmowom.",
-      "explanation_en": "**D** is correct: `fallbacks: \"default\"` (beta `server-side-fallback-2026-07-01`) re-runs the declined request on a suitable model, chosen by refusal category, within the same call. **A**: works, but needs your own logic and model list. **B**: `max_retries` covers network and HTTP errors, and a refusal is a 200 response. **C**: `effort` doesn't prevent refusals.",
-      "difficulty": "standard"
+      "options_pl": {
+        "A": "Wysyłaj żądania w stałym tempie dopasowanym do pozostałej przepustowości żądań z nagłówków odpowiedzi i respektuj retry-after przy każdym 429.",
+        "B": "Uruchom zadanie z ośmiu równoległych workerów, każdy ze stałym 30-sekundowym czekaniem, żeby więcej żądań było w locie, gdy zwolni się miejsce.",
+        "C": "Czekaj do czasu resetu podanego w każdej odpowiedzi 429, a potem wysyłaj żądania tak szybko, jak się da, aż do następnego 429.",
+        "D": "Usuń własne czekanie zadania i wysyłaj jak najszybciej, licząc na to, że automatyczne ponowienia SDK wchłoną każdy 429."
+      },
+      "correct": "A",
+      "explanation_en": "**Reasoning.** The binding limit is requests per minute, and request capacity replenishes continuously; the rate-limit headers on every response report how much remains and when it resets. A fixed wait ignores that signal: the job idles after capacity has returned, then sends a burst that exhausts it again. Pacing to the reported capacity uses the window evenly, and retry-after covers any 429 that still occurs.\n\n**Why A is correct.** Metering on the headers keeps throughput steady at the rate the binding limit allows.\n\n**Why B is incorrect.** More workers hitting the same organization limit only produce bigger bursts and more 429s.\n\n**Why C is incorrect.** Waiting for reset shortens the idle gaps, but full-speed sending afterwards still creates bursts.\n\n**Why D is incorrect.** SDK retries react after each 429 with capped attempts, so full speed still produces repeated bursts and failures.\n\n**Exam cue.** 'Idle stretches then bursts' + 'headers show capacity' → pace from anthropic-ratelimit-* headers, steady rate.",
+      "explanation_pl": "**Uzasadnienie.** Wiążącym limitem jest liczba żądań na minutę, a przepustowość żądań odnawia się w sposób ciągły. Nagłówki limitów w każdej odpowiedzi mówią, ile zostało i kiedy nastąpi reset. Stałe odczekanie ignoruje ten sygnał: zadanie stoi, choć przepustowość już wróciła, a potem wysyła falę, która znów ją wyczerpuje. Tempo dopasowane do raportowanej przepustowości równomiernie wykorzystuje okno, a retry-after obsługuje 429, które mimo to się pojawią.\n\n**Dlaczego A jest poprawna.** Dozowanie na podstawie nagłówków utrzymuje stałą przepustowość w tempie, na które pozwala wiążący limit.\n\n**Dlaczego B jest błędna.** Więcej workerów uderzających w ten sam limit organizacji daje tylko większe fale i więcej błędów 429.\n\n**Dlaczego C jest błędna.** Czekanie do resetu skraca przestoje, ale późniejsze wysyłanie z pełną prędkością nadal tworzy fale.\n\n**Dlaczego D jest błędna.** Ponowienia SDK reagują dopiero po każdym 429 i mają limit prób, więc pełna prędkość dalej daje powtarzające się fale i błędy.\n\n**Jak rozpoznać.** „Przestoje, potem fale” + „nagłówki pokazują wolną przepustowość” → tempo z nagłówków anthropic-ratelimit-*, stały rytm.",
+      "difficulty": "hard"
     },
     {
       "id": "p1-q16",
-      "topic": "Batches for volume",
-      "question": "Every night you classify 400,000 support tickets; results are needed by 8 a.m. Cost matters most. What fits best?",
+      "topic": "Acceleration limits on sudden ramps",
+      "question": "A fintech company starts a one-off backfill that reclassifies three years of transactions. The backfill goes from near-zero traffic to close to the organization's input-tokens-per-minute limit within a few seconds, and immediately receives 429 errors even though dashboards show usage below the published limits. Normal daytime traffic, which grows gradually each morning, never sees these errors. Which change best lets the backfill run reliably?",
+      "question_pl": "Firma fintech uruchamia jednorazowe zadanie uzupełniające (backfill), które przeklasyfikowuje trzy lata transakcji. Backfill w kilka sekund przechodzi od niemal zerowego ruchu do poziomu bliskiego limitowi tokenów wejściowych na minutę organizacji i od razu dostaje błędy 429, choć dashboardy pokazują zużycie poniżej opublikowanych limitów. Normalny ruch dzienny, który rośnie stopniowo każdego ranka, nigdy nie widzi tych błędów. Która zmiana najlepiej pozwoli backfillowi działać niezawodnie?",
       "options": {
-        "A": "Streaming requests with high concurrency to finish as fast as possible.",
-        "B": "Message Batches API: ~50% cheaper, asynchronous, results keyed by custom_id.",
-        "C": "Fast mode, because the job completes much sooner and total cost is computed from wall-clock time, so a faster run is a cheaper run.",
-        "D": "One giant request containing all tickets."
+        "A": "Split the backfill across several API keys in the same organization, so that each key carries only part of the sudden load.",
+        "B": "Request a higher input-token limit before every backfill, since 429s below the published limit show the tier is too small.",
+        "C": "Retry rejected requests immediately in a tight loop, since the dashboards show the organization still has unused capacity.",
+        "D": "Ramp the backfill up gradually over several minutes and honor retry-after on any 429, instead of starting at full speed."
       },
-      "correct": "B",
-      "explanation_pl": "Poprawna jest **B**: Batches API to około 50% taniej dla pracy niepilnej. Wyniki przychodzą asynchronicznie i w dowolnej kolejności, więc kluczem jest `custom_id`. **A**: pełna cena i ryzyko limitów. **C**: fast mode kosztuje więcej (premium za szybkość). **D**: nie zmieści się w kontekście i pogorszy jakość.",
-      "explanation_en": "**B** is correct: the Batches API is about 50% cheaper for non-urgent work. Results arrive asynchronously and in any order, so they're keyed by `custom_id`. **A**: full price and rate-limit risk. **C**: fast mode costs more (a speed premium). **D**: won't fit in context and degrades quality.",
-      "difficulty": "standard"
+      "options_pl": {
+        "A": "Podziel backfill na kilka kluczy API w tej samej organizacji, żeby każdy klucz niósł tylko część nagłego obciążenia.",
+        "B": "Przed każdym backfillem proś o wyższy limit tokenów wejściowych, bo 429 poniżej opublikowanego limitu pokazują, że tier jest za mały.",
+        "C": "Ponawiaj odrzucone żądania natychmiast w ciasnej pętli, bo dashboardy pokazują, że organizacja ma jeszcze wolną przepustowość.",
+        "D": "Rozpędzaj backfill stopniowo przez kilka minut i respektuj retry-after przy każdym 429, zamiast startować od pełnej prędkości."
+      },
+      "correct": "D",
+      "explanation_en": "**Reasoning.** Rate limits are enforced continuously, and sharp increases in usage can trigger acceleration limits even while average usage sits below the published numbers. The tell is that gradually growing daytime traffic never hits the errors. Ramping up gradually, and honoring retry-after on any 429 that still appears, lets the backfill reach full throughput reliably.\n\n**Why A is incorrect.** Limits apply at organization level, so more keys add no capacity and the combined ramp is just as sharp.\n\n**Why B is incorrect.** The tier is not the problem; the ramp is. A higher limit does not remove acceleration effects.\n\n**Why C is incorrect.** Tight-loop retries steepen the ramp further and ignore retry-after.\n\n**Why D is correct.** A gradual ramp avoids the sudden spike that triggers the limit while keeping total throughput high.\n\n**Exam cue.** '429 below published limits' + 'sudden jump from zero' → ramp up gradually.",
+      "explanation_pl": "**Uzasadnienie.** Limity są egzekwowane w sposób ciągły, a gwałtowny wzrost użycia może uruchomić limity przyspieszenia (acceleration limits), nawet gdy średnie zużycie jest poniżej opublikowanych wartości. Wskazówką jest to, że ruch dzienny, który rośnie stopniowo, nigdy nie trafia na te błędy. Stopniowe zwiększanie tempa i respektowanie retry-after przy ewentualnych 429 pozwala backfillowi niezawodnie osiągnąć pełną przepustowość.\n\n**Dlaczego A jest błędna.** Limity działają na poziomie organizacji, więc więcej kluczy nie dodaje przepustowości, a łączny wzrost jest tak samo gwałtowny.\n\n**Dlaczego B jest błędna.** Problemem nie jest poziom limitu, tylko tempo wzrostu. Wyższy limit nie usuwa efektu przyspieszenia.\n\n**Dlaczego C jest błędna.** Ponawianie w ciasnej pętli jeszcze bardziej stromo zwiększa ruch i ignoruje retry-after.\n\n**Dlaczego D jest poprawna.** Stopniowy start unika nagłego skoku, który wyzwala limit, a całkowita przepustowość pozostaje wysoka.\n\n**Jak rozpoznać.** „429 poniżej opublikowanych limitów” + „nagły skok od zera” → zwiększaj ruch stopniowo.",
+      "difficulty": "hard"
     },
     {
       "id": "p1-q17",
-      "topic": "Batch result handling",
-      "question": "After a batch ends, your code maps results to tickets by list position and some tickets get the wrong category. What is the fix?",
+      "topic": "Errors inside a streamed response",
+      "question": "A customer-support chat streams Claude's responses to the browser. Logs show that some streams return HTTP 200, deliver part of the answer, and then emit an error event of type overloaded_error, after which the stream ends. Customers see half-finished answers stored in their transcripts. The team assumed the SDK retries such failures automatically, because it retries 529 responses on non-streaming calls. Which change best handles these failures?",
+      "question_pl": "Czat wsparcia klienta streamuje odpowiedzi Claude do przeglądarki. Logi pokazują, że niektóre streamy zwracają HTTP 200, dostarczają część odpowiedzi, a potem emitują zdarzenie błędu typu overloaded_error, po którym stream się kończy. Klienci widzą w transkryptach niedokończone odpowiedzi. Zespół zakładał, że SDK automatycznie ponawia takie awarie, bo ponawia odpowiedzi 529 przy wywołaniach bez streamingu. Która zmiana najlepiej obsłuży te awarie?",
       "options": {
-        "A": "Sort the results by their created_at timestamps before mapping, since the API returns them in the order in which processing finished.",
-        "B": "Submit smaller batches so the order is preserved.",
-        "C": "Map results by custom_id, because batch results can arrive in any order.",
-        "D": "Re-run the batch until the order matches."
+        "A": "Treat the 200 status as proof of completion and keep the partial text in the transcript, since the stream already started successfully.",
+        "B": "Add a proxy that buffers whole responses, since the SDK silently retries mid-stream errors and the proxy must be hiding the retries.",
+        "C": "Handle error events inside the stream in application code: mark or discard the partial answer and retry the request with backoff.",
+        "D": "Resume the interrupted stream from the last event index received, so the customer sees the rest of the answer without a new request."
+      },
+      "options_pl": {
+        "A": "Traktuj status 200 jako dowód ukończenia i zostaw częściowy tekst w transkrypcie, bo stream już pomyślnie wystartował.",
+        "B": "Dodaj proxy, które buforuje całe odpowiedzi, bo SDK po cichu ponawia błędy w trakcie streamu, a proxy musi ukrywać te ponowienia.",
+        "C": "Obsługuj zdarzenia błędów wewnątrz streamu w kodzie aplikacji: oznacz lub odrzuć częściową odpowiedź i ponów żądanie z backoffem.",
+        "D": "Wznów przerwany stream od indeksu ostatniego otrzymanego zdarzenia, żeby klient zobaczył resztę odpowiedzi bez nowego żądania."
       },
       "correct": "C",
-      "explanation_pl": "Poprawna jest **C**: wyniki batcha nie zachowują kolejności. Każde zapytanie ma `custom_id` i po nim się je dopasowuje. Trzeba też osobno obsłużyć wyniki `errored`, `expired` i `canceled`. **A**, **B** i **D**: żadna z tych metod nie gwarantuje kolejności.",
-      "explanation_en": "**C** is correct: batch results don't preserve order. Every request has a `custom_id`, and that's what you match on. `errored`, `expired` and `canceled` results also need separate handling. **A**, **B** and **D**: none of these guarantee order.",
-      "difficulty": "standard"
+      "explanation_en": "**Reasoning.** With streaming, the HTTP status is sent before generation finishes, so an error can arrive as an event after a 200. The SDK's automatic retries apply to the initial request, not to an error that occurs partway through a stream the application is already consuming. The application must detect the error event, avoid presenting the partial text as complete, and decide whether to retry.\n\n**Why A is incorrect.** A 200 only means the stream started; treating it as completion stores broken answers.\n\n**Why B is incorrect.** The premise is wrong: mid-stream errors are not retried silently by the SDK.\n\n**Why C is correct.** Application-level handling of error events is the only place this failure can be caught.\n\n**Why D is incorrect.** There is no resume-from-event mechanism; a failed stream needs a new request.\n\n**Exam cue.** 'Streaming, 200, then error event' → handle errors in the stream yourself; SDK won't retry mid-stream.",
+      "explanation_pl": "**Uzasadnienie.** Przy streamingu status HTTP jest wysyłany, zanim generowanie się skończy, więc błąd może przyjść jako zdarzenie po kodzie 200. Automatyczne ponowienia SDK dotyczą początkowego żądania, a nie błędu, który pojawia się w trakcie strumienia już odbieranego przez aplikację. Aplikacja musi wykryć zdarzenie błędu, nie przedstawiać częściowego tekstu jako kompletnego i sama zdecydować o ponowieniu.\n\n**Dlaczego A jest błędna.** Kod 200 oznacza tylko, że strumień się zaczął. Traktowanie go jako zakończenia zapisuje urwane odpowiedzi.\n\n**Dlaczego B jest błędna.** Założenie jest fałszywe: SDK nie ponawia po cichu błędów w trakcie strumienia.\n\n**Dlaczego C jest poprawna.** Obsługa zdarzeń błędów na poziomie aplikacji to jedyne miejsce, w którym da się wyłapać tę awarię.\n\n**Dlaczego D jest błędna.** Nie ma mechanizmu wznawiania od indeksu zdarzenia. Przerwany strumień wymaga nowego żądania.\n\n**Jak rozpoznać.** „Streaming, 200, potem zdarzenie błędu” → obsłuż błąd w strumieniu samodzielnie, SDK nie ponawia w trakcie strumienia.",
+      "difficulty": "hard"
     },
     {
       "id": "p1-q18",
-      "topic": "RAG: retrieval first",
-      "question": "Your RAG assistant gives wrong answers on 15% of an eval set. What is the best first diagnostic step?",
+      "topic": "Long requests and dropped connections",
+      "question": "A legal-drafting tool sends non-streaming requests with max_tokens set to 64,000 to produce full contract drafts, and many of these requests run for several minutes. The firm's corporate proxy drops connections that carry no data for five minutes, so some requests fail with connection errors and the drafts are lost. Lawyers need drafts in the same session, but a few minutes of generation time is acceptable. Which change best fixes the failures?",
+      "question_pl": "Narzędzie do sporządzania dokumentów prawnych wysyła żądania bez streamingu z max_tokens ustawionym na 64 000, żeby tworzyć pełne projekty umów, a wiele z tych żądań trwa kilka minut. Firmowe proxy zrywa połączenia, przez które przez pięć minut nie płyną dane, więc część żądań kończy się błędem połączenia, a projekty przepadają. Prawnicy potrzebują projektów w tej samej sesji, ale kilka minut generowania jest akceptowalne. Która zmiana najlepiej naprawi awarie?",
       "options": {
-        "A": "Switch to the most capable model.",
-        "B": "Raise effort to max.",
-        "C": "Rewrite the system prompt to strongly emphasise accuracy and add 'double-check every fact before answering' at the very end.",
-        "D": "For failing cases, check whether the correct chunk was retrieved at all (retrieval recall)."
+        "A": "Lower the client timeout to four minutes, so the client gives up before the corporate proxy drops the idle connection.",
+        "B": "Send each drafting request twice in parallel and keep whichever response returns first, so one dropped connection is not fatal.",
+        "C": "Split every draft into one-sentence requests, so that no single request runs long enough for the proxy to drop the connection.",
+        "D": "Stream these long requests so data flows on the connection throughout generation, and keep max_tokens high only on streamed calls."
+      },
+      "options_pl": {
+        "A": "Obniż timeout klienta do czterech minut, żeby klient poddał się, zanim firmowe proxy zerwie bezczynne połączenie.",
+        "B": "Wysyłaj każde żądanie dwa razy równolegle i bierz tę odpowiedź, która wróci pierwsza, żeby jedno zerwane połączenie nie było fatalne.",
+        "C": "Dziel każdy projekt na żądania po jednym zdaniu, żeby żadne pojedyncze żądanie nie trwało na tyle długo, by proxy zerwało połączenie.",
+        "D": "Streamuj te długie żądania, żeby dane płynęły połączeniem przez cały czas generowania, a wysokie max_tokens zostaw tylko dla wywołań streamowanych."
       },
       "correct": "D",
-      "explanation_pl": "Poprawna jest **D**: większość błędów RAG wynika z wyszukiwania. Jeśli właściwy fragment nie trafił do kontekstu, żaden model ani prompt tego nie naprawi. Najpierw mierz recall wyszukiwania, potem generowanie. **A**, **B** i **C** zmieniają generowanie bez diagnozy przyczyny.",
-      "explanation_en": "**D** is correct: most RAG errors come from retrieval. If the right chunk never reached the context, no model or prompt will fix it. Measure retrieval recall first, then generation. **A**, **B** and **C** change generation without diagnosing the cause.",
+      "explanation_en": "**Reasoning.** A long non-streaming request holds an idle connection until the whole response is ready, and network intermediaries drop idle connections; the SDKs warn against large max_tokens on non-streaming calls for this reason. Streaming sends tokens as they are generated, keeping the connection active. (For work that can wait, the Message Batches API is the other option.)\n\n**Why A is incorrect.** A shorter timeout makes the client abandon the same requests earlier; drafts are still lost.\n\n**Why B is incorrect.** Two idle connections fail the same way and double the cost.\n\n**Why C is incorrect.** Sentence-by-sentence requests destroy coherence and multiply overhead.\n\n**Why D is correct.** Streaming removes the idle period that causes the drops while keeping the draft in one generation.\n\n**Exam cue.** 'Long non-streaming request, connection dropped' → streaming (or Batches if it can wait).",
+      "explanation_pl": "**Uzasadnienie.** Długie żądanie bez streamingu trzyma bezczynne połączenie, dopóki cała odpowiedź nie będzie gotowa, a pośrednicy sieciowi zrywają bezczynne połączenia. Z tego powodu SDK ostrzegają przed dużym max_tokens przy wywołaniach bez streamingu. Streaming wysyła tokeny w miarę generowania, więc połączenie pozostaje aktywne. Dla pracy, która może poczekać, alternatywą jest Message Batches API.\n\n**Dlaczego A jest błędna.** Krótszy timeout sprawia, że klient porzuca te same żądania wcześniej. Projekty nadal przepadają.\n\n**Dlaczego B jest błędna.** Dwa bezczynne połączenia zawodzą tak samo, a koszt się podwaja.\n\n**Dlaczego C jest błędna.** Żądania zdanie po zdaniu niszczą spójność tekstu i mnożą narzut.\n\n**Dlaczego D jest poprawna.** Streaming usuwa okres bezczynności, który powoduje zrywanie połączeń, a projekt powstaje w jednym generowaniu.\n\n**Jak rozpoznać.** „Długie żądanie bez streamingu, zerwane połączenie” → streaming (albo Batches, jeśli można czekać).",
       "difficulty": "standard"
     },
     {
       "id": "p1-q19",
-      "topic": "Grounding instruction",
-      "question": "Which instruction best reduces hallucinations when answering from retrieved documents?",
+      "topic": "Idempotency for side-effecting tools",
+      "question": "A travel agency's booking agent calls an issue_refund tool that posts to the payments service. Last week a call timed out at the API gateway after the payment had already gone through downstream; the harness retried the step, and the customer was refunded twice. Logs show 14 similar duplicates this quarter, all after timeouts. The team wants to keep automatic retries for transient failures. Which change best prevents duplicate refunds?",
+      "question_pl": "Agent rezerwacji biura podróży wywołuje narzędzie issue_refund, które wysyła żądanie do usługi płatności. W zeszłym tygodniu wywołanie przekroczyło czas na bramce API już po tym, jak płatność przeszła dalej w systemie; harness ponowił krok i klient dostał zwrot dwukrotnie. Logi pokazują 14 podobnych duplikatów w tym kwartale, wszystkie po timeoutach. Zespół chce zachować automatyczne ponowienia dla przejściowych awarii. Która zmiana najlepiej zapobiegnie podwójnym zwrotom?",
       "options": {
-        "A": "'Answer only from the documents in <documents>; if the answer is not there, say you don't know.'",
-        "B": "'Be creative and fill in gaps with your general knowledge.'",
-        "C": "'Always give a complete, confident answer to every question, and never tell the user that you are unsure about anything.'",
-        "D": "'Use the documents as inspiration.'"
+        "A": "Send an idempotency key per refund intent on every attempt, and have the payments service return the first result for repeats.",
+        "B": "Add a system prompt rule telling the agent never to call issue_refund twice for the same booking within one conversation.",
+        "C": "Remove all retries from the agent harness, so that no tool call can ever be repeated after a timeout of any kind.",
+        "D": "Lengthen the gateway timeout to two minutes, so slow refund calls finish before the harness decides to retry them."
+      },
+      "options_pl": {
+        "A": "Wysyłaj klucz idempotencji dla każdej intencji zwrotu przy każdej próbie, a usługa płatności niech dla powtórzeń zwraca pierwszy wynik.",
+        "B": "Dodaj regułę do promptu systemowego, by agent nigdy nie wywoływał issue_refund dwa razy dla tej samej rezerwacji w jednej rozmowie.",
+        "C": "Usuń wszystkie ponowienia z harnessu agenta, żeby żadne wywołanie narzędzia nie mogło się powtórzyć po jakimkolwiek timeoucie.",
+        "D": "Wydłuż timeout bramki do dwóch minut, żeby wolne wywołania zwrotów kończyły się, zanim harness zdecyduje się je ponowić."
       },
       "correct": "A",
-      "explanation_pl": "Poprawna jest **A**: ograniczenie do dostarczonych dokumentów i jawne pozwolenie na „nie wiem” to podstawowe techniki ugruntowania odpowiedzi. **B**, **C** i **D** zachęcają do zmyślania.",
-      "explanation_en": "**A** is correct: restricting answers to the supplied documents and explicitly allowing \"I don't know\" are the core grounding techniques. **B**, **C** and **D** encourage fabrication.",
+      "explanation_en": "**Reasoning.** A timeout does not tell the caller whether the side effect happened, so any retry of a non-idempotent action can duplicate it. An idempotency key tied to the refund intent lets the payments service recognize a repeat and return the first result, so retries stay safe for transient failures.\n\n**Why A is correct.** It makes the action safe to retry, which is the property the team needs.\n\n**Why B is incorrect.** The harness, not the model, performs the retry, and a prompt rule is not an enforced control.\n\n**Why C is incorrect.** Removing retries gives up resilience for every transient failure, which the team wants to keep.\n\n**Why D is incorrect.** A longer timeout reduces but does not eliminate the window in which a completed call looks failed.\n\n**Exam cue.** 'Duplicate side effect after retry' → idempotency key + deduplication on the server.",
+      "explanation_pl": "**Uzasadnienie.** Timeout nie mówi wywołującemu, czy efekt uboczny już nastąpił, więc każde ponowienie nieidempotentnej akcji może ją zdublować. Klucz idempotencji powiązany z zamiarem zwrotu pozwala serwisowi płatności rozpoznać powtórzenie i zwrócić pierwszy wynik, więc ponowienia błędów przejściowych pozostają bezpieczne.\n\n**Dlaczego A jest poprawna.** Sprawia, że akcję można bezpiecznie ponowić, a tej właściwości zespół potrzebuje.\n\n**Dlaczego B jest błędna.** Ponowienie wykonuje harness, a nie model, a reguła w prompcie nie jest egzekwowaną kontrolą.\n\n**Dlaczego C jest błędna.** Usunięcie ponowień rezygnuje z odporności na wszystkie błędy przejściowe, a zespół chce ją zachować.\n\n**Dlaczego D jest błędna.** Dłuższy timeout zmniejsza, ale nie usuwa okna, w którym zakończone wywołanie wygląda na nieudane.\n\n**Jak rozpoznać.** „Zdublowany efekt uboczny po ponowieniu” → klucz idempotencji + deduplikacja po stronie serwera.",
       "difficulty": "standard"
     },
     {
       "id": "p1-q20",
-      "topic": "Citations vs structured outputs",
-      "question": "You enable citations on document blocks and also set output_config.format with a JSON schema. What happens?",
+      "topic": "MCP tool list changes at runtime",
+      "question": "A platform team runs a remote MCP server that exposes extra tools to a customer's agents whenever that customer's admin enables an integration, such as a CRM or a ticketing system. Admins report that newly enabled integrations do not appear in agent sessions until the agents are restarted, because connected clients keep the tool list they fetched at connection time. Which server change best fixes this within the protocol?",
+      "question_pl": "Zespół platformy utrzymuje zdalny serwer MCP, który udostępnia agentom klienta dodatkowe narzędzia, gdy administrator klienta włączy integrację, np. CRM albo system zgłoszeń. Administratorzy zgłaszają, że nowo włączone integracje nie pojawiają się w sesjach agentów, dopóki agenci nie zostaną zrestartowani, bo podłączeni klienci trzymają listę narzędzi pobraną przy połączeniu. Która zmiana serwera najlepiej naprawi to w ramach protokołu?",
       "options": {
-        "A": "The request returns a 400 error: citations are incompatible with structured outputs.",
-        "B": "Citations are embedded automatically as extra JSON fields next to each value, so every extracted field carries its own source reference.",
-        "C": "The JSON schema is ignored and plain text is returned.",
-        "D": "Citations are silently dropped."
+        "A": "Return a JSON-RPC error on every tools/call until the client reconnects, so that clients are forced to fetch a fresh tool list.",
+        "B": "Put a version number in every tool description, so that clients can tell their tool list is out of date when they read it.",
+        "C": "Restart the MCP server whenever an admin enables an integration, so that every client reconnects and receives the new tools.",
+        "D": "Declare the tools listChanged capability and send a tools list_changed notification when tools change, so clients re-fetch the list."
       },
-      "correct": "A",
-      "explanation_pl": "Poprawna jest **A**: Citations i `output_config.format` są niekompatybilne, a takie zapytanie zwraca 400. Trzeba wybrać jedno albo rozdzielić zadanie na dwa kroki. **B**, **C** i **D** opisują zachowania, które nie istnieją.",
-      "explanation_en": "**A** is correct: Citations and `output_config.format` are incompatible, and such a request returns a 400. Pick one or split the task into two steps. **B**, **C** and **D** describe behaviour that doesn't exist.",
+      "options_pl": {
+        "A": "Zwracaj błąd JSON-RPC przy każdym tools/call, dopóki klient się nie połączy ponownie, żeby wymusić pobranie świeżej listy narzędzi.",
+        "B": "Umieść numer wersji w opisie każdego narzędzia, żeby klienci przy czytaniu mogli poznać, że ich lista jest nieaktualna.",
+        "C": "Restartuj serwer MCP za każdym razem, gdy administrator włączy integrację, żeby każdy klient połączył się ponownie i dostał nowe narzędzia.",
+        "D": "Zadeklaruj capability tools listChanged i wysyłaj powiadomienie tools list_changed, gdy narzędzia się zmieniają, żeby klienci pobrali listę ponownie."
+      },
+      "correct": "D",
+      "explanation_en": "**Reasoning.** MCP lets a server declare that its tool list can change and notify connected clients when it does; clients that support the notification then request the list again. That is the protocol's mechanism for dynamic tools, and it avoids disrupting sessions.\n\n**Why A is incorrect.** Failing valid calls to force reconnection breaks working sessions and abuses error semantics.\n\n**Why B is incorrect.** Clients have no reason to re-read descriptions they already hold, so a version string signals nothing.\n\n**Why C is incorrect.** Restarting the server drops every customer's sessions to deliver a change to one customer.\n\n**Why D is correct.** The listChanged capability plus notification is the standard way to tell clients to refresh tools.\n\n**Exam cue.** 'MCP tools change at runtime, clients keep the old list' → listChanged capability + notifications/tools/list_changed.",
+      "explanation_pl": "**Uzasadnienie.** MCP pozwala serwerowi zadeklarować, że lista narzędzi może się zmieniać, i powiadomić podłączonych klientów, gdy to nastąpi. Klienci obsługujący to powiadomienie pobierają wtedy listę ponownie. To protokołowy mechanizm dla dynamicznych narzędzi, który nie zakłóca sesji.\n\n**Dlaczego A jest błędna.** Odrzucanie poprawnych wywołań w celu wymuszenia ponownego połączenia psuje działające sesje i nadużywa semantyki błędów.\n\n**Dlaczego B jest błędna.** Klienci nie mają powodu ponownie czytać opisów, które już mają, więc numer wersji niczego nie sygnalizuje.\n\n**Dlaczego C jest błędna.** Restart serwera zrywa sesje wszystkich klientów, żeby dostarczyć zmianę jednemu z nich.\n\n**Dlaczego D jest poprawna.** Capability listChanged z powiadomieniem to standardowy sposób, by kazać klientom odświeżyć narzędzia.\n\n**Jak rozpoznać.** „Narzędzia MCP zmieniają się w czasie działania, klienci trzymają starą listę” → capability listChanged + notifications/tools/list_changed.",
       "difficulty": "standard"
     },
     {
       "id": "p1-q21",
-      "topic": "Stale index",
-      "question": "Users complain the assistant quotes last year's pricing although the website was updated last week. What is the most likely fix?",
+      "topic": "Contextual retrieval for chunks that lose context",
+      "question": "An asset-management firm's research assistant retrieves chunks from annual reports and earnings-call transcripts for 400 companies, using embeddings only. Analysts report answers that attribute figures to the wrong company or quarter. Inspection shows retrieved chunks such as 'Revenue grew 4% over the previous quarter, driven by services' that say nothing about which company or period they describe. Which change best addresses the cause?",
+      "question_pl": "Asystent badawczy firmy zarządzającej aktywami pobiera fragmenty raportów rocznych i transkryptów konferencji wynikowych 400 spółek, używając tylko embeddingów. Analitycy zgłaszają odpowiedzi przypisujące liczby niewłaściwej spółce lub kwartałowi. Inspekcja pokazuje pobrane fragmenty typu „Przychody wzrosły o 4% względem poprzedniego kwartału, dzięki usługom”, które nic nie mówią o tym, jakiej spółki i okresu dotyczą. Która zmiana najlepiej usuwa przyczynę?",
       "options": {
-        "A": "Increase the context window.",
-        "B": "Add 'use the latest prices' to the prompt.",
-        "C": "Switch to a stronger, newer model that has more recent training data and therefore already knows your current prices.",
-        "D": "Re-index on source change with version/date metadata, or use web search limited to the official domain."
+        "A": "Prepend a short chunk-specific context, naming the company, document and period, to each chunk before embedding and BM25 indexing, then rerank.",
+        "B": "Fine-tune a smaller model on all of the filings, so it remembers each company's figures without relying on retrieval at all.",
+        "C": "Index whole documents instead of chunks, so that every retrieved result always carries its company name and reporting period.",
+        "D": "Switch to a larger embedding model, since better dense vectors capture which company and quarter a short chunk describes."
       },
-      "correct": "D",
-      "explanation_pl": "Poprawna jest **D**: indeks jest nieaktualny. Pomaga reindeksacja po zmianie źródła i metadane wersji, a dla szybko zmieniających się faktów web search ograniczony `allowed_domains`. **A**: rozmiar kontekstu nie ma tu znaczenia. **B**: prośba nie zaktualizuje danych. **C**: wiedza modelu ma datę odcięcia i nie zna Twoich cen.",
-      "explanation_en": "**D** is correct: the index is stale. Re-indexing on source change and version metadata help, and for fast-changing facts, web search restricted with `allowed_domains`. **A**: context size is irrelevant here. **B**: a request won't refresh the data. **C**: model knowledge has a cutoff and doesn't know your prices.",
+      "options_pl": {
+        "A": "Doklej do każdego fragmentu krótki kontekst — nazwę spółki, dokument i okres — przed embeddingiem i indeksowaniem BM25, a potem stosuj reranking.",
+        "B": "Dostrój mniejszy model na wszystkich raportach, żeby pamiętał liczby każdej spółki bez polegania na wyszukiwaniu.",
+        "C": "Indeksuj całe dokumenty zamiast fragmentów, żeby każdy pobrany wynik zawsze miał nazwę spółki i okres sprawozdawczy.",
+        "D": "Przejdź na większy model embeddingów, bo lepsze gęste wektory uchwycą, jakiej spółki i kwartału dotyczy krótki fragment."
+      },
+      "correct": "A",
+      "explanation_en": "**Reasoning.** The chunks lost the context that made them meaningful, so neither the retriever nor the model can tell whose revenue a chunk describes. Contextual retrieval adds a short, chunk-specific context before indexing, for both embeddings and BM25 keyword search, and reranking then picks the best candidates; together they sharply reduce retrieval failures.\n\n**Why A is correct.** It restores the missing company and period at indexing time, and hybrid search plus reranking improves ranking.\n\n**Why B is incorrect.** Fine-tuning does not give reliable recall of exact figures, cannot cite sources and goes stale with every filing.\n\n**Why C is incorrect.** Whole annual reports are huge; retrieving them wastes context and dilutes relevance.\n\n**Why D is incorrect.** No embedding model can recover a company name that is absent from the chunk text.\n\n**Exam cue.** 'Chunks lose context (which company, which year)' → contextual retrieval (contextual embeddings + contextual BM25) + reranking.",
+      "explanation_pl": "**Uzasadnienie.** Chunki straciły kontekst, który nadawał im sens, więc ani wyszukiwarka, ani model nie wiedzą, czyich przychodów dotyczy fragment. Contextual retrieval dodaje przed indeksowaniem krótki kontekst specyficzny dla chunka, zarówno dla embeddingów, jak i dla wyszukiwania słów kluczowych BM25, a reranking wybiera najlepszych kandydatów. Razem mocno ograniczają błędy wyszukiwania.\n\n**Dlaczego A jest poprawna.** Przywraca brakującą firmę i okres na etapie indeksowania, a wyszukiwanie hybrydowe z rerankingiem poprawia ranking.\n\n**Dlaczego B jest błędna.** Fine-tuning nie daje wiarygodnego przywoływania dokładnych liczb, nie daje cytatów i dezaktualizuje się z każdym raportem.\n\n**Dlaczego C jest błędna.** Całe raporty roczne są ogromne. Pobieranie ich marnuje kontekst i rozmywa trafność.\n\n**Dlaczego D jest błędna.** Żaden model embeddingów nie odtworzy nazwy firmy, której nie ma w tekście chunka.\n\n**Jak rozpoznać.** „Chunki tracą kontekst (która firma, który rok)” → contextual retrieval (kontekstowe embeddingi + kontekstowe BM25) + reranking.",
       "difficulty": "standard"
     },
     {
       "id": "p1-q22",
-      "topic": "Model migration plan",
-      "question": "You plan to move from claude-opus-5 to claude-opus-5-5. Which plan is safest?",
+      "topic": "Prompt caching and input-token rate limits",
+      "question": "A manufacturer's field-service assistant places the same 60,000-token equipment manual at the start of every request, followed by the technician's question. At the morning peak, requests fail with 429 errors that name the input-tokens-per-minute limit, although request counts are modest. The manual changes once a quarter. Which change most directly relieves the input-token limit while keeping the manual in context?",
+      "question_pl": "Asystent serwisu terenowego producenta umieszcza ten sam podręcznik urządzeń o długości 60 000 tokenów na początku każdego żądania, a po nim pytanie technika. W porannym szczycie żądania kończą się błędami 429 wskazującymi limit tokenów wejściowych na minutę, choć liczba żądań jest umiarkowana. Podręcznik zmienia się raz na kwartał. Która zmiana najbardziej bezpośrednio odciąży limit tokenów wejściowych, zachowując podręcznik w kontekście?",
       "options": {
-        "A": "Change the model ID in production on Friday evening when traffic is low.",
-        "B": "Read the migration notes, fix breaking changes, re-tune effort, run the full eval suite, then shadow → canary → full rollout with rollback ready.",
-        "C": "Switch, then compare user satisfaction a month later.",
-        "D": "Run five manual test prompts; if they look good, switch everything."
+        "A": "Move the manual from the system prompt into the user message, since user-message tokens are not counted toward the input-token limit.",
+        "B": "Cache the manual with a breakpoint after it, since on current models only uncached input tokens count toward the input-token limit.",
+        "C": "Stream every response, since streaming requests are counted against a separate quota from the one regular requests use.",
+        "D": "Lower max_tokens on every request, so each request reserves fewer tokens against the input-tokens-per-minute limit."
+      },
+      "options_pl": {
+        "A": "Przenieś podręcznik z promptu systemowego do wiadomości użytkownika, bo tokeny wiadomości użytkownika nie liczą się do limitu wejścia.",
+        "B": "Zbuforuj podręcznik z punktem przerwania cache po nim, bo w obecnych modelach do limitu wejścia liczą się tylko niezbuforowane tokeny.",
+        "C": "Streamuj każdą odpowiedź, bo żądania streamowane liczą się do innego limitu niż zwykłe żądania.",
+        "D": "Obniż max_tokens w każdym żądaniu, żeby każde rezerwowało mniej tokenów względem limitu tokenów wejściowych na minutę."
       },
       "correct": "B",
-      "explanation_pl": "Poprawna jest **B**: migracja to zmiana z breaking changes (np. na Opus 5.5 nie da się wyłączyć thinking, a `effort` domyślnie wynosi `medium`). Potrzebne są ewaluacje i stopniowy rollout. **A**: brak testów i ryzykowny moment wdrożenia. **C**: miesiąc nieznanej regresji. **D**: pięć promptów to za mała próba.",
-      "explanation_en": "**B** is correct: a migration is a change with breaking changes (e.g. on Opus 5.5 thinking can't be disabled and `effort` defaults to `medium`). It needs evals and a staged rollout. **A**: no testing and a risky moment to deploy. **C**: a month of unknown regression. **D**: five prompts is too small a sample.",
-      "difficulty": "standard"
+      "explanation_en": "**Reasoning.** Every request resends the same large prefix, so the input-token limit is consumed by identical text. With prompt caching, the manual is written to the cache once and then read on later requests; cache reads are billed at a fraction of the base input price and, for most current models, do not count toward ITPM. That relieves the limit and cuts cost without removing the manual.\n\n**Why A is incorrect.** All input tokens count wherever they sit in the request; moving them changes nothing.\n\n**Why B is correct.** Caching a stable prefix is the direct lever for repeated large inputs, both for cost and for ITPM.\n\n**Why C is incorrect.** Streaming changes delivery, not how tokens are counted against rate limits.\n\n**Why D is incorrect.** max_tokens limits output; it has no effect on input-token counting.\n\n**Exam cue.** 'Same large prefix on every request' + 'ITPM 429s' → prompt caching (cache reads don't count toward ITPM on most models).",
+      "explanation_pl": "**Uzasadnienie.** Każde żądanie ponownie wysyła ten sam duży prefiks, więc limit tokenów wejściowych jest zużywany przez identyczny tekst. Przy prompt cachingu instrukcja trafia do cache raz, a kolejne żądania ją odczytują. Odczyty z cache kosztują ułamek ceny wejścia i w większości obecnych modeli nie wliczają się do ITPM. To odciąża limit i obniża koszt bez usuwania instrukcji z kontekstu.\n\n**Dlaczego A jest błędna.** Wszystkie tokeny wejściowe się liczą, niezależnie od miejsca w żądaniu. Przeniesienie ich niczego nie zmienia.\n\n**Dlaczego B jest poprawna.** Cache'owanie stabilnego prefiksu to bezpośrednia dźwignia przy powtarzanych dużych wejściach, zarówno dla kosztu, jak i dla ITPM.\n\n**Dlaczego C jest błędna.** Streaming zmienia sposób dostarczania odpowiedzi, a nie sposób liczenia tokenów do limitów.\n\n**Dlaczego D jest błędna.** max_tokens ogranicza wyjście i nie ma wpływu na liczenie tokenów wejściowych.\n\n**Jak rozpoznać.** „Ten sam duży prefiks w każdym żądaniu” + „429 na ITPM” → prompt caching (odczyty z cache nie liczą się do ITPM w większości modeli).",
+      "difficulty": "hard"
     },
     {
       "id": "p1-q23",
-      "topic": "Rate limit smoothing",
-      "question": "Bursty traffic causes frequent 429s even though average usage is well below your limits. What helps most?",
+      "topic": "Model deprecation migration",
+      "question": "A logistics company receives a deprecation notice for the model behind its shipment-exception summaries; the model retires in 60 days. Four services call it, two of them through model IDs hard-coded in different repositories, and one service's output feeds an automated claims process with strict format checks. The team has an eval suite for two of the four services. Which plan best handles the retirement?",
+      "question_pl": "Firma logistyczna dostaje powiadomienie o wycofaniu (deprecation) modelu, który obsługuje streszczenia wyjątków w przesyłkach — model zostanie wyłączony za 60 dni. Wywołują go cztery usługi, dwie przez identyfikatory modelu wpisane na sztywno w różnych repozytoriach, a wynik jednej usługi zasila zautomatyzowany proces reklamacji ze ścisłą kontrolą formatu. Zespół ma zestaw ewaluacyjny dla dwóch z czterech usług. Który plan najlepiej obsłuży wycofanie?",
       "options": {
-        "A": "Request a model with a larger context window.",
-        "B": "Retry 429s immediately without delay.",
-        "C": "Add client-side concurrency limiting/queueing to smooth bursts, and honour retry-after on 429.",
-        "D": "Remove prompt caching so that cached prefixes stop counting toward your input-token limit and bursts are absorbed by the extra headroom."
+        "A": "Keep calling the current model until its retirement date, then switch every service to the newest model on that same day.",
+        "B": "Replace the model ID everywhere today with the newest model, since newer models are generally better on every kind of task.",
+        "C": "Inventory every caller, extend evals to cover all four services, test the replacement, then migrate service by service with rollback ready.",
+        "D": "Ask each service team to watch its error rates after the retirement date, and migrate only the services that start failing."
+      },
+      "options_pl": {
+        "A": "Wywołuj obecny model aż do daty wyłączenia, a potem tego samego dnia przełącz wszystkie usługi na najnowszy model.",
+        "B": "Zamień dziś wszędzie ID modelu na najnowszy model, bo nowsze modele są zwykle lepsze w każdym rodzaju zadań.",
+        "C": "Zinwentaryzuj wszystkich wywołujących, rozszerz ewaluacje na wszystkie cztery usługi, przetestuj następcę i migruj usługę po usłudze z gotowym wycofaniem.",
+        "D": "Poproś zespoły, by po dacie wyłączenia obserwowały odsetek błędów, i migruj tylko usługi, które zaczną zawodzić."
       },
       "correct": "C",
-      "explanation_pl": "Poprawna jest **C**: limity działają w krótkich oknach, więc skoki ruchu je przekraczają. Kolejka lub semafor po stronie klienta wyrównuje ruch, a `retry-after` mówi, kiedy ponowić. **A**: kontekst nie ma związku z limitami. **B**: natychmiastowe ponowienie pogarsza sytuację. **D**: usunięcie cache zwiększa koszt, a tokeny z cache mogą nawet nie liczyć się do ITPM.",
-      "explanation_en": "**C** is correct: limits apply over short windows, so bursts exceed them. A client-side queue or semaphore smooths traffic, and `retry-after` tells you when to retry. **A**: context size is unrelated to limits. **B**: immediate retries make it worse. **D**: removing caching raises cost, and cached tokens may not even count toward ITPM.",
+      "explanation_en": "**Reasoning.** A deprecation is a planned migration with a deadline. Hard-coded IDs mean the first step is finding every caller; a format-sensitive downstream process means behavior must be tested, not assumed. Evals covering every service, then a staged migration with rollback, catch format or quality changes before they break claims processing.\n\n**Why A is incorrect.** A same-day switch at the deadline leaves no time to discover regressions or hidden callers.\n\n**Why B is incorrect.** 'Newer is better' is an assumption; format and behavior can change and must be evaluated first.\n\n**Why C is correct.** Inventory, evals, staged migration and rollback is the evidence-based migration path.\n\n**Why D is incorrect.** After retirement, calls simply fail; waiting for errors turns a planned change into an incident.\n\n**Exam cue.** 'Deprecation / new model' → inventory callers, run evals, staged rollout (shadow/canary), rollback.",
+      "explanation_pl": "**Uzasadnienie.** Wycofanie modelu to planowana migracja z terminem. Zakodowane na sztywno ID oznaczają, że pierwszym krokiem jest znalezienie wszystkich wywołujących. Proces zależny od formatu oznacza, że zachowanie trzeba przetestować, a nie zakładać. Ewaluacje obejmujące każdy serwis, a potem migracja etapami z możliwością rollbacku, wyłapują zmiany formatu lub jakości, zanim zepsują obsługę roszczeń.\n\n**Dlaczego A jest błędna.** Przełączenie wszystkiego w dniu terminu nie zostawia czasu na wykrycie regresji ani ukrytych wywołań.\n\n**Dlaczego B jest błędna.** „Nowszy jest lepszy” to założenie. Format i zachowanie mogą się zmienić i trzeba je najpierw ocenić.\n\n**Dlaczego C jest poprawna.** Inwentaryzacja, ewaluacje, migracja etapami i rollback to ścieżka migracji oparta na dowodach.\n\n**Dlaczego D jest błędna.** Po wycofaniu modelu wywołania po prostu zawodzą. Czekanie na błędy zamienia planową zmianę w incydent.\n\n**Jak rozpoznać.** „Wycofanie modelu / nowy model” → inwentaryzacja wywołań, ewaluacje, wdrożenie etapami (shadow/canary), rollback.",
       "difficulty": "standard"
     },
     {
       "id": "p1-q24",
-      "topic": "Streaming long outputs",
-      "question": "Requests with max_tokens=64000 intermittently fail with client timeouts. What is the recommended fix?",
+      "topic": "Joining Message Batches results",
+      "question": "A pharmacy-benefits manager submits 80,000 prior-authorization summaries a night through the Message Batches API. The results file is matched back to requests by row number. Pharmacists found about 3% of summaries attached to the wrong patient's request, and a few hundred results came back with errored or expired status, after which the team resubmitted the whole batch. The job has to finish within a day. Which change best fixes the job?",
+      "question_pl": "Firma zarządzająca świadczeniami aptecznymi wysyła co noc 80 000 streszczeń wniosków o wstępną autoryzację przez Message Batches API. Plik wyników jest dopasowywany do żądań po numerze wiersza. Farmaceuci odkryli, że około 3% streszczeń trafiło do wniosku niewłaściwego pacjenta, a kilkaset wyników wróciło ze statusem errored lub expired, po czym zespół wysłał ponownie cały batch. Zadanie musi skończyć się w ciągu doby. Która zmiana najlepiej naprawi zadanie?",
       "options": {
-        "A": "Lower max_tokens to 1024.",
-        "B": "Disable retries.",
-        "C": "Switch interactive chat to the Batches API, which has no timeouts and processes long generations asynchronously in the background.",
-        "D": "Use streaming (e.g. get_final_message()) for long outputs."
+        "A": "Sort the results by creation time before matching them by row, so that their order follows the order of submission.",
+        "B": "Resubmit the whole batch whenever any result is errored or expired, so that the results file is always complete and in order.",
+        "C": "Move the job back to the Messages API with one request at a time, so that every result arrives in the order it was submitted.",
+        "D": "Match results to requests by custom_id, and resubmit only the requests whose results came back errored or expired."
+      },
+      "options_pl": {
+        "A": "Posortuj wyniki po czasie utworzenia przed dopasowaniem po wierszu, żeby ich kolejność odpowiadała kolejności wysłania.",
+        "B": "Wysyłaj ponownie cały batch, gdy którykolwiek wynik ma status errored lub expired, żeby plik wyników był zawsze kompletny i uporządkowany.",
+        "C": "Wróć z zadaniem do Messages API z jednym żądaniem naraz, żeby każdy wynik przychodził w kolejności wysłania.",
+        "D": "Dopasowuj wyniki do żądań po custom_id i wysyłaj ponownie tylko te żądania, których wyniki wróciły jako errored lub expired."
       },
       "correct": "D",
-      "explanation_pl": "Poprawna jest **D**: streaming utrzymuje połączenie aktywne i omija timeouty HTTP. SDK wręcz wymagają streamingu dla bardzo dużych `max_tokens`. **A**: ucięte odpowiedzi. **B**: nie rozwiązuje problemu. **C**: Batches nie nadają się do interaktywnego czatu.",
-      "explanation_en": "**D** is correct: streaming keeps the connection alive and avoids HTTP timeouts. The SDKs actually require streaming for very large `max_tokens`. **A**: truncated answers. **B**: doesn't solve the problem. **C**: Batches aren't suitable for interactive chat.",
+      "explanation_en": "**Reasoning.** Batch results can come back in any order, so each request carries a custom_id that its result echoes; matching by position mislinks results. Results are also individually typed (succeeded, errored, canceled, expired), so only the failed ones need resubmitting, which keeps the 50% batch discount and the one-day window.\n\n**Why A is incorrect.** Result order is not guaranteed to follow submission or creation time, so row matching stays unreliable.\n\n**Why B is incorrect.** Resubmitting everything wastes cost and time and still does not fix the ordering bug.\n\n**Why C is incorrect.** It gives up the batch discount and throughput to work around a matching bug that custom_id solves.\n\n**Why D is correct.** custom_id gives a reliable join, and per-result handling retries only what failed.\n\n**Exam cue.** 'Batches results mismatched / out of order' → join on custom_id; retry only errored and expired.",
+      "explanation_pl": "**Uzasadnienie.** Wyniki wsadu mogą wracać w dowolnej kolejności, dlatego każde żądanie ma custom_id, które wraca razem z wynikiem. Dopasowywanie po pozycji błędnie łączy wyniki. Wyniki mają też indywidualne statusy (succeeded, errored, canceled, expired), więc ponawia się tylko nieudane. To zachowuje 50% zniżki na Batches i mieści się w oknie jednego dnia.\n\n**Dlaczego A jest błędna.** Kolejność wyników nie musi odpowiadać kolejności wysłania ani czasowi utworzenia, więc dopasowanie po wierszu dalej jest zawodne.\n\n**Dlaczego B jest błędna.** Ponowne wysyłanie wszystkiego marnuje pieniądze i czas, a i tak nie naprawia błędu kolejności.\n\n**Dlaczego C jest błędna.** Rezygnuje ze zniżki i przepustowości Batches, żeby obejść błąd dopasowania, który rozwiązuje custom_id.\n\n**Dlaczego D jest poprawna.** custom_id daje niezawodne złączenie, a obsługa per wynik ponawia tylko to, co zawiodło.\n\n**Jak rozpoznać.** „Wyniki Batches pomieszane / w innej kolejności” → łącz po custom_id, ponawiaj tylko errored i expired.",
       "difficulty": "standard"
-    },
-    {
-      "id": "p1-q25",
-      "topic": "Managed Agents versioning",
-      "question": "In Managed Agents, how should you roll out a revised system prompt so you can roll back quickly?",
-      "options": {
-        "A": "Edit the prompt inside each running session.",
-        "B": "Create a brand-new agent under a different name for every prompt change, delete the old one, and update all clients to the new name.",
-        "C": "Keep agent definitions in files, ant apply a new version, point sessions to it; roll back to the previous version.",
-        "D": "Put the prompt in the first user message of every session."
-      },
-      "correct": "C",
-      "explanation_pl": "Poprawna jest **C**: agent jest wersjonowanym obiektem, a sesje przypinają się do wersji. Definicje w plikach (`ant apply`) dają review i historię, a rollback polega na wskazaniu poprzedniej wersji. **A**: nie da się tego kontrolować. **B**: tracisz historię. **D**: łamie podział ról (system kontra user) i utrudnia wersjonowanie.",
-      "explanation_en": "**C** is correct: an agent is a versioned object and sessions pin to a version. Definitions in files (`ant apply`) give review and history, and rollback means pointing to the previous version. **A**: can't be controlled. **B**: you lose history. **D**: breaks the role split (system vs user) and makes versioning harder.",
-      "difficulty": "standard"
-    },
-    {
-      "id": "p1-q26",
-      "topic": "Retry amplification during outage",
-      "difficulty": "hard",
-      "question": "During a 529 overload event, your error rate jumps from 2% to 40% and API traffic triples although user traffic is flat. Which change best addresses the root cause?",
-      "options": {
-        "A": "Raise SDK max_retries to 10 so more requests eventually succeed.",
-        "B": "Switch all traffic to fast mode, which has a separate rate limit.",
-        "C": "Consolidate retries into one layer with capped exponential backoff and jitter, and add a circuit breaker that serves a degraded response when errors exceed a threshold.",
-        "D": "Remove jitter so all clients retry at the same moment and finish sooner."
-      },
-      "correct": "C",
-      "explanation_pl": "Poprawna jest **C**: trzykrotny wzrost ruchu przy stałej liczbie użytkowników to retry storm. Rozwiązaniem jest jedna warstwa ponowień z limitem, backoff z jitterem i circuit breaker z trybem zdegradowanym. **A** jeszcze zwiększa wzmocnienie ruchu. **B**: fast mode jest droższy i nie rozwiązuje przyczyny. **D**: brak jittera synchronizuje ponowienia (thundering herd).",
-      "explanation_en": "**C** is correct: tripled traffic with flat users is a retry storm. The fix is one capped retry layer, backoff with jitter, and a circuit breaker with a degraded mode. **A** increases the amplification further. **B**: fast mode is pricier and doesn't fix the cause. **D**: no jitter synchronises retries (thundering herd)."
-    },
-    {
-      "id": "p1-q27",
-      "topic": "Allowed vs blocked domains",
-      "difficulty": "hard",
-      "question": "A medical-information product must cite only three approved health agencies, but product wants to also exclude one subdomain of an approved agency that hosts outdated archives. What is the correct configuration?",
-      "options": {
-        "A": "Set both allowed_domains (the three agencies) and blocked_domains (the archive subdomain) on the same web_search tool so the exception is explicit and auditable.",
-        "B": "Use blocked_domains only, listing every non-approved health site.",
-        "C": "Use allowed_domains only and rely on the prompt to avoid the archive.",
-        "D": "Use allowed_domains alone, listing approved sources at the right granularity, and check citations post-hoc."
-      },
-      "correct": "D",
-      "explanation_pl": "Poprawna jest **D**: `allowed_domains` i `blocked_domains` wzajemnie się wykluczają. Wyjątek osiąga się przez wskazanie dozwolonych źródeł na odpowiednim poziomie szczegółowości (dla `web_search` dozwolony jest sufiks ścieżki) i dodatkowo przez kontrolę cytatów po fakcie. **A**: użycie obu list naraz jest odrzucane. **B**: lista blokad nigdy nie będzie kompletna. **C**: prompt to nie mechanizm.",
-      "explanation_en": "**D** is correct: `allowed_domains` and `blocked_domains` are mutually exclusive. You get the exception by listing allowed sources at the right granularity (a path suffix is allowed for `web_search`) plus post-hoc citation checks. **A**: using both lists at once is rejected. **B**: a blocklist is never complete. **C**: a prompt is not a mechanism."
-    },
-    {
-      "id": "p1-q28",
-      "topic": "Eval gate statistics",
-      "difficulty": "hard",
-      "question": "A PR changes the prompt; the eval score moves from 86% to 84% on a 50-case suite. The CI gate blocks on any drop. Engineers complain of flaky blocks. What is the best fix?",
-      "options": {
-        "A": "Enlarge the suite and gate on drops beyond measured run-to-run noise, keeping hard checks for critical cases.",
-        "B": "Remove the gate; it produces too many false alarms.",
-        "C": "Only gate on latency, which is deterministic.",
-        "D": "Let the PR author override the gate with a comment whenever they believe the change is an improvement, and record the override in the PR."
-      },
-      "correct": "A",
-      "explanation_pl": "Poprawna jest **A**: 2 punkty na 50 przypadkach mieszczą się w szumie. Więcej przypadków, próg oparty na zmierzonym szumie i twarde testy dla krytycznych przypadków dają bramkę, która jest zarazem czuła i stabilna. **B**: bez bramki regresje przejdą. **C**: opóźnienie nie mierzy jakości. **D**: bramkę, którą autor może obejść, trudno uznać za bramkę.",
-      "explanation_en": "**A** is correct: 2 points on 50 cases is within noise. More cases, a threshold based on measured noise, and hard checks for critical cases give a gate that is both sensitive and stable. **B**: without a gate, regressions slip through. **C**: latency doesn't measure quality. **D**: a gate the author can bypass is hardly a gate."
-    },
-    {
-      "id": "p1-q29",
-      "topic": "Tokenizer change in migration",
-      "difficulty": "hard",
-      "question": "After migrating from an older model to a newer generation, monthly cost rises 25% though request counts are flat and prices per token are similar. What should have been part of the migration plan?",
-      "options": {
-        "A": "Re-baselining token counts with count_tokens, since a new tokenizer can yield more tokens for the same text.",
-        "B": "Disabling prompt caching during migration.",
-        "C": "Switching the migrated traffic to fast mode, which finishes each request sooner and therefore offsets the higher per-request token cost.",
-        "D": "Raising max_tokens to avoid truncation."
-      },
-      "correct": "A",
-      "explanation_pl": "Poprawna jest **A**: nowszy tokenizer (np. od Opus 4.7) może dawać około 1–1,35× więcej tokenów dla tego samego tekstu. Przed migracją trzeba to zmierzyć przez `count_tokens` i uwzględnić w budżecie oraz limitach. **B** zwiększa koszt. **C**: fast mode jest droższy. **D** nie wyjaśnia wzrostu kosztów.",
-      "explanation_en": "**A** is correct: a newer tokenizer (e.g. since Opus 4.7) can produce about 1–1.35× more tokens for the same text. Measure it with `count_tokens` before migrating and factor it into budgets and limits. **B** raises cost. **C**: fast mode is pricier. **D** doesn't explain the cost increase."
-    },
-    {
-      "id": "p1-q30",
-      "topic": "Forced tool_choice on new models",
-      "difficulty": "hard",
-      "question": "After switching an extraction pipeline to claude-opus-5-5, every request fails with 400. The code sets tool_choice {type: 'tool', name: 'extract'} to force JSON. What is the right fix?",
-      "options": {
-        "A": "Downgrade the SDK.",
-        "B": "Add a prefill of '{' as the last assistant message so the model is forced to continue with JSON, and parse whatever it returns.",
-        "C": "Use structured outputs (output_config.format), or tool_choice auto with strict: true.",
-        "D": "Set temperature to 0 to make tool use deterministic."
-      },
-      "correct": "C",
-      "explanation_pl": "Poprawna jest **C**: na Opus 5.5 wymuszony `tool_choice` (`any` lub `tool`) zwraca 400. Jeśli wymuszenie służyło tylko do uzyskania JSON, właściwe są structured outputs. Inna opcja to `auto` ze `strict: true` i instrukcją w prompcie. **A**: wersja SDK nie ma tu znaczenia. **B**: prefill też zwraca 400 na obecnych modelach. **D**: parametry samplingu zostały usunięte.",
-      "explanation_en": "**C** is correct: on Opus 5.5 forced `tool_choice` (`any` or `tool`) returns a 400. If forcing only served to get JSON, structured outputs are the right tool. Another option is `auto` with `strict: true` and an instruction in the prompt. **A**: the SDK version is irrelevant. **B**: prefill also returns 400 on current models. **D**: sampling parameters have been removed."
-    },
-    {
-      "id": "p1-q31",
-      "topic": "Canary metrics",
-      "difficulty": "hard",
-      "question": "A canary of a new prompt runs on 5% of traffic. Which comparison is most useful for the promote/rollback decision?",
-      "options": {
-        "A": "Average response length only.",
-        "B": "Quality (online eval scores on sampled traffic), error and refusal rates, latency percentiles and cost per completed task, canary vs control.",
-        "C": "Number of tokens per request only, since cost is what matters.",
-        "D": "Whether any user complained during the first hour."
-      },
-      "correct": "B",
-      "explanation_pl": "Poprawna jest **B**: o promocji wersji decyduje porównanie canary z grupą kontrolną na kilku osiach: jakość, błędy, odmowy, opóźnienia p50/p95 i koszt ukończonego zadania. **A** i **C** to pojedyncze metryki zastępcze. **D**: brak skarg w pierwszej godzinie to bardzo słaby sygnał.",
-      "explanation_en": "**B** is correct: promotion is decided by comparing canary against control on several axes: quality, errors, refusals, p50/p95 latency and cost per completed task. **A** and **C** are single proxy metrics. **D**: no complaints in the first hour is a very weak signal."
-    },
-    {
-      "id": "p1-q32",
-      "topic": "Hybrid retrieval",
-      "difficulty": "hard",
-      "question": "Your embedding-only retriever misses queries containing exact product codes like 'XR-4471-B'. Which change most improves recall?",
-      "options": {
-        "A": "Add lexical search (e.g. BM25) alongside embeddings and rerank the merged results.",
-        "B": "Lower effort so the model reads chunks faster.",
-        "C": "Ask users to describe the product instead of using codes.",
-        "D": "Increase the chunk size substantially so that more product codes fit inside each chunk and the embedding captures them all together."
-      },
-      "correct": "A",
-      "explanation_pl": "Poprawna jest **A**: embeddingi słabo radzą sobie z dokładnymi identyfikatorami, a wyszukiwanie leksykalne (BM25) dobrze. Hybryda z rerankingiem poprawia recall. **D**: większe chunki rozmywają dopasowanie. **B**: `effort` nie wpływa na wyszukiwanie. **C**: przerzuca problem na użytkownika.",
-      "explanation_en": "**A** is correct: embeddings handle exact identifiers poorly, lexical search (BM25) handles them well. A hybrid with reranking improves recall. **D**: bigger chunks dilute the match. **B**: `effort` doesn't affect retrieval. **C**: pushes the problem onto users."
-    },
-    {
-      "id": "p1-q33",
-      "topic": "Graceful degradation",
-      "difficulty": "hard",
-      "question": "Your checkout assistant must stay usable when the Claude API is degraded. Which design is most appropriate?",
-      "options": {
-        "A": "Queue requests indefinitely until the API recovers, blocking the checkout page.",
-        "B": "Circuit breaker that, when tripped, switches to a degraded path (simpler model or cached/static guidance and a non-AI checkout flow) and recovers gradually with half-open probes.",
-        "C": "Retry each request up to 20 times with a fixed 100 ms delay.",
-        "D": "Show a raw error message with the request-id to users."
-      },
-      "correct": "B",
-      "explanation_pl": "Poprawna jest **B**: circuit breaker przerywa zasypywanie API, a tryb zdegradowany (tańszy model, cache, ścieżka bez AI) utrzymuje kluczowy proces. Powrót następuje przez ostrożne próby (half-open). **A** blokuje biznes. **C**: dużo szybkich ponowień pogłębia przeciążenie. **D**: zły UX, a `request-id` służy do logów, nie dla użytkownika.",
-      "explanation_en": "**B** is correct: a circuit breaker stops flooding the API, and a degraded mode (cheaper model, cache, non-AI path) keeps the key flow running. Recovery happens through cautious probes (half-open). **A** blocks the business. **C**: many fast retries deepen the overload. **D**: poor UX, and `request-id` belongs in logs, not in front of users."
-    },
-    {
-      "id": "p1-q34",
-      "topic": "pause_turn with server tools",
-      "difficulty": "hard",
-      "question": "A long research request using web search returns stop_reason 'pause_turn'. Your code treats it as final and shows a half-finished answer. What is the correct handling?",
-      "options": {
-        "A": "Treat it as a transient server error and retry the original request from scratch, discarding the partial content that came back.",
-        "B": "Increase max_uses to prevent pauses.",
-        "C": "Append the paused assistant content to the conversation and send the request again so Claude continues the turn.",
-        "D": "Switch to web_fetch, which never pauses."
-      },
-      "correct": "C",
-      "explanation_pl": "Poprawna jest **C**: `pause_turn` oznacza, że długa tura z narzędziami serwerowymi została wstrzymana i można ją kontynuować. Dodaj treść asystenta do historii i wyślij zapytanie ponownie. **A**: tracisz wykonaną pracę i płacisz za nią drugi raz. **B**: `max_uses` nie służy do tego. **D**: web fetch również jest narzędziem serwerowym.",
-      "explanation_en": "**C** is correct: `pause_turn` means a long turn with server tools was paused and can be continued. Append the assistant content to the history and send the request again. **A**: you lose completed work and pay for it twice. **B**: `max_uses` isn't for this. **D**: web fetch is also a server tool."
-    },
-    {
-      "id": "p1-q35",
-      "topic": "Model retirement",
-      "difficulty": "hard",
-      "question": "A deprecation notice says the model your batch pipeline uses will be retired in 60 days. What is the best course of action?",
-      "options": {
-        "A": "Wait until retirement; the API will automatically route to the successor.",
-        "B": "Migrate now: eval the successor, fix breaking changes, shadow/canary, finish before the date.",
-        "C": "Pin the current, older SDK version in requirements so that the retired model keeps working for your pipeline indefinitely after the date.",
-        "D": "Duplicate the pipeline on every available model and pick results at random."
-      },
-      "correct": "B",
-      "explanation_pl": "Poprawna jest **B**: po wycofaniu zapytania do modelu zwracają błędy. Migrację trzeba zaplanować i przetestować przed tą datą. **A**: nie ma automatycznego przekierowania. **C**: wersja SDK nie przywróci wycofanego modelu. **D**: chaos, koszt i brak kontroli jakości.",
-      "explanation_en": "**B** is correct: after retirement, requests to the model return errors. Plan and test the migration before that date. **A**: there's no automatic rerouting. **C**: an SDK version won't bring back a retired model. **D**: chaos, cost and no quality control."
-    },
-    {
-      "id": "p1-q36",
-      "topic": "Grounding + web search combo",
-      "difficulty": "hard",
-      "question": "A support bot answers from an internal KB, but for questions about outages it must use the public status page (status.example.com) only. Which design is best?",
-      "options": {
-        "A": "Give the bot unrestricted web search so it can find outage information anywhere on the internet, including social media and news sites.",
-        "B": "Copy the status page into the KB once a week.",
-        "C": "Ask users to check the status page themselves.",
-        "D": "KB retrieval for general questions plus web search limited by allowed_domains to the status domain, with citations."
-      },
-      "correct": "D",
-      "explanation_pl": "Poprawna jest **D**: dla stabilnej wiedzy KB, dla szybko zmieniających się danych o awariach web search ograniczony `allowed_domains` do strony statusu, z widocznymi cytatami. **A**: niezaufane źródła i ryzyko prompt injection. **B**: dane o awariach będą nieaktualne. **C**: nie rozwiązuje problemu.",
-      "explanation_en": "**D** is correct: KB for stable knowledge, and for fast-changing outage data, web search restricted by `allowed_domains` to the status page, with visible citations. **A**: untrusted sources and prompt-injection risk. **B**: outage data will be stale. **C**: doesn't solve the problem."
-    },
-    {
-      "id": "p1-q37",
-      "topic": "Batch partial failures",
-      "difficulty": "hard",
-      "question": "A 100,000-request batch ends with 97,800 succeeded, 1,500 errored and 700 expired. What is the right follow-up?",
-      "options": {
-        "A": "Resubmit the entire batch to keep results consistent.",
-        "B": "Inspect errored results by error type: fix and resubmit invalid requests, resubmit transient failures and expired requests in a new batch, matching everything by custom_id.",
-        "C": "Ignore failed items; 97.8% is good enough for any use case.",
-        "D": "Raise max_tokens and resubmit only the expired ones."
-      },
-      "correct": "B",
-      "explanation_pl": "Poprawna jest **B**: wyniki obsługuje się per element. Błędne zapytania (np. 400) trzeba poprawić, przejściowe błędy i `expired` wysłać ponownie, a wszystko dopasowuje się po `custom_id`. **A**: płacisz drugi raz za 97,8% wyników. **C**: brakujące wyniki mogą mieć znaczenie biznesowe. **D**: `max_tokens` nie jest przyczyną wygaśnięcia.",
-      "explanation_en": "**B** is correct: results are handled per item. Invalid requests (e.g. 400) need fixing, transient errors and `expired` items get resubmitted, and everything is matched by `custom_id`. **A**: you pay twice for 97.8% of the results. **C**: missing results may matter to the business. **D**: `max_tokens` isn't why requests expired."
-    },
-    {
-      "id": "p1-q38",
-      "topic": "Short-lived credentials",
-      "difficulty": "hard",
-      "question": "Security asks to eliminate long-lived Claude API keys from your GitHub Actions deployments. What is the best option?",
-      "options": {
-        "A": "Rotate the key every year.",
-        "B": "Encrypt the key inside the repository and keep the decryption password in a separate config file that only the deployment workflow reads.",
-        "C": "Workload Identity Federation: the CI job swaps its OIDC token for short-lived, workspace-scoped credentials.",
-        "D": "Hard-code the key in a private repository."
-      },
-      "correct": "C",
-      "explanation_pl": "Poprawna jest **C**: Workload Identity Federation wymienia token tożsamości CI (OIDC) na krótkotrwałe poświadczenia, więc w CI nie ma żadnego długowiecznego klucza. **A**: roczna rotacja nadal zostawia długowieczny klucz. **B**: hasło obok zaszyfrowanego pliku niczego nie chroni. **D**: prywatne repozytorium to nadal sekret w kodzie.",
-      "explanation_en": "**C** is correct: Workload Identity Federation exchanges the CI identity token (OIDC) for short-lived credentials, so no long-lived key exists in CI at all. **A**: yearly rotation still leaves a long-lived key. **B**: a password next to the encrypted file protects nothing. **D**: a private repo is still a secret in code."
-    },
-    {
-      "id": "p1-q39",
-      "topic": "Retrieval eval split",
-      "difficulty": "hard",
-      "question": "After tuning chunking and prompts on your 200-question eval set for weeks, scores are excellent but production quality is flat. What is the most likely cause and fix?",
-      "options": {
-        "A": "Overfitting to the eval set; keep a held-out test split (and refresh it with new production samples) and report scores on it.",
-        "B": "The production model is different; pin it.",
-        "C": "Production users ask harder questions on purpose; ignore it.",
-        "D": "The eval set is too large; reduce it to 50 questions."
-      },
-      "correct": "A",
-      "explanation_pl": "Poprawna jest **A**: długie strojenie na tym samym zbiorze prowadzi do przeuczenia. Potrzebny jest odłożony zbiór testowy (held-out), odświeżany próbkami z produkcji, i to jego wynik się raportuje. **B**: możliwe, ale nie wyjaśnia rozjazdu, gdy model jest przypięty. **C**: ignorowanie problemu. **D**: mniejszy zbiór zwiększa szum.",
-      "explanation_en": "**A** is correct: long tuning on the same set leads to overfitting. You need a held-out test split, refreshed with production samples, and you report its score. **B**: possible, but doesn't explain the gap when the model is pinned. **C**: ignores the problem. **D**: a smaller set increases noise."
-    },
-    {
-      "id": "p1-q40",
-      "topic": "Timeout math",
-      "difficulty": "hard",
-      "question": "Your SDK client uses timeout=60 s and max_retries=2. An upstream gateway kills requests after 120 s. Users see gateway errors for slow requests. Why?",
-      "options": {
-        "A": "The SDK ignores timeouts on streaming requests.",
-        "B": "max_retries only applies to 429 rate-limit responses, so slow requests are never retried and must be failing inside the gateway itself for another reason.",
-        "C": "The gateway counts tokens, not seconds.",
-        "D": "Timeouts are retried: up to 60 s × 3 = 180 s, beyond the gateway's 120 s. Align time budgets or stream."
-      },
-      "correct": "D",
-      "explanation_pl": "Poprawna jest **D**: SDK ponawia także timeouty, więc łączny czas może wynieść 60 s × 3 = 180 s, więcej niż limit gatewaya. Rozwiązaniem jest spójny budżet czasu między warstwami albo streaming. **A**: nieprawda. **B**: SDK ponawia też 5xx, błędy połączenia i timeouty. **C**: gateway mierzy czas.",
-      "explanation_en": "**D** is correct: the SDK retries timeouts too, so total time can reach 60 s × 3 = 180 s, more than the gateway's limit. The fix is a consistent time budget across layers, or streaming. **A**: false. **B**: the SDK also retries 5xx, connection errors and timeouts. **C**: the gateway measures time."
     }
   ]
 }

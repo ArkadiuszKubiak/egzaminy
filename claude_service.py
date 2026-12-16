@@ -140,9 +140,19 @@ def generate_question(
     )
     user = (
         f"{_module_block(title, content)}\n\n"
-        "Write ONE scenario-based multiple-choice question in English based on this module.\n"
-        "- Exactly 4 options, exactly one with is_correct=true.\n"
-        "- Distractors must be plausible (common mistakes), similar length to the correct one.\n"
+        "Write ONE scenario-based multiple-choice question in English based on this module, "
+        "in the style of the real certification exam:\n"
+        "- Stem of 4-6 sentences: a concrete organization (e.g. a regional health plan, a "
+        "lending platform, a transit agency, a B2B SaaS), what it built, concrete evidence "
+        "(numbers, percentages, traces, logs, audit results), what the team already tried, "
+        "and a constraint (deadline, budget, compliance, 'without slowing X'). End with a "
+        "question such as 'Which change best...?' or 'Which action should the team take first?'.\n"
+        "- Exactly 4 options, exactly one with is_correct=true, each a full sentence of similar "
+        "length that states an action and its rationale ('..., so that ...').\n"
+        "- Distractors are plausible but flawed: a prompt instruction instead of an enforced "
+        "control, a bigger model instead of fixing the cause, a fix that treats a symptom, "
+        "detection after harm instead of prevention, an overcorrection, or one that breaks "
+        "a constraint stated in the stem.\n"
         "- topic: short name of the concept tested.\n"
         f"- Avoid topics already asked:\n{avoid}"
     )
@@ -174,6 +184,10 @@ EXPLANATION_SCHEMA = {
 def generate_explanation(title: str, content: str, question: dict, chosen: str) -> dict:
     opts = "\n".join(f"{l}) {t}" for l, t in question["options"].items())
     correct = question["correct"]
+    if isinstance(correct, list):
+        correct = ", ".join(sorted(correct)) + " (select two)"
+    if isinstance(chosen, list):
+        chosen = ", ".join(sorted(chosen))
     system = (
         "Jesteś trenerem egzaminacyjnym. Wyjaśniasz odpowiedzi na pytania quizowe, "
         "opierając się na treści modułu."
@@ -183,8 +197,10 @@ def generate_explanation(title: str, content: str, question: dict, chosen: str) 
         f"Question: {question['question']}\n{opts}\n\n"
         f"Correct answer: {correct}. Learner chose: {chosen}.\n\n"
         "Napisz wyjaśnienie po polsku (explanation_pl) i po angielsku (explanation_en), "
-        "o tej samej treści, w Markdown: dlaczego poprawna odpowiedź jest poprawna, dlaczego "
-        "każda z pozostałych jest błędna (szczególnie wybrana przez kursanta, jeśli błędna), "
-        "i jedna wskazówka na egzamin. Odwołuj się do odpowiedzi literami A-D."
+        "o tej samej treści, w Markdown, w układzie: '**Uzasadnienie.**' / '**Reasoning.**' "
+        "(akapit o przyczynie problemu w scenariuszu), potem osobny akapit dla każdej opcji "
+        "('**Dlaczego A jest poprawna/błędna.**' / '**Why A is correct/incorrect.**'), "
+        "na końcu '**Jak rozpoznać.**' / '**Exam cue.**' z jedną wskazówką na egzamin. "
+        "Szczególnie wyjaśnij opcję wybraną przez kursanta, jeśli jest błędna."
     )
     return _call_json(system, user, EXPLANATION_SCHEMA, effort="low")

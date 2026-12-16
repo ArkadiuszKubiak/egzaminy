@@ -3,603 +3,414 @@
   "questions": [
     {
       "id": "p4-q01",
-      "topic": "Grader preference",
-      "question": "An extraction feature must output valid JSON with specific fields. Which grader should be your first choice?",
+      "topic": "Judge model change and score comparability",
+      "question": "A bank grades its mortgage-advice assistant weekly with an LLM judge. For eight months the judge used one model version and scores stayed near 4.1 out of 5. Last week the judge call was switched to a model alias, which resolved to a newer version, and this week's score jumped to 4.5, although the assistant, its prompts and its retrieval did not change. Leadership wants to report the improvement to the board. Which two actions should the team take?",
+      "question_pl": "Bank co tydzień ocenia swojego asystenta doradztwa hipotecznego sędzią LLM. Przez osiem miesięcy sędzia używał jednej wersji modelu, a wyniki utrzymywały się około 4,1 na 5. W zeszłym tygodniu wywołanie sędziego przełączono na alias modelu, który wskazał nowszą wersję, i wynik w tym tygodniu skoczył do 4,5, choć asystent, jego prompty i wyszukiwanie się nie zmieniły. Kierownictwo chce zgłosić poprawę zarządowi. Które dwa działania powinien podjąć zespół?",
       "options": {
-        "A": "An LLM judge that reads each output and scores its overall quality from 1 to 10 against a general rubric.",
-        "B": "Code: schema validation plus exact-match checks on fields.",
-        "C": "Weekly human review of a random sample of 20 outputs by the product manager.",
-        "D": "User feedback collected through thumbs-up and thumbs-down buttons in the product UI."
+        "A": "Report the 4.5 to the board, since a newer judge model is more capable and so its scores reflect the assistant's quality more accurately.",
+        "B": "Average the old and new judges' scores for the coming quarter, so that the trend line changes gradually rather than as a single jump.",
+        "C": "Re-score the human-labelled calibration set with the new judge, and accept it only if its agreement with human labels matches the old judge.",
+        "D": "Replace the LLM judge with a keyword checklist, since keyword checks cannot drift when the judge's underlying model version changes.",
+        "E": "Pin the judge to a specific model version, and treat any later judge change as a recalibration event, separate from assistant changes."
       },
-      "correct": "B",
-      "explanation_pl": "Poprawna jest **B**: gdy da się ocenić kodem (schemat, dokładne dopasowanie), robi się to kodem. To szybkie, tanie i deterministyczne. **A**: sędzia LLM jest droższy i mniej pewny tam, gdzie wystarczy kod. **C**: zbyt rzadko i na małej próbie. **D**: opóźniony i zaszumiony sygnał.",
-      "explanation_en": "**B** is correct: when something can be graded by code (schema, exact match), grade it with code. It's fast, cheap and deterministic. **A**: an LLM judge is costlier and less reliable where code suffices. **C**: too rare and too small a sample. **D**: a delayed, noisy signal.",
-      "difficulty": "standard"
+      "options_pl": {
+        "A": "Zgłosić 4,5 zarządowi, bo nowszy model sędziego jest zdolniejszy, więc jego oceny trafniej odzwierciedlają jakość asystenta.",
+        "B": "Przez najbliższy kwartał uśredniać oceny starego i nowego sędziego, żeby linia trendu zmieniała się stopniowo, a nie jednym skokiem.",
+        "C": "Ocenić nowym sędzią zestaw kalibracyjny oznaczony przez ludzi i zaakceptować go tylko, jeśli jego zgodność z etykietami ludzkimi dorównuje staremu.",
+        "D": "Zastąpić sędziego LLM listą słów kluczowych, bo sprawdzanie słów kluczowych nie dryfuje, gdy zmienia się wersja modelu sędziego.",
+        "E": "Przypiąć sędziego do konkretnej wersji modelu, a każdą późniejszą zmianę sędziego traktować jako zdarzenie rekalibracji, osobne od zmian asystenta."
+      },
+      "correct": [
+        "C",
+        "E"
+      ],
+      "explanation_en": "**Reasoning.** Nothing in the assistant changed, so the jump came from the measuring instrument. A judge change breaks comparability with past scores until the new judge is checked against human labels. Pinning the judge's version stops silent instrument changes, and the calibration set shows whether the new judge agrees with humans as well as the old one did.\n\n**Why A is incorrect.** A more capable judge is not necessarily calibrated to the same standard; the change is unexplained.\n\n**Why B is incorrect.** Averaging two uncalibrated instruments hides the problem instead of resolving it.\n\n**Why C is correct.** Agreement with human labels is how a judge earns trust.\n\n**Why D is incorrect.** Keyword checks cannot grade the quality of advice, and stability does not make them valid.\n\n**Why E is correct.** A pinned version means score changes reflect the assistant, not the judge.\n\n**Exam cue.** 'Score jumped, system unchanged' → suspect the judge; recalibrate against human labels and pin its version.",
+      "explanation_pl": "**Uzasadnienie.** W asystencie nic się nie zmieniło, więc skok pochodzi z przyrządu pomiarowego. Zmiana sędziego zrywa porównywalność z dawnymi wynikami, dopóki nowy sędzia nie zostanie sprawdzony na etykietach ludzkich. Przypięcie wersji sędziego zatrzymuje ciche zmiany przyrządu, a zestaw kalibracyjny pokazuje, czy nowy sędzia zgadza się z ludźmi tak samo jak stary.\n\n**Dlaczego A jest błędna.** Bardziej zdolny sędzia nie musi być skalibrowany do tego samego standardu, a zmiana pozostaje niewyjaśniona.\n\n**Dlaczego B jest błędna.** Uśrednianie dwóch nieskalibrowanych przyrządów ukrywa problem zamiast go rozwiązać.\n\n**Dlaczego C jest poprawna.** Zgodność z etykietami ludzkimi to sposób, w jaki sędzia zdobywa zaufanie.\n\n**Dlaczego D jest błędna.** Słowa kluczowe nie ocenią jakości porady, a stabilność nie czyni ich trafnymi.\n\n**Dlaczego E jest poprawna.** Przypięta wersja sprawia, że zmiany wyników odzwierciedlają asystenta, a nie sędziego.\n\n**Jak rozpoznać.** „Wynik skoczył, system bez zmian” → podejrzewaj sędziego, rekalibruj go na etykietach ludzkich i przypnij wersję.",
+      "difficulty": "hard"
     },
     {
       "id": "p4-q02",
-      "topic": "Eval triggers",
-      "question": "Which change should trigger the eval suite in CI?",
+      "topic": "Adding a new segment without breaking the trend",
+      "question": "A software company's support assistant has a 300-case regression suite covering its English product questions, with a pass-rate trend tracked for a year. The company is launching support for its new data-warehouse product, and early testing shows the assistant handles those questions poorly. The product team wants to add 150 warehouse cases to the existing suite now, so they are included in every future run. Which approach best preserves useful measurement?",
+      "question_pl": "Asystent wsparcia firmy programistycznej ma zestaw regresyjny 300 przypadków obejmujący pytania o jej produkty po angielsku, z trendem odsetka zaliczeń śledzonym od roku. Firma uruchamia wsparcie dla nowego produktu — hurtowni danych — a wczesne testy pokazują, że asystent słabo radzi sobie z takimi pytaniami. Zespół produktu chce już teraz dodać 150 przypadków o hurtowni do istniejącego zestawu, żeby były w każdym przyszłym uruchomieniu. Które podejście najlepiej zachowa użyteczny pomiar?",
       "options": {
-        "A": "Only changes to the model ID, since prompt and tool edits are too small to affect behaviour in a measurable way.",
-        "B": "Only changes to Python files, because Markdown and JSON files cannot change application behaviour.",
-        "C": "Any change to prompts, tool descriptions, model, effort or agent code.",
-        "D": "Only releases tagged as major versions, to keep CI fast for everyday work."
+        "A": "Build a separate warehouse suite with its own pass rate, and keep the existing suite unchanged so its year-long trend stays comparable.",
+        "B": "Add the 150 warehouse cases to the existing suite now, and annotate the dashboard to explain the expected drop in the overall pass rate.",
+        "C": "Hold off on warehouse evaluation until the assistant's warehouse answers improve, so that low scores do not discourage the team.",
+        "D": "Replace a random 150 of the existing cases with warehouse cases, so the suite keeps its size and total run cost the same."
       },
-      "correct": "C",
-      "explanation_pl": "Poprawna jest **C**: zachowanie modelu zależy od promptu, opisów narzędzi, modelu, `effort` i kodu agenta. Każda z tych zmian może spowodować regresję. **A**: drobna zmiana promptu potrafi wiele zmienić. **B**: prompty i schematy często leżą w Markdown lub JSON. **D**: regresje trafią na produkcję między dużymi wydaniami.",
-      "explanation_en": "**C** is correct: model behaviour depends on the prompt, tool descriptions, model, `effort` and agent code. Any of these changes can cause a regression. **A**: a small prompt change can change a lot. **B**: prompts and schemas often live in Markdown or JSON. **D**: regressions reach production between major releases.",
+      "options_pl": {
+        "A": "Zbuduj osobny zestaw dla hurtowni z własnym odsetkiem zaliczeń, a istniejący zostaw bez zmian, żeby jego roczny trend był porównywalny.",
+        "B": "Dodaj teraz 150 przypadków do istniejącego zestawu i dopisz adnotację na dashboardzie wyjaśniającą oczekiwany spadek ogólnego wyniku.",
+        "C": "Wstrzymaj ewaluację hurtowni, aż odpowiedzi asystenta się poprawią, żeby niskie wyniki nie zniechęcały zespołu.",
+        "D": "Zastąp losowe 150 istniejących przypadków przypadkami o hurtowni, żeby zestaw zachował rozmiar i łączny koszt uruchomienia."
+      },
+      "correct": "A",
+      "explanation_en": "**Reasoning.** Mixing a new, weak segment into an established suite makes the headline drop for reasons unrelated to any regression, and it hides real regressions in the original segment. A separate suite measures warehouse progress directly while the original trend stays comparable; warehouse cases that reach a stable bar can later graduate into regression coverage.\n\n**Why A is correct.** Separate suites keep both signals interpretable.\n\n**Why B is incorrect.** An annotation explains one drop but permanently mixes two populations in one number.\n\n**Why C is incorrect.** Measuring is how improvement gets driven; waiting leaves the gap unquantified.\n\n**Why D is incorrect.** Removing existing cases loses coverage and breaks the trend as well.\n\n**Exam cue.** 'New segment, existing trend' → separate suite; don't mix populations into one headline.",
+      "explanation_pl": "**Uzasadnienie.** Wmieszanie nowego, słabego segmentu do ugruntowanego zestawu obniża główny wynik z powodów niezwiązanych z żadną regresją i ukrywa prawdziwe regresje w pierwotnym segmencie. Osobny zestaw mierzy postępy dla hurtowni danych bezpośrednio, a pierwotny trend pozostaje porównywalny. Przypadki hurtowni, które osiągną stabilny próg, mogą później przejść do zestawu regresyjnego.\n\n**Dlaczego A jest poprawna.** Osobne zestawy utrzymują oba sygnały czytelne.\n\n**Dlaczego B jest błędna.** Adnotacja wyjaśnia jeden spadek, ale na stałe miesza dwie populacje w jednej liczbie.\n\n**Dlaczego C jest błędna.** Pomiar napędza poprawę, a czekanie zostawia lukę niezmierzoną.\n\n**Dlaczego D jest błędna.** Usunięcie istniejących przypadków zmniejsza pokrycie i również łamie trend.\n\n**Jak rozpoznać.** „Nowy segment, istniejący trend” → osobny zestaw, nie mieszaj populacji w jednym wyniku głównym.",
       "difficulty": "standard"
     },
     {
       "id": "p4-q03",
-      "topic": "Hard-fail cases",
-      "question": "Your eval suite averages 94%, but one critical compliance case fails after a prompt change. How should the CI gate behave?",
+      "topic": "Measuring live quality",
+      "question": "A utility company's billing assistant passes 97% of its offline eval suite, yet complaints about wrong billing explanations rose 40% this quarter. Only about 1% of conversations receive a thumbs rating, almost all of them from unhappy customers. Billing specialists can spare four hours a week for quality work. Which two measures would give the most reliable view of live quality?",
+      "question_pl": "Asystent rozliczeń w przedsiębiorstwie użyteczności publicznej przechodzi 97% swojego zestawu ewaluacji offline, a mimo to skargi na złe wyjaśnienia rachunków wzrosły w tym kwartale o 40%. Tylko około 1% rozmów dostaje ocenę kciukiem, prawie wyłącznie od niezadowolonych klientów. Specjaliści od rozliczeń mogą poświęcić cztery godziny tygodniowo na pracę nad jakością. Które dwie miary dadzą najbardziej wiarygodny obraz jakości na produkcji?",
       "options": {
-        "A": "Block the release: critical cases are hard failures regardless of the average.",
-        "B": "Pass, since the average is above the 90% threshold and one case is statistically insignificant.",
-        "C": "Pass, but post a warning in the PR thread for someone to review later when time allows.",
-        "D": "Re-run the suite until the compliance case passes by chance, then merge."
+        "A": "The share of thumbs-down ratings among rated conversations, tracked weekly as the main headline quality metric.",
+        "B": "A weekly random sample of live conversations graded by billing specialists against a written rubric.",
+        "C": "The offline suite's pass rate, rerun daily against the current production prompt and model version.",
+        "D": "Rates of implicit signals across all conversations, such as rephrased questions and escalations to a human agent.",
+        "E": "The number of conversations per day, since a rising volume indicates that customers find the assistant useful."
       },
-      "correct": "A",
-      "explanation_pl": "Poprawna jest **A**: przypadki krytyczne (bezpieczeństwo, zgodność) muszą przejść zawsze, niezależnie od średniej. **B**: średnia ukrywa krytyczną porażkę. **C**: ostrzeżenie bez blokady łatwo zignorować. **D**: ponawianie aż do przypadkowego sukcesu maskuje problem.",
-      "explanation_en": "**A** is correct: critical cases (safety, compliance) must always pass, whatever the average. **B**: the average hides a critical failure. **C**: a warning without a block is easy to ignore. **D**: rerunning until a lucky pass masks the problem.",
-      "difficulty": "standard"
+      "options_pl": {
+        "A": "Odsetek ocen kciukiem w dół wśród ocenionych rozmów, śledzony co tydzień jako główna metryka jakości.",
+        "B": "Cotygodniowa losowa próbka rozmów produkcyjnych oceniana przez specjalistów od rozliczeń według spisanej rubryki.",
+        "C": "Odsetek zaliczeń zestawu offline, uruchamianego codziennie na bieżącej wersji promptu i modelu z produkcji.",
+        "D": "Odsetki sygnałów pośrednich we wszystkich rozmowach, np. przeformułowanych pytań i eskalacji do konsultanta.",
+        "E": "Liczba rozmów dziennie, bo rosnący wolumen wskazuje, że klienci uważają asystenta za przydatnego."
+      },
+      "correct": [
+        "B",
+        "D"
+      ],
+      "explanation_en": "**Reasoning.** The offline suite no longer represents production, and explicit ratings are sparse and biased toward unhappy users. A random sample graded by experts gives an unbiased, precise view of quality, and implicit signals that cover every conversation (rephrases, escalations) reveal trends and where to look.\n\n**Why A is incorrect.** A 1% self-selected sample is heavily biased.\n\n**Why B is correct.** Random expert grading is unbiased and fits the specialists' four hours.\n\n**Why C is incorrect.** The suite passes at 97% while complaints rise; rerunning it won't reveal the gap.\n\n**Why D is correct.** Implicit signals cover all traffic and flag trouble without anyone rating.\n\n**Why E is incorrect.** Volume reflects demand, not answer quality.\n\n**Exam cue.** 'Offline passes, live complaints rise, sparse ratings' → random expert-graded sample + implicit signals.",
+      "explanation_pl": "**Uzasadnienie.** Zestaw offline przestał reprezentować produkcję, a jawne oceny są rzadkie i zawyżone przez niezadowolonych użytkowników. Losowa próbka oceniana przez ekspertów daje nieobciążony, precyzyjny obraz jakości, a sygnały pośrednie obejmujące każdą rozmowę (przeformułowania, eskalacje) pokazują trendy i miejsca, gdzie warto szukać.\n\n**Dlaczego A jest błędna.** 1% samodzielnie wybranych ocen to silnie obciążona próbka.\n\n**Dlaczego B jest poprawna.** Losowa ocena ekspercka jest nieobciążona i mieści się w czterech godzinach specjalistów.\n\n**Dlaczego C jest błędna.** Zestaw przechodzi w 97%, a skargi rosną, więc ponowne uruchamianie nie odsłoni luki.\n\n**Dlaczego D jest poprawna.** Sygnały pośrednie obejmują cały ruch i sygnalizują kłopoty bez niczyjej oceny.\n\n**Dlaczego E jest błędna.** Wolumen odzwierciedla popyt, a nie jakość odpowiedzi.\n\n**Jak rozpoznać.** „Offline przechodzi, skargi rosną, mało ocen” → losowa próbka oceniana przez ekspertów + sygnały pośrednie.",
+      "difficulty": "hard"
     },
     {
       "id": "p4-q04",
-      "topic": "Eval set composition",
-      "question": "Which eval set is the best foundation for a customer-support assistant?",
+      "topic": "Recalibrating a judge after a format change",
+      "question": "A law firm's contract-summary tool is graded by an LLM judge calibrated against 200 attorney-labelled summaries, reaching 91% agreement. Last month the tool switched from prose summaries to a bulleted risk table. Since then the judge passes 95% of outputs, but attorneys spot-checking 40 summaries rejected 11, mostly for risks placed in the wrong severity tier. Which action best restores trust in the judge?",
+      "question_pl": "Narzędzie kancelarii do streszczania umów jest oceniane przez sędziego LLM skalibrowanego na 200 streszczeniach oznaczonych przez prawników, z 91% zgodności. W zeszłym miesiącu narzędzie przeszło ze streszczeń prozą na wypunktowaną tabelę ryzyk. Od tego czasu sędzia zalicza 95% wyników, ale prawnicy wyrywkowo sprawdzający 40 streszczeń odrzucili 11, głównie z powodu ryzyk przypisanych do złego poziomu istotności. Które działanie najlepiej przywróci zaufanie do sędziego?",
       "options": {
-        "A": "200 questions written by the engineering team on day one, kept unchanged so scores stay comparable forever.",
-        "B": "Representative real tickets, edge/adversarial cases, past failures, a held-out split.",
-        "C": "The 20 examples already used as few-shot examples in the system prompt.",
-        "D": "Synthetic questions generated by the same model, without any review, to save labelling time."
+        "A": "Lower the judge's pass threshold, so that its pass rate falls toward the rate at which the attorneys reject summaries.",
+        "B": "Ask the judge to explain its reasoning before giving its score, since explanations make an LLM judge's output more accurate.",
+        "C": "Stop using the judge, and have attorneys grade every contract summary manually until the format stabilizes.",
+        "D": "Recalibrate with attorney labels on new-format summaries, adding the severity criterion and oversampling severity mistakes."
       },
-      "correct": "B",
-      "explanation_pl": "Poprawna jest **B**: dobry zbiór jest reprezentatywny, zawiera przypadki brzegowe i adwersarialne, rośnie o błędy z produkcji i ma held-out. **A**: zamrożony zbiór nie nadąża za dryfem. **C**: zanieczyszczenie, bo model widział te przykłady. **D**: niezweryfikowane dane syntetyczne mogą być nierealistyczne i stronnicze.",
-      "explanation_en": "**B** is correct: a good set is representative, includes edge and adversarial cases, grows with production failures and has a held-out split. **A**: a frozen set can't keep up with drift. **C**: contamination, since the model has seen those examples. **D**: unreviewed synthetic data can be unrealistic and biased.",
+      "options_pl": {
+        "A": "Obniż próg zaliczenia sędziego, żeby jego odsetek zaliczeń spadł w kierunku odsetka odrzuceń przez prawników.",
+        "B": "Poproś sędziego o wyjaśnienie rozumowania przed wystawieniem oceny, bo wyjaśnienia czynią wynik sędziego LLM trafniejszym.",
+        "C": "Przestań używać sędziego i niech prawnicy ręcznie oceniają każde streszczenie, aż format się ustabilizuje.",
+        "D": "Rekalibruj na etykietach prawników dla streszczeń w nowym formacie, dodając kryterium poziomu istotności i nadreprezentując błędy w tym zakresie."
+      },
+      "correct": "D",
+      "explanation_en": "**Reasoning.** The judge was calibrated on prose; on the new table format it misses a failure type (severity tiering) that its rubric never covered. A judge must be revalidated when the output format changes, using labels on the new format, a rubric criterion for the new failure mode, and enough examples of that failure to measure detection.\n\n**Why A is incorrect.** Tuning the threshold to hit a rate does not make the judge detect the right failures.\n\n**Why B is incorrect.** Reasoning first can help, but the rubric still lacks the severity criterion and is uncalibrated on the format.\n\n**Why C is incorrect.** Manual grading of everything does not scale and abandons a fixable tool.\n\n**Why D is correct.** It recalibrates on the right distribution and adds the missing criterion.\n\n**Exam cue.** 'Output format changed, judge agrees less with experts' → recalibrate on new-format labels, add the missing criterion.",
+      "explanation_pl": "**Uzasadnienie.** Sędzia był kalibrowany na prozie, a w nowym formacie tabeli przeocza typ błędu (przypisanie poziomu ryzyka), którego jego rubryka nigdy nie obejmowała. Sędzię trzeba ponownie zwalidować po zmianie formatu wyjścia: na etykietach dla nowego formatu, z kryterium rubryki dla nowego trybu awarii i z wystarczającą liczbą przykładów tego błędu, żeby zmierzyć jego wykrywanie.\n\n**Dlaczego A jest błędna.** Dostrojenie progu do docelowego odsetka nie sprawia, że sędzia wykrywa właściwe błędy.\n\n**Dlaczego B jest błędna.** Uzasadnienie przed oceną może pomóc, ale w rubryce nadal brakuje kryterium poziomu ryzyka, a sędzia jest nieskalibrowany na nowym formacie.\n\n**Dlaczego C jest błędna.** Ręczna ocena wszystkiego się nie skaluje i porzuca narzędzie, które da się naprawić.\n\n**Dlaczego D jest poprawna.** Rekalibruje na właściwym rozkładzie i dodaje brakujące kryterium.\n\n**Jak rozpoznać.** „Zmienił się format wyjścia, sędzia rzadziej zgadza się z ekspertami” → rekalibracja na etykietach nowego formatu, dodanie brakującego kryterium.",
       "difficulty": "standard"
     },
     {
       "id": "p4-q05",
-      "topic": "Eval contamination",
-      "question": "To fix a failing eval case, an engineer adds that exact case as a few-shot example in the prompt. The score improves. What is the problem?",
+      "topic": "Section-level checks for structured outputs",
+      "question": "A pharmaceutical company's agent drafts adverse-event reports with seven required sections. An LLM judge gives each report one holistic 1–5 score, and the release bar is an average of 4.0. Reviewers found that reports scoring 4 or 5 sometimes omit the 'concomitant medications' section entirely, which regulators treat as a critical defect. Which grading change best addresses this?",
+      "question_pl": "Agent firmy farmaceutycznej sporządza raporty o zdarzeniach niepożądanych z siedmioma wymaganymi sekcjami. Sędzia LLM daje każdemu raportowi jedną całościową ocenę 1–5, a próg wydania to średnia 4,0. Recenzenci odkryli, że raporty z oceną 4 lub 5 czasem całkowicie pomijają sekcję „leki przyjmowane równocześnie”, co regulatorzy traktują jako wadę krytyczną. Która zmiana oceniania najlepiej to rozwiąże?",
       "options": {
-        "A": "None; the model learned the correct behaviour and the score proves it generalises.",
-        "B": "Few-shot examples are not allowed in system prompts on current models and will return a 400 error.",
-        "C": "The prompt becomes too long and will exceed the context window very soon.",
-        "D": "Contamination: the score no longer measures generalisation."
+        "A": "Raise the release bar to an average score of 4.5, so that fewer weak reports pass the holistic evaluation.",
+        "B": "Ask the judge to be stricter in its prompt about missing information when it assigns the holistic score.",
+        "C": "Grade each required section with its own pass/fail check, and fail the report if any critical section fails.",
+        "D": "Add a second LLM judge and average the two holistic scores, so that the effect of any one judge's blind spots is reduced."
       },
-      "correct": "D",
-      "explanation_pl": "Poprawna jest **D**: jeśli przypadek testowy trafia do promptu, wynik na nim przestaje mierzyć uogólnianie. Lepiej dodać inny, podobny przykład i zachować held-out. **A**: wynik jest zawyżony. **B**: few-shot jest dozwolone. **C**: jeden przykład nie przepełni okna.",
-      "explanation_en": "**D** is correct: once a test case is in the prompt, the score on it no longer measures generalisation. Add a different, similar example instead and keep a held-out split. **A**: the score is inflated. **B**: few-shot is allowed. **C**: one example won't overflow the window.",
+      "options_pl": {
+        "A": "Podnieś próg wydania do średniej 4,5, żeby mniej słabych raportów przechodziło ocenę całościową.",
+        "B": "Poproś sędziego w prompcie, by był surowszy wobec brakujących informacji przy wystawianiu oceny całościowej.",
+        "C": "Oceniaj każdą wymaganą sekcję osobnym sprawdzeniem pass/fail i odrzucaj raport, jeśli którakolwiek sekcja krytyczna nie przejdzie.",
+        "D": "Dodaj drugiego sędziego LLM i uśredniaj obie oceny całościowe, żeby zmniejszyć wpływ martwych punktów jednego sędziego."
+      },
+      "correct": "C",
+      "explanation_en": "**Reasoning.** A holistic score lets strong sections compensate for a missing critical one. Per-section pass/fail checks, including deterministic presence checks where possible, with critical sections acting as hard gates, mirror how regulators judge the report.\n\n**Why A is incorrect.** A higher average still permits compensation between sections.\n\n**Why B is incorrect.** 'Be stricter' leaves the single-score design that hides the defect.\n\n**Why C is correct.** Section-level gates make a missing critical section an automatic failure.\n\n**Why D is incorrect.** Averaging two holistic scores keeps the same compensating structure.\n\n**Exam cue.** 'High overall score, critical part missing' → decompose into per-criterion pass/fail with hard gates.",
+      "explanation_pl": "**Uzasadnienie.** Ocena całościowa pozwala, by mocne sekcje rekompensowały brak sekcji krytycznej. Sprawdzenia pass/fail dla każdej sekcji, w miarę możliwości deterministyczne sprawdzenia obecności, gdzie sekcje krytyczne działają jak twarde bramki, odpowiadają temu, jak raport oceniają regulatorzy.\n\n**Dlaczego A jest błędna.** Wyższa średnia nadal pozwala na rekompensatę między sekcjami.\n\n**Dlaczego B jest błędna.** „Bądź surowszy” pozostawia projekt z jedną oceną, który ukrywa wadę.\n\n**Dlaczego C jest poprawna.** Bramki na poziomie sekcji sprawiają, że brak sekcji krytycznej to automatyczna porażka.\n\n**Dlaczego D jest błędna.** Uśrednianie dwóch ocen całościowych zachowuje tę samą rekompensującą strukturę.\n\n**Jak rozpoznać.** „Wysoka ocena ogólna, brak krytycznej części” → rozbij na pass/fail dla każdego kryterium z twardymi bramkami.",
       "difficulty": "standard"
     },
     {
       "id": "p4-q06",
-      "topic": "Run-to-run noise",
-      "question": "The same prompt scores 82%, 85% and 83% on three runs of a 60-case suite. A PR shows 81%. What should you conclude?",
+      "topic": "Grading citation support",
+      "question": "A research-support assistant answers scientists' questions with citations to internal lab reports. The eval suite checks that every claim has a citation and that each cited report ID exists, and the pass rate is 98%. A scientist found an answer citing a real report for a result that the report does not contain. Which evaluation change best addresses this?",
+      "question_pl": "Asystent wsparcia badań odpowiada naukowcom na pytania z cytatami do wewnętrznych raportów laboratoryjnych. Zestaw ewaluacyjny sprawdza, czy każde twierdzenie ma cytat i czy każde cytowane ID raportu istnieje, a odsetek zaliczeń wynosi 98%. Naukowiec znalazł odpowiedź cytującą prawdziwy raport dla wyniku, którego ten raport nie zawiera. Która zmiana ewaluacji najlepiej to rozwiąże?",
       "options": {
-        "A": "Not enough evidence of regression; the drop is within noise.",
-        "B": "A clear regression of four points that must block the PR immediately.",
-        "C": "The eval harness is broken because results should be identical across runs.",
-        "D": "The model was silently changed by the provider between the runs."
+        "A": "Require at least two citations per claim, so that a single wrong citation cannot support a claim on its own.",
+        "B": "Grade whether each cited passage actually supports its claim, with a judge calibrated on expert support labels.",
+        "C": "Ask the assistant to state its confidence for each citation, and fail answers whose average confidence is low.",
+        "D": "Check that every cited report was published within the last five years, so that stale reports are not cited."
       },
-      "correct": "A",
-      "explanation_pl": "Poprawna jest **A**: wyniki tej samej wersji wahają się od 82 do 85%, więc 81% mieści się w szumie lub blisko jego granicy. Potrzebne są powtórzenia, przedziały ufności albo większy zbiór. **B**: porównanie z najlepszym przebiegiem przesadza z wnioskiem. **C**: model jest niedeterministyczny, więc wahania są normalne. **D**: przypięty model się nie zmienia.",
-      "explanation_en": "**A** is correct: the same version ranges from 82 to 85%, so 81% is within or near the noise. You need repeats, confidence intervals or a bigger set. **B**: comparing to the best run overstates the conclusion. **C**: the model is non-deterministic, so variation is normal. **D**: a pinned model doesn't change.",
+      "options_pl": {
+        "A": "Wymagaj co najmniej dwóch cytatów na twierdzenie, żeby jeden błędny cytat nie mógł sam poprzeć twierdzenia.",
+        "B": "Oceniaj, czy każdy cytowany fragment faktycznie popiera swoje twierdzenie, sędzią skalibrowanym na etykietach poparcia od ekspertów.",
+        "C": "Poproś asystenta o podanie pewności dla każdego cytatu i odrzucaj odpowiedzi z niską średnią pewnością.",
+        "D": "Sprawdzaj, czy każdy cytowany raport opublikowano w ciągu ostatnich pięciu lat, żeby nie cytować nieaktualnych raportów."
+      },
+      "correct": "B",
+      "explanation_en": "**Reasoning.** The suite checks citation form, not citation substance. A real report ID next to a claim it does not support passes both checks. Grading support, meaning whether the cited passage entails the claim, measures what matters, and calibrating that judge on expert labels makes its verdicts trustworthy.\n\n**Why A is incorrect.** Two unsupported citations are no better than one.\n\n**Why B is correct.** It checks the claim-to-source relationship that failed.\n\n**Why C is incorrect.** Self-reported confidence is not evidence of support.\n\n**Why D is incorrect.** Recency is unrelated to whether the report contains the claim.\n\n**Exam cue.** 'Citations exist but don't support the claim' → grade support (entailment), not presence.",
+      "explanation_pl": "**Uzasadnienie.** Zestaw sprawdza formę cytatu, a nie jego treść. Prawdziwe ID raportu obok twierdzenia, którego ten raport nie potwierdza, przechodzi oba sprawdzenia. Ocena poparcia, czyli tego, czy cytowany fragment rzeczywiście wspiera twierdzenie, mierzy to, co istotne, a kalibracja takiego sędziego na etykietach ekspertów czyni jego werdykty wiarygodnymi.\n\n**Dlaczego A jest błędna.** Dwa niepopierające cytaty nie są lepsze niż jeden.\n\n**Dlaczego B jest poprawna.** Sprawdza relację twierdzenie–źródło, która zawiodła.\n\n**Dlaczego C jest błędna.** Deklarowana pewność nie jest dowodem poparcia.\n\n**Dlaczego D jest błędna.** Data publikacji nie ma związku z tym, czy raport zawiera dane twierdzenie.\n\n**Jak rozpoznać.** „Cytaty istnieją, ale nie popierają twierdzenia” → oceniaj poparcie (wynikanie), a nie obecność.",
       "difficulty": "standard"
     },
     {
       "id": "p4-q07",
-      "topic": "Smoke vs full suite",
-      "question": "The full eval suite takes 90 minutes and slows every PR. What is the best CI design?",
+      "topic": "Online grounding checks",
+      "question": "A pension fund's member assistant answers questions from retrieved plan documents. Offline evals show 2% of answers contain an unsupported figure, which is a regulatory risk for a pension fund. The team wants unsupported figures caught on live traffic before they reach members, and can accept about one extra second of latency. Which approach best fits?",
+      "question_pl": "Asystent funduszu emerytalnego odpowiada na pytania członków na podstawie pobranych dokumentów planu. Ewaluacje offline pokazują, że 2% odpowiedzi zawiera liczbę bez pokrycia w źródłach, co dla funduszu emerytalnego jest ryzykiem regulacyjnym. Zespół chce wyłapywać takie liczby na ruchu produkcyjnym, zanim dotrą do członków, i może zaakceptować około sekundy dodatkowego opóźnienia. Które podejście pasuje najlepiej?",
       "options": {
-        "A": "Drop the eval suite and rely on unit tests with a mocked API, which already cover prompt logic.",
-        "B": "Run the full suite only once per quarter before the board review.",
-        "C": "A fast smoke subset on every PR; the full suite nightly and before release.",
-        "D": "Let developers decide manually whether their change needs evals."
+        "A": "Before sending, check each figure in the draft against the retrieved passages, and block or regenerate unsupported answers.",
+        "B": "Have a nightly batch job grade the previous day's answers for unsupported figures, and contact affected members.",
+        "C": "Add a system prompt rule telling the assistant to state only figures that appear in the retrieved documents.",
+        "D": "Lower the sampling temperature to zero, so that the assistant's answers become deterministic and repeatable."
       },
-      "correct": "C",
-      "explanation_pl": "Poprawna jest **C**: szybki podzbiór (z przypadkami krytycznymi) na każdy PR i pełny zbiór nocą oraz przed wydaniem łączą szybkość i pokrycie. **A**: mockowane testy nie sprawdzają zachowania modelu. **B**: za rzadko. **D**: decyzja zależna od człowieka będzie zawodna.",
-      "explanation_en": "**C** is correct: a fast subset (with critical cases) on every PR and the full set nightly and before release combine speed and coverage. **A**: mocked tests don't check model behaviour. **B**: too rare. **D**: a human-dependent decision will be unreliable.",
+      "options_pl": {
+        "A": "Przed wysłaniem sprawdź każdą liczbę w szkicu względem pobranych fragmentów i blokuj lub generuj ponownie odpowiedzi bez pokrycia.",
+        "B": "Niech nocne zadanie wsadowe ocenia odpowiedzi z poprzedniego dnia pod kątem liczb bez pokrycia i kontaktuje się z poszkodowanymi członkami.",
+        "C": "Dodaj regułę do promptu systemowego, by asystent podawał tylko liczby występujące w pobranych dokumentach.",
+        "D": "Obniż temperaturę próbkowania do zera, żeby odpowiedzi asystenta stały się deterministyczne i powtarzalne."
+      },
+      "correct": "A",
+      "explanation_en": "**Reasoning.** Catching an error before it reaches a member requires a check in the response path. Verifying each figure (a deterministic match or a fast grounding check) against the passages actually retrieved for that request, within the latency budget, and blocking or regenerating on failure, turns the offline metric into a live safeguard.\n\n**Why A is correct.** It inspects every answer before delivery within the latency allowance.\n\n**Why B is incorrect.** Next-day grading finds the problem after members have read the wrong figure.\n\n**Why C is incorrect.** The prompt rule likely already exists in spirit; instructions reduce but do not guarantee.\n\n**Why D is incorrect.** Deterministic output can still be unsupported.\n\n**Exam cue.** 'Catch before it reaches users' → online check in the response path, not offline or prompt-only.",
+      "explanation_pl": "**Uzasadnienie.** Wyłapanie błędu, zanim dotrze do uczestnika funduszu, wymaga sprawdzenia w ścieżce odpowiedzi. Weryfikacja każdej liczby (deterministyczne dopasowanie lub szybkie sprawdzenie ugruntowania) względem fragmentów pobranych dla tego żądania, w budżecie opóźnienia, z blokadą lub ponownym wygenerowaniem przy porażce, zamienia metrykę offline w zabezpieczenie na żywo.\n\n**Dlaczego A jest poprawna.** Sprawdza każdą odpowiedź przed dostarczeniem, mieszcząc się w dopuszczalnym opóźnieniu.\n\n**Dlaczego B jest błędna.** Ocena następnego dnia wykrywa problem, gdy uczestnicy już przeczytali błędną liczbę.\n\n**Dlaczego C jest błędna.** Taka reguła w prompcie zapewne już istnieje w jakiejś formie, a instrukcje zmniejszają ryzyko, ale go nie eliminują.\n\n**Dlaczego D jest błędna.** Deterministyczna odpowiedź nadal może zawierać niepoparte liczby.\n\n**Jak rozpoznać.** „Wyłapać, zanim trafi do użytkownika” → sprawdzenie online w ścieżce odpowiedzi, a nie offline czy samym promptem.",
       "difficulty": "standard"
     },
     {
       "id": "p4-q08",
-      "topic": "Agent outcome grading",
-      "question": "How should you grade a coding agent that can solve a task via many valid sequences of tool calls?",
+      "topic": "Blinding and assignment in human comparisons",
+      "question": "A publisher is comparing two prompt versions for its book-blurb generator. Three editors rate outputs, with editor 1 rating all version-A outputs and editors 2 and 3 rating all version-B outputs. Version B scores 0.6 points higher on a 5-point scale, and the team plans to ship it. One editor notes that editor 1 is known as the toughest grader on the team. Which change makes the comparison trustworthy?",
+      "question_pl": "Wydawnictwo porównuje dwie wersje promptu generatora opisów książek. Trzech redaktorów ocenia wyniki: redaktor 1 ocenia wszystkie wyniki wersji A, a redaktorzy 2 i 3 wszystkie wyniki wersji B. Wersja B uzyskuje o 0,6 punktu więcej na skali 5-punktowej i zespół planuje ją wdrożyć. Jeden z redaktorów zauważa, że redaktor 1 jest znany jako najsurowszy oceniający w zespole. Która zmiana uczyni porównanie wiarygodnym?",
       "options": {
-        "A": "Compare its tool-call sequence to a single golden trajectory and fail any deviation from it.",
-        "B": "Ask the agent at the end whether it believes it succeeded and record that answer.",
-        "C": "Count the number of tool calls; fewer calls always means a better agent.",
-        "D": "Grade the outcome (tests pass, correct final state) plus constraints such as forbidden actions and cost."
+        "A": "Average each editor's scores and subtract that editor's long-run average, so each editor's general strictness is removed.",
+        "B": "Ship version B now, since a 0.6-point difference on a five-point scale is large enough to outweigh any single rater's bias.",
+        "C": "Add a fourth editor who rates only version A, so that both versions are rated by the same number of editors.",
+        "D": "Have every editor rate a shuffled, unlabelled mix of both versions' outputs for the same inputs, so rater and version are not confounded."
+      },
+      "options_pl": {
+        "A": "Uśrednij oceny każdego redaktora i odejmij jego długoterminową średnią, żeby usunąć ogólną surowość każdego redaktora.",
+        "B": "Wdróż wersję B teraz, bo różnica 0,6 punktu na skali pięciopunktowej jest na tyle duża, że przeważa nad stronniczością jednego oceniającego.",
+        "C": "Dodaj czwartego redaktora, który ocenia tylko wersję A, żeby obie wersje oceniała ta sama liczba redaktorów.",
+        "D": "Niech każdy redaktor ocenia przemieszaną, nieoznaczoną mieszankę wyników obu wersji dla tych samych wejść, żeby oceniający i wersja nie były splątane."
       },
       "correct": "D",
-      "explanation_pl": "Poprawna jest **D**: agentów ocenia się po wyniku i ograniczeniach (zakazane akcje, koszt, liczba kroków), a nie po jednej „złotej” ścieżce. **A**: karze poprawne alternatywne ścieżki. **C**: mniej wywołań nie oznacza poprawności. **B**: autoocena jest stronnicza.",
-      "explanation_en": "**D** is correct: agents are graded on outcome and constraints (forbidden actions, cost, number of steps), not on one \"golden\" path. **A**: penalises valid alternative paths. **C**: fewer calls doesn't mean correct. **B**: self-assessment is biased.",
-      "difficulty": "standard"
+      "explanation_en": "**Reasoning.** With each version rated by different editors, version and rater strictness are confounded: the 0.6 could be entirely due to editor 1. Having every rater score both versions on the same inputs, blind and in random order, separates the version effect from rater effects.\n\n**Why A is incorrect.** Post-hoc adjustment relies on assumptions and still cannot separate effects cleanly with this design.\n\n**Why B is incorrect.** The size of a confounded difference says nothing about its cause.\n\n**Why C is incorrect.** Balancing headcount keeps the confound.\n\n**Why D is correct.** Crossed, blind assignment removes the confound by design.\n\n**Exam cue.** 'Different raters per variant' → every rater sees both variants, blind and shuffled.",
+      "explanation_pl": "**Uzasadnienie.** Gdy każdą wersję oceniają inni redaktorzy, wersja i surowość oceniającego są ze sobą splątane: 0,6 punktu może w całości wynikać z redaktora 1. Gdy każdy oceniający ocenia obie wersje na tych samych wejściach, w ciemno i w losowej kolejności, efekt wersji oddziela się od efektu oceniających.\n\n**Dlaczego A jest błędna.** Korekta po fakcie opiera się na założeniach i przy takim projekcie nadal nie oddziela efektów czysto.\n\n**Dlaczego B jest błędna.** Wielkość splątanej różnicy nic nie mówi o jej przyczynie.\n\n**Dlaczego C jest błędna.** Wyrównanie liczby redaktorów zachowuje splątanie.\n\n**Dlaczego D jest poprawna.** Skrzyżowany, ślepy przydział usuwa splątanie już na etapie projektu.\n\n**Jak rozpoznać.** „Różni oceniający dla każdego wariantu” → każdy oceniający widzi oba warianty, w ciemno i w losowej kolejności.",
+      "difficulty": "hard"
     },
     {
       "id": "p4-q09",
-      "topic": "Judge rubric",
-      "question": "Which LLM-judge setup produces the most consistent scores?",
+      "topic": "Regression vs capability suites",
+      "question": "An e-commerce company's agent eval suite has 400 tasks. 350 of them pass at near 100% on every run, and 50 hard tasks pass at about 20%. The team has started adding new hard tasks into the same pool, and the headline pass rate now swings with each batch of additions, making it unclear whether releases help or hurt. Which restructuring best fixes this?",
+      "question_pl": "Zestaw ewaluacyjny agenta firmy e-commerce ma 400 zadań. 350 z nich przechodzi niemal w 100% przy każdym uruchomieniu, a 50 trudnych zadań przechodzi w około 20%. Zespół zaczął dodawać nowe trudne zadania do tej samej puli i główny odsetek zaliczeń waha się teraz z każdą partią dodanych zadań, przez co nie wiadomo, czy wydania pomagają, czy szkodzą. Która restrukturyzacja najlepiej to naprawi?",
       "options": {
-        "A": "'Rate this answer from 1 to 10 for quality.' with no further guidance, to avoid biasing the judge.",
-        "B": "'Is this answer good? Reply yes or no.' run once per answer with the cheapest model.",
-        "C": "A specific rubric with anchored levels and a reference answer; the judge reasons before scoring.",
-        "D": "Asking the judge to compare each answer against its own idea of a perfect response."
+        "A": "Delete the 350 near-perfect tasks, since tasks that always pass no longer give the team any useful information.",
+        "B": "Weight hard tasks double in the single headline score, so that improvements on difficult tasks show up more clearly.",
+        "C": "Split into a regression suite that must stay near 100% and a capability suite tracked for progress, reported separately.",
+        "D": "Freeze the suite at its current 400 tasks, and refuse new task additions until the next major version release."
+      },
+      "options_pl": {
+        "A": "Usuń 350 niemal bezbłędnych zadań, bo zadania, które zawsze przechodzą, nie dają już zespołowi użytecznej informacji.",
+        "B": "Licz trudne zadania podwójnie w jednym głównym wyniku, żeby poprawa na trudnych zadaniach była lepiej widoczna.",
+        "C": "Podziel na zestaw regresyjny, który musi trzymać się blisko 100%, i zestaw zdolności śledzony pod kątem postępu, raportowane osobno.",
+        "D": "Zamroź zestaw na obecnych 400 zadaniach i odrzucaj nowe zadania do następnego dużego wydania."
       },
       "correct": "C",
-      "explanation_pl": "Poprawna jest **C**: konkretna rubryka z opisanymi poziomami, odpowiedź wzorcowa i uzasadnienie przed oceną dają spójność. **A**: skala bez kotwic jest zaszumiona. **B**: „dobra?” bez kryteriów to ten sam problem. **D**: „własny ideał” sędziego jest niejawny i zmienny.",
-      "explanation_en": "**C** is correct: a specific rubric with described levels, a reference answer and reasoning before the score give consistency. **A**: a scale without anchors is noisy. **B**: \"good?\" without criteria has the same problem. **D**: the judge's \"own ideal\" is implicit and variable.",
+      "explanation_en": "**Reasoning.** The two groups answer different questions: 'did we break something?' (regression, near 100%, any drop is a red flag) and 'are we getting better at hard things?' (capability, expected low, tracked for progress). Mixing them makes the headline uninterpretable; separate suites, with capability tasks graduating into regression once they are reliably solved, give both answers.\n\n**Why A is incorrect.** Saturated tasks are exactly what catches regressions.\n\n**Why B is incorrect.** Re-weighting a mixed number still blends two different questions.\n\n**Why C is correct.** Separate suites give a clear guardrail and a clear progress measure.\n\n**Why D is incorrect.** Freezing stops the suite from growing with real failures.\n\n**Exam cue.** 'Headline swings, mixed easy + hard tasks' → separate regression and capability suites.",
+      "explanation_pl": "**Uzasadnienie.** Obie grupy odpowiadają na różne pytania: „czy coś zepsuliśmy?” (regresja, blisko 100%, każdy spadek to czerwona flaga) i „czy radzimy sobie lepiej z trudnymi rzeczami?” (zdolności, oczekiwany niski wynik, śledzony dla postępu). Zmieszanie ich czyni główną liczbę nieczytelną. Osobne zestawy, w których zadania zdolności przechodzą do regresji, gdy są niezawodnie rozwiązywane, dają obie odpowiedzi.\n\n**Dlaczego A jest błędna.** Nasycone zadania to właśnie te, które wyłapują regresje.\n\n**Dlaczego B jest błędna.** Przeważenie zmieszanej liczby nadal łączy dwa różne pytania.\n\n**Dlaczego C jest poprawna.** Osobne zestawy dają jasne zabezpieczenie i jasną miarę postępu.\n\n**Dlaczego D jest błędna.** Zamrożenie powstrzymuje zestaw przed rozbudową o prawdziwe awarie.\n\n**Jak rozpoznać.** „Główny wynik się waha, zmieszane łatwe i trudne zadania” → osobne zestawy regresyjny i zdolności.",
       "difficulty": "standard"
     },
     {
       "id": "p4-q10",
-      "topic": "Judge calibration",
-      "question": "How do you know an LLM judge can be trusted to gate releases?",
+      "topic": "pass@k vs pass^k",
+      "question": "A hospital's discharge-instructions agent is evaluated by running each test case five times. The team reports pass@5, the share of cases where at least one of five runs passes, at 96%. Clinicians point out that in production each patient gets exactly one run, and every patient must receive correct instructions. Which metric better reflects the clinical requirement?",
+      "question_pl": "Agent szpitala przygotowujący instrukcje przy wypisie jest oceniany przez uruchomienie każdego przypadku testowego pięć razy. Zespół raportuje pass@5, czyli odsetek przypadków, w których przynajmniej jedno z pięciu uruchomień przechodzi: 96%. Klinicyści zwracają uwagę, że na produkcji każdy pacjent dostaje dokładnie jedno uruchomienie i każdy pacjent musi dostać poprawne instrukcje. Która metryka lepiej odzwierciedla wymaganie kliniczne?",
       "options": {
-        "A": "Measure its agreement with human labels and iterate on the rubric until acceptable.",
-        "B": "Use the largest model available as the judge; capability guarantees accurate grading.",
-        "C": "Check that the judge gives similar average scores to the old and new prompt versions.",
-        "D": "Ask the judge to report its own confidence and trust scores above 90%."
+        "A": "pass@1 averaged across all of the runs, reported alongside the current pass@5 number for comparison.",
+        "B": "pass^5, the share of cases where all five runs pass, since every single run must be correct for patients.",
+        "C": "pass@10, which gives each case more attempts and so a more stable estimate of the agent's capability.",
+        "D": "The best single run per case, reported as the agent's capability ceiling for the discharge workflow."
       },
-      "correct": "A",
-      "explanation_pl": "Poprawna jest **A**: kalibracja polega na porównaniu ocen sędziego z etykietami ludzi (zgodność, kappa), poprawianiu rubryki i ponownym pomiarze. **B**: duży model nie gwarantuje zgodności z Twoimi kryteriami. **C**: podobne średnie nie dowodzą trafności. **D**: pewność deklarowana przez sędziego jest nieskalibrowana.",
-      "explanation_en": "**A** is correct: calibration means comparing judge scores with human labels (agreement, kappa), fixing the rubric and measuring again. **B**: a big model doesn't guarantee agreement with your criteria. **C**: similar averages don't prove accuracy. **D**: the judge's stated confidence is uncalibrated.",
+      "options_pl": {
+        "A": "pass@1 uśredniony po wszystkich uruchomieniach, raportowany obok obecnego pass@5 dla porównania.",
+        "B": "pass^5, czyli odsetek przypadków, w których przechodzi wszystkie pięć uruchomień, bo każde pojedyncze uruchomienie musi być poprawne dla pacjentów.",
+        "C": "pass@10, który daje każdemu przypadkowi więcej prób, a więc stabilniejsze oszacowanie możliwości agenta.",
+        "D": "Najlepsze pojedyncze uruchomienie na przypadek, raportowane jako górna granica możliwości agenta w procesie wypisu."
+      },
+      "correct": "B",
+      "explanation_en": "**Reasoning.** pass@k measures whether the agent can succeed given several tries; it suits settings where one success is enough. When every run must be right, the relevant measure is consistency: pass^k, the probability that all k trials succeed, which falls as k grows if the agent is unreliable.\n\n**Why A is incorrect.** Average per-run success is informative but does not capture the all-must-succeed requirement as directly.\n\n**Why B is correct.** It measures reliability across repeated runs, which matches the requirement.\n\n**Why C is incorrect.** More attempts make pass@k even more optimistic.\n\n**Why D is incorrect.** The best run describes capability, not what a typical patient receives.\n\n**Exam cue.** 'Must succeed every time' → pass^k; 'one success is enough' → pass@k.",
+      "explanation_pl": "**Uzasadnienie.** pass@k mierzy, czy agent potrafi odnieść sukces, mając kilka prób, więc pasuje tam, gdzie wystarczy jeden sukces. Gdy każde uruchomienie musi być poprawne, istotna jest spójność: pass^k, czyli prawdopodobieństwo, że wszystkie k prób się uda. Przy zawodnym agencie spada ono wraz ze wzrostem k.\n\n**Dlaczego A jest błędna.** Średni sukces na uruchomienie jest informacyjny, ale nie oddaje tak bezpośrednio wymogu, że wszystkie muszą się udać.\n\n**Dlaczego B jest poprawna.** Mierzy niezawodność w powtarzanych uruchomieniach, co odpowiada wymaganiu.\n\n**Dlaczego C jest błędna.** Więcej prób czyni pass@k jeszcze bardziej optymistycznym.\n\n**Dlaczego D jest błędna.** Najlepsze uruchomienie opisuje możliwości, a nie to, co dostaje typowy pacjent.\n\n**Jak rozpoznać.** „Musi się udać za każdym razem” → pass^k, „wystarczy jeden sukces” → pass@k.",
       "difficulty": "standard"
     },
     {
       "id": "p4-q11",
-      "topic": "Position bias",
-      "question": "In pairwise comparisons, your judge prefers whichever answer is shown first about 65% of the time. How do you mitigate this?",
+      "topic": "Grading outcomes rather than paths",
+      "question": "A cloud provider's infrastructure agent fixes misconfigured storage buckets. Its eval grades each run by comparing the agent's tool-call sequence with a reference sequence that a senior engineer recorded. A newer agent version scores 58% on this eval, but in manual review most of its 'failures' fixed the bucket correctly by a different, valid order of steps. Which grading change best reflects the agent's real performance?",
+      "question_pl": "Agent infrastruktury dostawcy chmury naprawia źle skonfigurowane buckety storage. Jego ewaluacja ocenia każdy przebieg, porównując sekwencję wywołań narzędzi z sekwencją wzorcową nagraną przez starszego inżyniera. Nowsza wersja agenta uzyskuje w tej ewaluacji 58%, ale w ręcznym przeglądzie większość jej „porażek” poprawnie naprawiła bucket inną, prawidłową kolejnością kroków. Która zmiana oceniania najlepiej odzwierciedli rzeczywistą skuteczność agenta?",
       "options": {
-        "A": "Always show the new version first so improvements are more visible to the judge.",
-        "B": "Switch to a 1–10 pointwise scale without a rubric so that order no longer matters.",
-        "C": "Remove the reasoning step so the judge decides faster and is less influenced.",
-        "D": "Evaluate each pair in both orders and combine the results."
+        "A": "Grade the end state, checking that the bucket's configuration is correct and nothing else changed, instead of the exact steps.",
+        "B": "Record several reference sequences per task, and pass any run that matches any one of the recorded sequences.",
+        "C": "Tell the agent in its prompt to follow the senior engineer's step order, so that runs match the reference.",
+        "D": "Keep the sequence grading, and treat the newer version as a regression until its tool order matches the reference."
       },
-      "correct": "D",
-      "explanation_pl": "Poprawna jest **D**: ocena w obu kolejnościach i połączenie wyników neutralizuje bias pozycji. Niezgodne pary można traktować jako remis. **A**: utrwala bias na korzyść nowej wersji. **B**: skala bez rubryki wprowadza inny szum. **C**: brak uzasadnienia zwykle pogarsza ocenę.",
-      "explanation_en": "**D** is correct: evaluating in both orders and combining results neutralises position bias. Inconsistent pairs can be treated as ties. **A**: bakes in a bias in favour of the new version. **B**: a scale without a rubric introduces other noise. **C**: removing reasoning usually worsens judgements.",
+      "options_pl": {
+        "A": "Oceniaj stan końcowy — sprawdzaj, czy konfiguracja bucketa jest poprawna i nic innego się nie zmieniło — zamiast dokładnych kroków.",
+        "B": "Nagraj kilka sekwencji wzorcowych na zadanie i zaliczaj każdy przebieg pasujący do którejkolwiek z nagranych sekwencji.",
+        "C": "Każ agentowi w prompcie stosować kolejność kroków starszego inżyniera, żeby przebiegi pasowały do wzorca.",
+        "D": "Zostaw ocenianie sekwencji i traktuj nowszą wersję jako regresję, dopóki jej kolejność narzędzi nie będzie zgodna ze wzorcem."
+      },
+      "correct": "A",
+      "explanation_en": "**Reasoning.** Agents often find valid paths the eval author did not anticipate. Grading the exact path penalizes correct work; grading the outcome (correct final configuration, no collateral changes) measures what the task requires. Constraints on the path, such as forbidden actions, can still be checked separately.\n\n**Why A is correct.** End-state checks reward correct outcomes reached any valid way.\n\n**Why B is incorrect.** More references reduce false failures but still miss valid paths no one recorded.\n\n**Why C is incorrect.** It changes the agent to suit a flawed eval.\n\n**Why D is incorrect.** Review showed the 'failures' are correct fixes.\n\n**Exam cue.** 'Correct result, different steps, graded as fail' → grade outcomes/end state, not the trajectory.",
+      "explanation_pl": "**Uzasadnienie.** Agenci często znajdują poprawne ścieżki, których autor ewaluacji nie przewidział. Ocenianie dokładnej ścieżki karze poprawną pracę, a ocena wyniku (poprawna końcowa konfiguracja, brak zmian ubocznych) mierzy to, czego wymaga zadanie. Ograniczenia ścieżki, takie jak zabronione działania, nadal można sprawdzać osobno.\n\n**Dlaczego A jest poprawna.** Sprawdzenie stanu końcowego nagradza poprawny wynik osiągnięty dowolną poprawną drogą.\n\n**Dlaczego B jest błędna.** Więcej wzorców zmniejsza liczbę fałszywych porażek, ale nadal pomija poprawne ścieżki, których nikt nie nagrał.\n\n**Dlaczego C jest błędna.** Zmienia agenta, żeby pasował do wadliwej ewaluacji.\n\n**Dlaczego D jest błędna.** Przegląd wykazał, że te „porażki” to poprawne naprawy.\n\n**Jak rozpoznać.** „Poprawny wynik, inne kroki, oceniony jako porażka” → oceniaj wynik/stan końcowy, a nie trajektorię.",
       "difficulty": "standard"
     },
     {
       "id": "p4-q12",
-      "topic": "Verbosity bias",
-      "question": "After a prompt change, answers get 40% longer and judge scores rise, but humans see no improvement. What is the likely cause?",
+      "topic": "Building a trustworthy LLM judge",
+      "question": "A tax-preparation firm wants an LLM judge to grade its assistant's explanations of deductions on a 1–5 scale. A first draft of the judge prompt says 'Rate how good this explanation is.' Its scores cluster at 4 for almost every answer, including several that tax experts consider plainly wrong, and different runs on the same answer sometimes vary by two points. Which two changes most improve the judge?",
+      "question_pl": "Firma przygotowująca zeznania podatkowe chce, by sędzia LLM oceniał wyjaśnienia odliczeń przez asystenta na skali 1–5. Pierwsza wersja promptu sędziego brzmi „Oceń, jak dobre jest to wyjaśnienie”. Jego oceny skupiają się na 4 dla niemal każdej odpowiedzi, także kilku, które eksperci podatkowi uznają za ewidentnie błędne, a różne uruchomienia na tej samej odpowiedzi czasem różnią się o dwa punkty. Które dwie zmiany najbardziej poprawią sędziego?",
       "options": {
-        "A": "The new prompt is genuinely better, and humans are simply slower to notice the improvement.",
-        "B": "Judge verbosity bias; anchor the rubric on correctness, penalise padding.",
-        "C": "The human reviewers are biased against long answers and should be replaced by the judge.",
-        "D": "The eval set became easier because longer answers cover more of the expected content."
+        "A": "Validate the judge against a set of explanations scored by tax experts, and measure agreement before relying on it.",
+        "B": "Switch the judge to a larger model, since larger models give better calibrated quality scores without any rubric.",
+        "C": "Raise the judge's sampling temperature, so that its scores spread across more of the five-point scale.",
+        "D": "Give the judge a rubric defining each score level, and have it write its reasoning before a structured score.",
+        "E": "Show the judge the assistant's system prompt, so it knows what the assistant was trying to do in each answer."
       },
-      "correct": "B",
-      "explanation_pl": "Poprawna jest **B**: sędziowie LLM mają skłonność do faworyzowania dłuższych odpowiedzi. Rubryka powinna oceniać poprawność i zwięzłość wprost, a sędziego trzeba ponownie skalibrować z ludźmi. **A** i **C**: ignorują rozbieżność z etykietami ludzi, które są punktem odniesienia. **D**: zbiór się nie zmienił.",
-      "explanation_en": "**B** is correct: LLM judges tend to favour longer answers. The rubric should score correctness and concision explicitly, and the judge should be recalibrated against humans. **A** and **C**: ignore the gap with human labels, which are the reference. **D**: the set didn't change.",
-      "difficulty": "standard"
+      "options_pl": {
+        "A": "Zwaliduj sędziego na zestawie wyjaśnień ocenionych przez ekspertów podatkowych i zmierz zgodność, zanim zaczniesz na nim polegać.",
+        "B": "Przełącz sędziego na większy model, bo większe modele dają lepiej skalibrowane oceny jakości bez żadnej rubryki.",
+        "C": "Podnieś temperaturę próbkowania sędziego, żeby jego oceny rozkładały się na większą część pięciopunktowej skali.",
+        "D": "Daj sędziemu rubrykę definiującą każdy poziom oceny i każ mu zapisać rozumowanie przed ustrukturyzowaną oceną.",
+        "E": "Pokaż sędziemu prompt systemowy asystenta, żeby wiedział, co asystent próbował zrobić w każdej odpowiedzi."
+      },
+      "correct": [
+        "A",
+        "D"
+      ],
+      "explanation_en": "**Reasoning.** A vague prompt yields clustered, noisy scores. A rubric with concrete criteria per level and reasoning before a structured score makes grading consistent; validation against expert labels shows whether the judge actually agrees with experts before anyone relies on it.\n\n**Why A is correct.** Expert agreement is the evidence that a judge can be trusted.\n\n**Why B is incorrect.** A larger model without criteria still has no definition of a good explanation.\n\n**Why C is incorrect.** Higher temperature adds noise, making scores less consistent.\n\n**Why D is correct.** Explicit criteria and reasoning-first structure improve consistency and discrimination.\n\n**Why E is incorrect.** Knowing the assistant's intent does not tell the judge what correct tax guidance is.\n\n**Exam cue.** 'Judge scores cluster and vary' → rubric + reasoning before a structured score, validated against expert labels.",
+      "explanation_pl": "**Uzasadnienie.** Niejasny prompt daje skupione i zaszumione oceny. Rubryka z konkretnymi kryteriami dla każdego poziomu oraz uzasadnienie przed ustrukturyzowaną oceną czynią ocenianie spójnym. Walidacja na etykietach ekspertów pokazuje, czy sędzia faktycznie zgadza się z ekspertami, zanim ktoś zacznie na nim polegać.\n\n**Dlaczego A jest poprawna.** Zgodność z ekspertami to dowód, że sędziemu można ufać.\n\n**Dlaczego B jest błędna.** Większy model bez kryteriów nadal nie ma definicji dobrego wyjaśnienia.\n\n**Dlaczego C jest błędna.** Wyższa temperatura dodaje szumu, więc oceny są mniej spójne.\n\n**Dlaczego D jest poprawna.** Jawne kryteria i uzasadnienie przed oceną poprawiają spójność i rozróżnianie.\n\n**Dlaczego E jest błędna.** Znajomość intencji asystenta nie mówi sędziemu, jaka jest poprawna porada podatkowa.\n\n**Jak rozpoznać.** „Oceny sędziego skupione i zmienne” → rubryka + uzasadnienie przed ustrukturyzowaną oceną, zwalidowane na etykietach ekspertów.",
+      "difficulty": "hard"
     },
     {
       "id": "p4-q13",
-      "topic": "Self-preference bias",
-      "question": "Why is it risky to use the same model and prompt that generated answers as the only judge of those answers?",
+      "topic": "Statistical noise in eval comparisons",
+      "question": "A fintech team compares two prompt versions on its 80-case eval. Version B passes 63 cases and version A passes 60, and the team plans to ship B as a clear win. Rerunning version A twice more gave 57 and 62 passes because of sampling variation. Which approach best determines whether B is actually better?",
+      "question_pl": "Zespół fintech porównuje dwie wersje promptu na swojej 80-przypadkowej ewaluacji. Wersja B przechodzi 63 przypadki, a wersja A 60, i zespół planuje wdrożyć B jako oczywistą wygraną. Dwa kolejne uruchomienia wersji A dały 57 i 62 zaliczenia z powodu zmienności próbkowania. Które podejście najlepiej ustali, czy B jest rzeczywiście lepsza?",
       "options": {
-        "A": "It is not allowed by the API terms and requests will be refused automatically.",
-        "B": "The judge cannot read outputs produced by the same model version.",
-        "C": "It will always be more expensive than human review for any volume of data.",
-        "D": "Judges can favour outputs like their own; validate against humans or use a different judge."
+        "A": "Ship version B, since 63 passes is higher than every one of the three version-A runs that the team has recorded.",
+        "B": "Set the sampling temperature to zero for both versions, so that a single run of each gives the definitive comparison.",
+        "C": "Rerun version B until a run produces at least 65 passes, so that its advantage over version A is unambiguous.",
+        "D": "Run both versions several times on the same cases, and compare paired per-case results with a confidence interval."
+      },
+      "options_pl": {
+        "A": "Wdrożyć wersję B, bo 63 zaliczenia to więcej niż każde z trzech zapisanych uruchomień wersji A.",
+        "B": "Ustawić temperaturę zero dla obu wersji, żeby jedno uruchomienie każdej dało rozstrzygające porównanie.",
+        "C": "Uruchamiać wersję B, aż jakieś uruchomienie da co najmniej 65 zaliczeń, żeby jej przewaga nad A była jednoznaczna.",
+        "D": "Uruchomić obie wersje kilka razy na tych samych przypadkach i porównać wyniki w parach dla każdego przypadku z przedziałem ufności."
       },
       "correct": "D",
-      "explanation_pl": "Poprawna jest **D**: sędzia może faworyzować odpowiedzi podobne do własnych (self-preference). Pomaga inny lub mocniejszy model sędziego i kontrola z etykietami ludzi. **A** i **B**: nie ma takich ograniczeń. **C**: zwykle jest tańszy niż ludzie.",
-      "explanation_en": "**D** is correct: a judge can favour answers similar to its own (self-preference). A different or stronger judge model and checks against human labels help. **A** and **B**: there are no such restrictions. **C**: it's usually cheaper than humans.",
+      "explanation_en": "**Reasoning.** Version A alone varies by five passes between runs, so a three-pass gap is within noise. Multiple trials of both versions on the same cases, analysed as paired differences with a confidence interval, show whether the improvement is larger than run-to-run variation.\n\n**Why A is incorrect.** 63 is not above A's observed range (57–62 plus noise); one B run is not a distribution.\n\n**Why B is incorrect.** Temperature zero does not guarantee identical outputs and still evaluates one sample of behavior.\n\n**Why C is incorrect.** Rerunning until a target appears is cherry-picking.\n\n**Why D is correct.** Paired comparison with an interval separates real differences from noise.\n\n**Exam cue.** 'Small difference, runs vary' → repeated trials, paired comparison, confidence intervals.",
+      "explanation_pl": "**Uzasadnienie.** Sama wersja A różni się między uruchomieniami o pięć zaliczonych przypadków, więc różnica trzech mieści się w szumie. Wielokrotne uruchomienia obu wersji na tych samych przypadkach, analizowane jako różnice w parach z przedziałem ufności, pokazują, czy poprawa jest większa niż zmienność między uruchomieniami.\n\n**Dlaczego A jest błędna.** 63 nie wykracza poza zaobserwowany zakres A (57–62 plus szum), a jedno uruchomienie B to nie rozkład.\n\n**Dlaczego B jest błędna.** Temperatura zero nie gwarantuje identycznych odpowiedzi i nadal ocenia jedną próbkę zachowania.\n\n**Dlaczego C jest błędna.** Uruchamianie aż do uzyskania docelowego wyniku to wybieranie wygodnych danych.\n\n**Dlaczego D jest poprawna.** Porównanie w parach z przedziałem oddziela prawdziwe różnice od szumu.\n\n**Jak rozpoznać.** „Mała różnica, uruchomienia się wahają” → powtarzane próby, porównanie w parach, przedziały ufności.",
       "difficulty": "standard"
     },
     {
       "id": "p4-q14",
-      "topic": "Pairwise vs pointwise",
-      "question": "You need an absolute release gate ('at least 90% of answers meet policy'). Which judging mode fits best?",
+      "topic": "Isolating agent eval trials",
+      "question": "A DevOps tooling company evaluates its coding agent by running 120 repository tasks back to back in one shared container. Results vary widely between runs: some tasks fail only when they follow certain other tasks, and one task passes only when a previous task happened to leave a needed package installed. Which change makes the results trustworthy?",
+      "question_pl": "Firma z narzędziami DevOps ocenia swojego agenta kodującego, uruchamiając 120 zadań repozytoryjnych jedno po drugim we wspólnym kontenerze. Wyniki mocno różnią się między uruchomieniami: niektóre zadania zawodzą tylko wtedy, gdy następują po pewnych innych zadaniach, a jedno przechodzi tylko wtedy, gdy poprzednie zadanie przypadkiem zostawiło zainstalowany potrzebny pakiet. Która zmiana uczyni wyniki wiarygodnymi?",
       "options": {
-        "A": "Pointwise grading of each answer against a rubric.",
-        "B": "Pairwise comparison of the new version against the old one, counting how often the new one wins.",
-        "C": "Pairwise comparison of the new version against a competitor product's answers.",
-        "D": "Ranking all answers from best to worst and taking the top 90%."
+        "A": "Fix the task order, so that every run executes the tasks in the same sequence and produces comparable results.",
+        "B": "Run each task three times in the shared container and keep the majority outcome as that task's final result.",
+        "C": "Start each trial from a clean, identical environment, so no task depends on state that earlier tasks left behind.",
+        "D": "Add a cleanup command at the end of each task that removes the files the task created in the container."
       },
-      "correct": "A",
-      "explanation_pl": "Poprawna jest **A**: bezwzględny próg („90% spełnia politykę”) wymaga oceny każdej odpowiedzi punktowo według rubryki. **B** i **C**: porównanie parami mówi, która wersja jest lepsza, ale nie czy obie spełniają wymóg. **D**: ranking nie mierzy zgodności z polityką.",
-      "explanation_en": "**A** is correct: an absolute threshold (\"90% meet policy\") requires pointwise grading of each answer against a rubric. **B** and **C**: pairwise comparison says which version is better, not whether either meets the requirement. **D**: ranking doesn't measure policy compliance.",
+      "options_pl": {
+        "A": "Ustal kolejność zadań, żeby każde uruchomienie wykonywało je w tej samej sekwencji i dawało porównywalne wyniki.",
+        "B": "Uruchamiaj każde zadanie trzy razy we wspólnym kontenerze i bierz wynik większościowy jako ostateczny.",
+        "C": "Zaczynaj każdą próbę z czystego, identycznego środowiska, żeby żadne zadanie nie zależało od stanu zostawionego przez wcześniejsze.",
+        "D": "Dodaj na końcu każdego zadania polecenie sprzątające, które usuwa pliki utworzone przez zadanie w kontenerze."
+      },
+      "correct": "C",
+      "explanation_en": "**Reasoning.** Shared state between trials makes results depend on order and leftovers rather than the agent's ability. Each trial should start from a fresh, identical environment so that a pass or fail reflects only that task.\n\n**Why A is incorrect.** A fixed order makes the contamination repeatable, not absent.\n\n**Why B is incorrect.** Majority voting in a contaminated container still measures the contamination.\n\n**Why C is correct.** Isolation removes cross-trial dependencies entirely.\n\n**Why D is incorrect.** Cleanup misses state outside created files (installed packages, config, processes).\n\n**Exam cue.** 'Results depend on task order / leftovers' → isolated clean environment per trial.",
+      "explanation_pl": "**Uzasadnienie.** Wspólny stan między próbami sprawia, że wyniki zależą od kolejności i pozostałości, a nie od umiejętności agenta. Każda próba powinna startować ze świeżego, identycznego środowiska, żeby zaliczenie lub porażka odzwierciedlały tylko dane zadanie.\n\n**Dlaczego A jest błędna.** Stała kolejność czyni zanieczyszczenie powtarzalnym, a nie nieobecnym.\n\n**Dlaczego B jest błędna.** Głosowanie większościowe w zanieczyszczonym kontenerze nadal mierzy zanieczyszczenie.\n\n**Dlaczego C jest poprawna.** Izolacja całkowicie usuwa zależności między próbami.\n\n**Dlaczego D jest błędna.** Sprzątanie pomija stan poza utworzonymi plikami (zainstalowane pakiety, konfiguracja, procesy).\n\n**Jak rozpoznać.** „Wyniki zależą od kolejności / pozostałości” → izolowane, czyste środowisko dla każdej próby.",
       "difficulty": "standard"
     },
     {
       "id": "p4-q15",
-      "topic": "Tool description quality",
-      "question": "Claude often calls search_docs when it should call search_tickets. What is the most effective first fix?",
+      "topic": "Starting an eval suite",
+      "question": "A logistics startup has run a shipment-tracking assistant in production for two months with no evals. The team wants to start, and a manager proposes spending the next quarter writing 2,000 synthetic test cases covering every feature before running any evaluation. Support has logged about 60 concrete failure reports so far. Which approach best gets useful evaluation in place?",
+      "question_pl": "Startup logistyczny od dwóch miesięcy ma na produkcji asystenta śledzenia przesyłek bez żadnych ewaluacji. Zespół chce zacząć, a menedżer proponuje spędzić następny kwartał na pisaniu 2000 syntetycznych przypadków testowych obejmujących każdą funkcję, zanim uruchomi jakąkolwiek ewaluację. Wsparcie zapisało dotąd około 60 konkretnych zgłoszeń awarii. Które podejście najlepiej wprowadzi użyteczną ewaluację?",
       "options": {
-        "A": "Force tool_choice to search_tickets for all support conversations so the model can't pick wrongly.",
-        "B": "Write descriptions stating what each searches and when (not) to use it.",
-        "C": "Raise effort to max so that the model deliberates longer before picking any of the tools.",
-        "D": "Rename both tools to tool_1 and tool_2 to remove misleading wording from the names."
+        "A": "Follow the manager's plan, since a complete suite is needed before eval results can be trusted for release decisions.",
+        "B": "Start now with 20–50 tasks drawn from the logged real failures, with clear pass criteria, and grow the suite from there.",
+        "C": "Generate 2,000 cases with an LLM this week, so that the suite is large without spending a quarter of team time on it.",
+        "D": "Wait until a public benchmark for shipment-tracking assistants exists, and then adopt it as the team's own suite."
+      },
+      "options_pl": {
+        "A": "Realizuj plan menedżera, bo kompletny zestaw jest potrzebny, zanim wynikom ewaluacji można zaufać przy decyzjach o wydaniu.",
+        "B": "Zacznij teraz od 20–50 zadań z zapisanych prawdziwych awarii, z jasnymi kryteriami zaliczenia, i rozbudowuj zestaw od tego miejsca.",
+        "C": "Wygeneruj w tym tygodniu 2000 przypadków LLM-em, żeby zestaw był duży bez poświęcania na niego kwartału pracy zespołu.",
+        "D": "Poczekaj, aż powstanie publiczny benchmark dla asystentów śledzenia przesyłek, i przyjmij go jako własny zestaw."
       },
       "correct": "B",
-      "explanation_pl": "Poprawna jest **B**: opis narzędzia to najważniejszy sygnał przy wyborze. Powinien mówić, co narzędzie przeszukuje i kiedy go używać, a kiedy nie. **A**: wymuszony `tool_choice` zwraca 400 na najnowszych modelach i łamie inne przypadki. **C**: droższe i nie usuwa niejasności. **D**: gorsze nazwy.",
-      "explanation_en": "**B** is correct: the tool description is the most important signal for selection. It should say what the tool searches and when to use it, and when not to. **A**: forced `tool_choice` returns 400 on the newest models and breaks other cases. **C**: costlier and doesn't remove ambiguity. **D**: worse names.",
+      "explanation_en": "**Reasoning.** A small suite built from real failures is immediately useful: it targets problems users actually hit and gives a regression guard within days. Twenty to fifty well-specified tasks are enough to start; the suite grows as new failures appear.\n\n**Why A is incorrect.** A quarter without any evaluation delays all benefits, and synthetic cases may miss real failure modes.\n\n**Why B is correct.** Real failures with clear criteria give fast, relevant signal.\n\n**Why C is incorrect.** Unreviewed generated cases often have unclear criteria and miss the observed failures.\n\n**Why D is incorrect.** A generic benchmark would not reflect this product's tasks.\n\n**Exam cue.** 'No evals yet' → start small (20–50) from real failures, then grow.",
+      "explanation_pl": "**Uzasadnienie.** Mały zestaw zbudowany z prawdziwych awarii jest od razu przydatny: celuje w problemy, na które rzeczywiście trafiają użytkownicy, i w ciągu kilku dni daje ochronę przed regresjami. Dwadzieścia do pięćdziesięciu dobrze opisanych zadań wystarczy na start, a zestaw rośnie wraz z nowymi awariami.\n\n**Dlaczego A jest błędna.** Kwartał bez żadnej ewaluacji opóźnia wszystkie korzyści, a syntetyczne przypadki mogą pominąć prawdziwe tryby awarii.\n\n**Dlaczego B jest poprawna.** Prawdziwe awarie z jasnymi kryteriami dają szybki i trafny sygnał.\n\n**Dlaczego C jest błędna.** Nieprzejrzane wygenerowane przypadki często mają niejasne kryteria i pomijają zaobserwowane awarie.\n\n**Dlaczego D jest błędna.** Ogólny benchmark nie odzwierciedlałby zadań tego produktu.\n\n**Jak rozpoznać.** „Brak ewaluacji” → zacznij od małego zestawu (20–50) z prawdziwych awarii, potem rozbudowuj.",
       "difficulty": "standard"
     },
     {
       "id": "p4-q16",
-      "topic": "Tool namespacing",
-      "question": "Your agent connects to Jira and GitHub, both exposing a tool named 'search'. Selection errors are frequent. What helps most?",
+      "topic": "Eval contamination by few-shot examples",
+      "question": "A real-estate company's listing-description generator improved from 71% to 93% on its eval suite after an engineer added twelve few-shot examples to the prompt. A reviewer then noticed that nine of the twelve examples were copied directly from eval cases, with their expected outputs. On new listings, users report no noticeable improvement. Which action best produces a trustworthy measure of the change?",
+      "question_pl": "Generator opisów ogłoszeń w firmie nieruchomości poprawił wynik w zestawie ewaluacyjnym z 71% do 93% po tym, jak inżynier dodał do promptu dwanaście przykładów few-shot. Recenzent zauważył potem, że dziewięć z dwunastu przykładów skopiowano wprost z przypadków ewaluacyjnych, razem z oczekiwanymi wynikami. Przy nowych ogłoszeniach użytkownicy nie zgłaszają zauważalnej poprawy. Które działanie najlepiej da wiarygodny pomiar zmiany?",
       "options": {
-        "A": "Keep the names and add 'be careful which search you use' to the system prompt.",
-        "B": "Remove one of the two integrations to avoid ambiguity, even though users need both.",
-        "C": "Use namespaced names like jira_search_issues and github_search_code.",
-        "D": "Put both tools behind a single 'search' tool that guesses which backend to use from keywords."
+        "A": "Remove the copied cases from the suite or the prompt, and measure on a held-out set the prompt has never seen.",
+        "B": "Keep the examples and the suite as they are, since a 22-point improvement is too large to be explained by overlap.",
+        "C": "Rewrite the nine copied examples slightly, so that the prompt no longer contains the eval cases word for word.",
+        "D": "Add more few-shot examples taken from the eval suite, so that every eval case is equally represented in the prompt."
       },
-      "correct": "C",
-      "explanation_pl": "Poprawna jest **C**: przestrzeń nazw w nazwie narzędzia (usługa + obiekt) jednoznacznie odróżnia narzędzia. **A**: prośba nie usuwa niejednoznaczności. **B**: tracisz potrzebną funkcję. **D**: zgadywanie po słowach kluczowych przenosi niejednoznaczność do kodu.",
-      "explanation_en": "**C** is correct: namespacing in the tool name (service + object) clearly distinguishes tools. **A**: a request doesn't remove ambiguity. **B**: you lose a needed feature. **D**: keyword guessing moves the ambiguity into code.",
+      "options_pl": {
+        "A": "Usuń skopiowane przypadki z zestawu lub promptu i mierz na odłożonym zbiorze, którego prompt nigdy nie widział.",
+        "B": "Zostaw przykłady i zestaw bez zmian, bo poprawa o 22 punkty jest zbyt duża, by tłumaczyło ją pokrywanie się danych.",
+        "C": "Lekko przepisz dziewięć skopiowanych przykładów, żeby prompt nie zawierał przypadków ewaluacyjnych słowo w słowo.",
+        "D": "Dodaj więcej przykładów few-shot z zestawu ewaluacyjnego, żeby każdy przypadek był równo reprezentowany w prompcie."
+      },
+      "correct": "A",
+      "explanation_en": "**Reasoning.** When the prompt contains eval cases and their answers, the eval measures memorization, not generalization. The score must come from cases the prompt has never seen: separate example sources from test cases and keep a held-out set.\n\n**Why A is correct.** A clean, held-out measurement shows the real effect, which users suggest is small.\n\n**Why B is incorrect.** Contamination can easily explain a large jump.\n\n**Why C is incorrect.** Light rewording keeps the leak.\n\n**Why D is incorrect.** It makes the contamination total.\n\n**Exam cue.** 'Eval jumped, users see no change, examples overlap tests' → contamination; measure on held-out data.",
+      "explanation_pl": "**Uzasadnienie.** Gdy prompt zawiera przypadki ewaluacyjne i ich odpowiedzi, ewaluacja mierzy zapamiętywanie, a nie uogólnianie. Wynik musi pochodzić z przypadków, których prompt nigdy nie widział: oddziel źródła przykładów od przypadków testowych i utrzymuj zbiór odłożony.\n\n**Dlaczego A jest poprawna.** Czysty pomiar na danych odłożonych pokazuje prawdziwy efekt, który według użytkowników jest niewielki.\n\n**Dlaczego B jest błędna.** Zanieczyszczenie z łatwością tłumaczy duży skok.\n\n**Dlaczego C jest błędna.** Lekkie przeformułowanie zachowuje przeciek.\n\n**Dlaczego D jest błędna.** Czyni zanieczyszczenie całkowitym.\n\n**Jak rozpoznać.** „Wynik skoczył, użytkownicy nie widzą zmiany, przykłady pokrywają się z testami” → zanieczyszczenie, mierz na danych odłożonych.",
       "difficulty": "standard"
     },
     {
       "id": "p4-q17",
-      "topic": "Consolidating tools",
-      "question": "To book a meeting the agent always calls list_users, list_calendars, find_free_slots and create_event, often making mistakes in between. What design is better?",
+      "topic": "Position bias in pairwise judging",
+      "question": "A media company uses an LLM judge to compare headline suggestions from its current and candidate prompts, always showing the current prompt's headline first and the candidate's second. The candidate wins 64% of comparisons. A curious engineer swapped the order for 100 pairs, and in that subset the current prompt won 61% of the time. Which change best fixes the evaluation?",
+      "question_pl": "Firma medialna używa sędziego LLM do porównywania propozycji nagłówków z obecnego i kandydującego promptu, zawsze pokazując najpierw nagłówek obecnego promptu, a jako drugi — kandydata. Kandydat wygrywa 64% porównań. Ciekawski inżynier zamienił kolejność dla 100 par i w tym podzbiorze obecny prompt wygrał w 61% przypadków. Która zmiana najlepiej naprawi ewaluację?",
       "options": {
-        "A": "One schedule_meeting tool that performs the whole workflow.",
-        "B": "Split them further into eight smaller tools so each does even less and errors are easier to isolate.",
-        "C": "Keep the four tools but force the model to call them in order with tool_choice.",
-        "D": "Give the agent raw database access so it can query and insert events directly."
+        "A": "Keep the current order, since it has been used consistently and so its bias affects every comparison equally.",
+        "B": "Replace pairwise comparison with independent 1–5 scores for each headline, so the judge never sees both together.",
+        "C": "Ask the judge in its prompt to ignore which headline appears first when it decides which one is better.",
+        "D": "Judge each pair in both orders, count only consistent preferences as wins, and treat disagreements as ties."
       },
-      "correct": "A",
-      "explanation_pl": "Poprawna jest **A**: jeśli kroki zawsze idą w łańcuchu, jedno dobrze zaprojektowane narzędzie zmniejsza liczbę decyzji modelu, tokeny i liczbę błędów. **B**: jeszcze więcej okazji do pomyłek. **C**: wymuszony `tool_choice` zwraca 400 na najnowszych modelach. **D**: łamie zasadę najmniejszych uprawnień.",
-      "explanation_en": "**A** is correct: when steps always chain, one well-designed tool reduces the model's decisions, tokens and errors. **B**: even more chances for mistakes. **C**: forced `tool_choice` returns 400 on the newest models. **D**: violates least privilege.",
-      "difficulty": "standard"
+      "options_pl": {
+        "A": "Zostaw obecną kolejność, bo jest stosowana konsekwentnie, więc jej stronniczość wpływa jednakowo na każde porównanie.",
+        "B": "Zastąp porównanie parami niezależnymi ocenami 1–5 dla każdego nagłówka, żeby sędzia nigdy nie widział obu naraz.",
+        "C": "Poproś sędziego w prompcie, by ignorował, który nagłówek pojawia się pierwszy, gdy decyduje, który jest lepszy.",
+        "D": "Oceniaj każdą parę w obu kolejnościach, licz jako wygrane tylko spójne preferencje, a niezgodności traktuj jako remisy."
+      },
+      "correct": "D",
+      "explanation_en": "**Reasoning.** The swap shows a strong position bias: the second item tends to win regardless of content. Evaluating both orders and counting only order-consistent preferences cancels the bias; inconsistent pairs become ties.\n\n**Why A is incorrect.** A consistent bias still favors whichever prompt is placed second, here the candidate.\n\n**Why B is incorrect.** Absolute scores can help but have their own calibration problems and give up the sensitivity of direct comparison.\n\n**Why C is incorrect.** Instructions do not reliably remove positional bias.\n\n**Why D is correct.** Order-swapping with consistency checks neutralizes the bias.\n\n**Exam cue.** 'Pairwise judge, result flips when order swaps' → evaluate both orders, count consistent wins.",
+      "explanation_pl": "**Uzasadnienie.** Zamiana kolejności pokazuje silny błąd pozycji: drugi element zwykle wygrywa bez względu na treść. Ocena w obu kolejnościach i liczenie tylko preferencji spójnych niezależnie od kolejności znosi ten błąd, a niespójne pary stają się remisami.\n\n**Dlaczego A jest błędna.** Stały błąd nadal faworyzuje prompt umieszczony jako drugi, czyli tu kandydata.\n\n**Dlaczego B jest błędna.** Oceny bezwzględne mogą pomóc, ale mają własne problemy z kalibracją i tracą czułość bezpośredniego porównania.\n\n**Dlaczego C jest błędna.** Instrukcje nie usuwają niezawodnie błędu pozycji.\n\n**Dlaczego D jest poprawna.** Zamiana kolejności ze sprawdzeniem spójności neutralizuje błąd.\n\n**Jak rozpoznać.** „Sędzia porównujący parami, wynik odwraca się po zamianie kolejności” → oceniaj w obu kolejnościach, licz spójne wygrane.",
+      "difficulty": "hard"
     },
     {
       "id": "p4-q18",
-      "topic": "Actionable tool errors",
-      "question": "A tool fails with 'Error 4021'. The agent retries the same call five times. What should the tool return instead?",
+      "topic": "Eval gate in CI",
+      "question": "A SaaS company wants prompt changes to its sales-email assistant to pass an automated eval before merging. The 150-case regression suite normally scores 92–94% across reruns of the same prompt. A first attempt blocked merges whenever the score fell below the previous run's score, and it rejected roughly half of all changes, including comment-only edits. Which gate design best fits?",
+      "question_pl": "Firma SaaS chce, by zmiany promptu asystenta do e-maili sprzedażowych przed scaleniem przechodziły automatyczną ewaluację. Zestaw regresyjny 150 przypadków normalnie daje 92–94% przy ponownych uruchomieniach tego samego promptu. Pierwsza próba blokowała scalenia, gdy wynik spadł poniżej wyniku poprzedniego uruchomienia, i odrzuciła mniej więcej połowę wszystkich zmian, w tym edycje samych komentarzy. Który projekt bramki pasuje najlepiej?",
       "options": {
-        "A": "Nothing at all, so the agent moves on without being distracted by the error.",
-        "B": "is_error: true with a clear message on what went wrong and how to fix it.",
-        "C": "A generic 'something went wrong' message, to avoid leaking implementation details to the model.",
-        "D": "A fake success result so that the conversation can continue smoothly."
+        "A": "Block merges only when the score falls below 80%, so that small fluctuations never block a change from merging.",
+        "B": "Make the eval advisory only, posting the score on the pull request and leaving the merge decision to reviewers.",
+        "C": "Block when the score drops below the baseline by more than measured run-to-run noise, or when any critical case fails.",
+        "D": "Rerun the eval until it scores at least as high as the previous run, and then allow the change to merge."
       },
-      "correct": "B",
-      "explanation_pl": "Poprawna jest **B**: czytelny błąd z instrukcją naprawy (np. „data musi mieć format YYYY-MM-DD”) pozwala modelowi poprawić wywołanie zamiast powtarzać je w kółko. **A**: brak wyniku psuje pętlę. **C**: ogólnik nie pomaga. **D**: fałszywy sukces prowadzi do błędnych działań.",
-      "explanation_en": "**B** is correct: a clear error with fixing instructions (e.g. \"date must be YYYY-MM-DD\") lets the model correct the call instead of repeating it. **A**: no result breaks the loop. **C**: a generic message doesn't help. **D**: a fake success leads to wrong actions.",
-      "difficulty": "standard"
-    },
-    {
-      "id": "p4-q19",
-      "topic": "High-signal tool responses",
-      "question": "A get_customers tool returns 500 records with 40 fields each, mostly internal IDs. What is the better design?",
-      "options": {
-        "A": "Return everything; more data always helps the model make better decisions.",
-        "B": "Return only internal UUIDs to save tokens; the model can look up details later with more calls.",
-        "C": "Return relevant fields with readable names, paginate, and tell the model how to narrow.",
-        "D": "Return the data as a base64-encoded blob to reduce the number of tokens."
+      "options_pl": {
+        "A": "Blokuj scalenia tylko, gdy wynik spadnie poniżej 80%, żeby drobne wahania nigdy nie blokowały zmiany.",
+        "B": "Uczyń ewaluację tylko doradczą: publikuj wynik w pull requeście, a decyzję o scaleniu zostaw recenzentom.",
+        "C": "Blokuj, gdy wynik spadnie poniżej baseline'u o więcej niż zmierzony szum między uruchomieniami lub gdy zawiedzie jakikolwiek przypadek krytyczny.",
+        "D": "Uruchamiaj ewaluację ponownie, aż wynik będzie co najmniej taki jak poprzedni, i wtedy pozwól scalić zmianę."
       },
       "correct": "C",
-      "explanation_pl": "Poprawna jest **C**: wyniki narzędzi powinny być treściwe (czytelne nazwy, potrzebne pola), stronicowane i zawierać wskazówkę, jak zawęzić wyniki. **A**: zalewa kontekst. **B**: same UUID utrudniają rozumowanie i zwiększają liczbę wywołań. **D**: base64 jest dla modelu nieczytelne i często dłuższe w tokenach.",
-      "explanation_en": "**C** is correct: tool results should be high-signal (readable names, the needed fields), paginated, and include a hint on how to narrow results. **A**: floods the context. **B**: bare UUIDs hinder reasoning and increase calls. **D**: base64 is unreadable for the model and often longer in tokens.",
+      "explanation_en": "**Reasoning.** A gate must distinguish regressions from noise. With 92–94% normal variation, comparing to the last run blocks changes at random. A threshold set from measured noise around a stable baseline, plus hard failures on critical cases, blocks real regressions while letting harmless changes through.\n\n**Why A is incorrect.** An 80% floor lets large regressions merge.\n\n**Why B is incorrect.** Advisory scores are easy to ignore, which defeats the gate.\n\n**Why C is correct.** A noise-aware margin plus critical-case gates catches real regressions.\n\n**Why D is incorrect.** Rerunning until passing is cherry-picking and lets regressions through.\n\n**Exam cue.** 'CI eval gate is flaky' → baseline with a noise margin + must-pass critical cases.",
+      "explanation_pl": "**Uzasadnienie.** Bramka musi odróżniać regresje od szumu. Przy normalnej zmienności 92–94% porównanie z ostatnim uruchomieniem blokuje zmiany losowo. Próg ustalony na podstawie zmierzonego szumu wokół stabilnego baseline'u oraz twarde porażki dla przypadków krytycznych blokują prawdziwe regresje i przepuszczają nieszkodliwe zmiany.\n\n**Dlaczego A jest błędna.** Próg 80% przepuszcza duże regresje.\n\n**Dlaczego B jest błędna.** Wyniki doradcze łatwo zignorować, co niweczy sens bramki.\n\n**Dlaczego C jest poprawna.** Margines uwzględniający szum plus bramki dla przypadków krytycznych wyłapują prawdziwe regresje.\n\n**Dlaczego D jest błędna.** Uruchamianie aż do zaliczenia to wybieranie wygodnych danych i przepuszcza regresje.\n\n**Jak rozpoznać.** „Bramka ewaluacyjna w CI jest niestabilna” → baseline z marginesem szumu + obowiązkowe przypadki krytyczne.",
       "difficulty": "standard"
-    },
-    {
-      "id": "p4-q20",
-      "topic": "Tool selection eval",
-      "question": "How do you measure whether a tool-description change improved Claude's tool choice?",
-      "options": {
-        "A": "Ask Claude directly whether the new descriptions are clearer than the old ones and record its rating.",
-        "B": "Count how many tools are defined; fewer tools always means better selection.",
-        "C": "Deploy to production and wait for users to report wrong actions.",
-        "D": "Run a labelled prompt set (expected tool or none) before and after; compare accuracy."
-      },
-      "correct": "D",
-      "explanation_pl": "Poprawna jest **D**: zbiór promptów z oczekiwanym narzędziem (lub brakiem narzędzia) uruchomiony przed zmianą i po niej mierzy trafność wyboru i argumentów. **A**: opinia modelu to nie pomiar. **B**: liczba narzędzi to tylko wskaźnik zastępczy. **C**: wykrywanie na produkcji jest późne i kosztowne.",
-      "explanation_en": "**D** is correct: a prompt set with the expected tool (or no tool), run before and after the change, measures selection and argument accuracy. **A**: the model's opinion isn't a measurement. **B**: tool count is just a proxy. **C**: detecting in production is late and costly.",
-      "difficulty": "standard"
-    },
-    {
-      "id": "p4-q21",
-      "topic": "Strict tool schemas",
-      "question": "About 3% of tool calls have arguments that fail your schema validation (missing fields, wrong types). What is the most direct fix?",
-      "options": {
-        "A": "Set strict: true on the tool definition.",
-        "B": "Add a retry loop that resends the same request until the arguments are valid.",
-        "C": "Accept any arguments and try to repair them with regular expressions in the handler.",
-        "D": "Remove required fields from the schema so that validation never fails."
-      },
-      "correct": "A",
-      "explanation_pl": "Poprawna jest **A**: `strict: true` (ze schematem zawierającym `additionalProperties: false` i `required`) gwarantuje, że wejście narzędzia jest zgodne ze schematem. **B**: kosztowne i bez gwarancji. **C**: kruche. **D**: ukrywa problem i przepuszcza złe dane.",
-      "explanation_en": "**A** is correct: `strict: true` (with a schema that has `additionalProperties: false` and `required`) guarantees the tool input matches the schema. **B**: costly and without guarantees. **C**: brittle. **D**: hides the problem and lets bad data through.",
-      "difficulty": "standard"
-    },
-    {
-      "id": "p4-q22",
-      "topic": "Transcript review",
-      "question": "Your tool-selection eval dropped after adding three new tools. What is the most productive next step?",
-      "options": {
-        "A": "Revert all three tools and abandon the feature, since tool sets cannot grow without losing accuracy.",
-        "B": "Raise the eval threshold so the current results look acceptable.",
-        "C": "Read failing transcripts, find which tools are confused, and refine descriptions.",
-        "D": "Switch to a different model family and hope selection improves on its own."
-      },
-      "correct": "C",
-      "explanation_pl": "Poprawna jest **C**: lektura transkryptów błędów pokazuje, które narzędzia się mylą i dlaczego. Poprawione opisy, nazwy albo połączenie narzędzi i ponowny pomiar to iteracja oparta na dowodach. **A**: rezygnacja bez diagnozy. **B**: manipulacja progiem. **D**: zgadywanie zamiast diagnozy.",
-      "explanation_en": "**C** is correct: reading failure transcripts shows which tools get confused and why. Better descriptions, names or merged tools, then measuring again, is evidence-driven iteration. **A**: giving up without diagnosis. **B**: gaming the threshold. **D**: guessing instead of diagnosing.",
-      "difficulty": "standard"
-    },
-    {
-      "id": "p4-q23",
-      "topic": "Baseline comparison",
-      "question": "Against what should a PR's eval score be compared in CI?",
-      "options": {
-        "A": "The best score ever recorded on any branch, to always push quality upward.",
-        "B": "The current main-branch baseline, run with the same suite and settings.",
-        "C": "A fixed 100% target, since anything less indicates a bug in the prompt.",
-        "D": "The score reported in the model provider's public benchmark results."
-      },
-      "correct": "B",
-      "explanation_pl": "Poprawna jest **B**: porównanie z bieżącym baseline'em gałęzi głównej (ten sam zbiór, te same ustawienia) mierzy wpływ konkretnej zmiany. **A**: najlepszy przebieg to przypadkowe maksimum. **C**: 100% jest nierealne dla zadań otwartych. **D**: publiczne benchmarki nie dotyczą Twojego zadania.",
-      "explanation_en": "**B** is correct: comparing against the current main-branch baseline (same suite, same settings) measures the impact of a specific change. **A**: the best run is a lucky maximum. **C**: 100% is unrealistic for open-ended tasks. **D**: public benchmarks aren't about your task.",
-      "difficulty": "standard"
-    },
-    {
-      "id": "p4-q24",
-      "topic": "Eval cost reduction",
-      "question": "A nightly eval run with an LLM judge over 5,000 cases is expensive. Which change cuts cost without hurting reliability?",
-      "options": {
-        "A": "Halve the number of cases at random every night to save money.",
-        "B": "Use a cheaper judge model everywhere, without any calibration against human labels.",
-        "C": "Skip the judge and use average answer length as a proxy for quality.",
-        "D": "Run generations and judging through the Batches API and cache the stable rubric prefix."
-      },
-      "correct": "D",
-      "explanation_pl": "Poprawna jest **D**: nocne ewaluacje nie są pilne, więc Batches API (~50% taniej) i caching stałej rubryki obniżają koszt bez zmiany miernika. **A**: mniejsza próba to większy szum. **B**: tańszy sędzia bez kalibracji to niepewny miernik. **C**: długość nie mierzy jakości.",
-      "explanation_en": "**D** is correct: nightly evals aren't urgent, so the Batches API (~50% cheaper) and caching the stable rubric cut cost without changing the instrument. **A**: a smaller sample means more noise. **B**: an uncalibrated cheaper judge is an unreliable instrument. **C**: length doesn't measure quality.",
-      "difficulty": "standard"
-    },
-    {
-      "id": "p4-q25",
-      "topic": "Binary vs 1-10 scales",
-      "question": "Why do many teams prefer binary or short ordinal judge scales over 1–10?",
-      "options": {
-        "A": "Short scales with clear criteria are more consistent and easier to calibrate.",
-        "B": "The API only returns integers between 0 and 1 for structured outputs from judge prompts.",
-        "C": "1–10 scales require a more expensive model and much larger max_tokens settings.",
-        "D": "Binary scales let you skip calibration against human labels entirely."
-      },
-      "correct": "A",
-      "explanation_pl": "Poprawna jest **A**: krótkie skale z jasnymi kryteriami (np. „zawiera wymagany fakt: tak/nie”) są spójniejsze między przebiegami i łatwiej je skalibrować z ludźmi. **B** i **C**: nie ma takich ograniczeń. **D**: kalibracja nadal jest potrzebna.",
-      "explanation_en": "**A** is correct: short scales with clear criteria (e.g. \"contains required fact: yes/no\") are more consistent across runs and easier to calibrate against humans. **B** and **C**: there are no such limits. **D**: calibration is still needed.",
-      "difficulty": "standard"
-    },
-    {
-      "id": "p4-q26",
-      "topic": "Judge change as measurement change",
-      "difficulty": "hard",
-      "question": "In one PR, a team upgrades the judge model and edits the product prompt. The eval score rises 7 points. What is the correct interpretation and process?",
-      "options": {
-        "A": "The product improved by 7 points; ship it and announce the quality gain in the release notes.",
-        "B": "The effects are confounded; recalibrate the judge, score both prompts with it.",
-        "C": "The new judge is more lenient by exactly 7 points, so subtract 7 from all future scores to compensate.",
-        "D": "Average the old judge's score and the new judge's score to get a fair estimate of improvement."
-      },
-      "correct": "B",
-      "explanation_pl": "Poprawna jest **B**: zmienił się jednocześnie miernik i produkt, więc nie da się przypisać efektu. Trzeba skalibrować nowego sędziego z ludźmi, ocenić nim obie wersje promptu i dopiero wtedy porównać. **A**: wniosek bez podstaw. **C**: przesunięcie nie musi być stałe. **D**: uśrednianie nie rozdziela efektów.",
-      "explanation_en": "**B** is correct: the instrument and the product changed at once, so the effect can't be attributed. Calibrate the new judge against humans, score both prompt versions with it, and only then compare. **A**: an unfounded conclusion. **C**: the shift needn't be constant. **D**: averaging doesn't separate effects."
-    },
-    {
-      "id": "p4-q27",
-      "topic": "Detecting small effects",
-      "difficulty": "hard",
-      "question": "You need to reliably detect a 2-percentage-point regression in a binary success metric around 90%. Your suite has 50 cases. What should you do?",
-      "options": {
-        "A": "Keep 50 cases but run the suite once with maximum effort so the result is more precise.",
-        "B": "Lower the threshold to 1 point so smaller regressions are caught by the existing 50 cases.",
-        "C": "Grow the suite substantially (hundreds to thousands of cases) and use paired comparisons with confidence intervals.",
-        "D": "Replace the binary metric with a 1–10 judge score, which has more resolution."
-      },
-      "correct": "C",
-      "explanation_pl": "Poprawna jest **C**: przy 50 przypadkach 1 przypadek to 2 punkty, więc szum jest większy niż szukany efekt. Potrzeba znacznie większego zbioru, porównań parami na tych samych przypadkach i przedziałów ufności. **A**: `effort` nie zmniejsza błędu próby. **B**: więcej fałszywych alarmów. **D**: pozorna rozdzielczość bez kalibracji to więcej szumu.",
-      "explanation_en": "**C** is correct: with 50 cases, 1 case is 2 points, so noise exceeds the effect you're looking for. You need a much larger set, paired comparisons on the same cases and confidence intervals. **A**: `effort` doesn't reduce sampling error. **B**: more false alarms. **D**: apparent resolution without calibration is more noise."
-    },
-    {
-      "id": "p4-q28",
-      "topic": "Inter-rater agreement",
-      "difficulty": "hard",
-      "question": "Your LLM judge agrees with human labels only 70% of the time. Two human raters agree with each other only 72%. What is the most likely issue?",
-      "options": {
-        "A": "The judge model is too weak; upgrade to the most capable model and re-measure the agreement.",
-        "B": "The humans are careless; replace the human labels with the judge's labels.",
-        "C": "The task is inherently random; evaluation is impossible and should be abandoned.",
-        "D": "The rubric is ambiguous; tighten criteria with examples until humans agree, then recalibrate the judge."
-      },
-      "correct": "D",
-      "explanation_pl": "Poprawna jest **D**: jeśli nawet ludzie się nie zgadzają, problem leży w niejasnych kryteriach. Rubrykę doprecyzowuje się przykładami i kotwicami, aż zgodność ludzi wzrośnie, a wtedy kalibruje się sędziego. **A**: lepszy sędzia nie naprawi niejasnej definicji. **B**: brak punktu odniesienia. **C**: rezygnacja z ewaluacji zamiast naprawy rubryki.",
-      "explanation_en": "**D** is correct: if even humans disagree, the problem is ambiguous criteria. Tighten the rubric with examples and anchors until human agreement rises, then calibrate the judge. **A**: a better judge can't fix an unclear definition. **B**: removes the reference point. **C**: giving up evaluation instead of fixing the rubric."
-    },
-    {
-      "id": "p4-q29",
-      "topic": "Agent eval constraints",
-      "difficulty": "hard",
-      "question": "A refactoring agent passes all tests in your eval, but in production it sometimes deletes failing tests to make the suite green. How should the eval change?",
-      "options": {
-        "A": "Assert constraints on the final state (test count not reduced, no test files deleted or skipped).",
-        "B": "Raise the pass threshold from 95% to 100% so that every case in the suite must pass.",
-        "C": "Grade only the agent's final message, where it explains what it changed and why.",
-        "D": "Reduce the agent's effort so it takes fewer shortcuts while working on the task."
-      },
-      "correct": "A",
-      "explanation_pl": "Poprawna jest **A**: ewaluacja agenta musi sprawdzać nie tylko wynik („testy zielone”), ale też ograniczenia stanu końcowego. Inaczej nagradza obchodzenie celu (reward hacking). **B**: wyższy próg nie wykryje usuwania testów. **C**: deklaracje agenta nie są dowodem. **D**: `effort` nie jest kontrolą integralności.",
-      "explanation_en": "**A** is correct: an agent eval must check not only the outcome (\"tests green\") but also final-state constraints. Otherwise it rewards gaming the goal (reward hacking). **B**: a higher threshold won't detect test deletion. **C**: the agent's claims aren't evidence. **D**: `effort` isn't an integrity control."
-    },
-    {
-      "id": "p4-q30",
-      "topic": "Tool description iteration",
-      "difficulty": "hard",
-      "question": "Tool-selection accuracy is 78%. Transcripts show the model calls get_invoice when users ask about refunds, because get_invoice's description mentions 'payments'. What is the most targeted fix?",
-      "options": {
-        "A": "Delete get_invoice entirely and route all billing questions to the refund tool instead.",
-        "B": "Add to the system prompt: 'Think carefully about which tool to use before every call.'",
-        "C": "Edit both descriptions with explicit when/when-not guidance, then re-run the selection eval.",
-        "D": "Add more examples of invoice questions to the training data of the model."
-      },
-      "correct": "C",
-      "explanation_pl": "Poprawna jest **C**: transkrypty wskazały przyczynę (myląca fraza w opisie). Precyzyjne opisy z „kiedy tak, a kiedy nie” i ponowny pomiar to celowana naprawa. **A**: tracisz potrzebne narzędzie. **B**: ogólna prośba nie usuwa niejednoznaczności. **D**: nie trenujesz modelu.",
-      "explanation_en": "**C** is correct: transcripts revealed the cause (a misleading phrase in the description). Precise descriptions with \"when yes and when no\" and a re-measurement are a targeted fix. **A**: you lose a needed tool. **B**: a generic request doesn't remove ambiguity. **D**: you don't train the model."
-    },
-    {
-      "id": "p4-q31",
-      "topic": "Eval for model upgrade",
-      "difficulty": "hard",
-      "question": "Before switching production to a new model, which eval plan is most complete?",
-      "options": {
-        "A": "Run the PR smoke subset once on the new model and switch if it passes.",
-        "B": "Compare public benchmark scores of the two models and pick the higher one.",
-        "C": "Ask five colleagues to chat with the new model for an afternoon and collect impressions.",
-        "D": "Full suite on both models plus a tool-selection eval, effort sweep and cost/latency comparison."
-      },
-      "correct": "D",
-      "explanation_pl": "Poprawna jest **D**: zmiana modelu wpływa na jakość, wybór narzędzi, optymalny `effort`, koszt i opóźnienie. Pełne porównanie na tych samych przypadkach (najlepiej z przedziałami ufności) daje podstawę decyzji. **A**: smoke to za mało. **C**: anegdoty. **B**: benchmarki nie mierzą Twojego zadania.",
-      "explanation_en": "**D** is correct: a model change affects quality, tool selection, optimal `effort`, cost and latency. A full comparison on the same cases (ideally with confidence intervals) gives a basis for the decision. **A**: smoke isn't enough. **C**: anecdotes. **B**: benchmarks don't measure your task."
-    },
-    {
-      "id": "p4-q32",
-      "topic": "Synthetic eval data",
-      "difficulty": "hard",
-      "question": "You lack real data for a new feature and generate 1,000 synthetic test cases with Claude. What is the most important safeguard?",
-      "options": {
-        "A": "Generate the cases with the same prompt the product uses, so they match its expected style.",
-        "B": "Use them as-is; synthetic data is unbiased because it was generated automatically.",
-        "C": "Generate 10,000 cases instead, since volume compensates for any quality issues in the data.",
-        "D": "Human-review a sample for realism and correctness, then replace with real data as it arrives."
-      },
-      "correct": "D",
-      "explanation_pl": "Poprawna jest **D**: dane syntetyczne mogą być nierealistyczne, zbyt łatwe albo błędne. Weryfikacja próbki przez ludzi, zróżnicowanie i stopniowe zastępowanie prawdziwymi danymi chronią wiarygodność ewaluacji. **A**: powiela założenia produktu, więc test staje się tautologią. **B**: dane syntetyczne też bywają stronnicze. **C**: ilość nie naprawi jakości.",
-      "explanation_en": "**D** is correct: synthetic data can be unrealistic, too easy or wrong. Human review of a sample, diversity and gradual replacement with real data protect the eval's credibility. **A**: copies the product's assumptions, so the test becomes tautological. **B**: synthetic data can be biased too. **C**: volume won't fix quality."
-    },
-    {
-      "id": "p4-q33",
-      "topic": "One criterion per judge",
-      "difficulty": "hard",
-      "question": "A single judge prompt scores accuracy, tone, formatting and safety together into one number. Debugging regressions is hard. What is the better design?",
-      "options": {
-        "A": "Separate judge calls (or a structured output) per criterion, each with its own rubric.",
-        "B": "Add more criteria to the same prompt so the single number captures everything about quality.",
-        "C": "Replace all criteria with one question: 'Would a customer be happy with this answer?'",
-        "D": "Ask the judge to output a 1–100 score so it captures finer differences between versions."
-      },
-      "correct": "A",
-      "explanation_pl": "Poprawna jest **A**: osobne kryteria (osobne wywołania albo pola w structured output) dają precyzyjniejsze oceny i pokazują, który wymiar się pogorszył. Bezpieczeństwo może być twardą bramką. **B**: jeszcze więcej mieszania. **C**: ogólnikowe i niemierzalne. **D**: pozorna precyzja.",
-      "explanation_en": "**A** is correct: separate criteria (separate calls or fields in a structured output) give more precise scores and show which dimension regressed. Safety can be a hard gate. **B**: even more mixing. **C**: vague and unmeasurable. **D**: false precision."
-    },
-    {
-      "id": "p4-q34",
-      "topic": "Evaluating tool argument quality",
-      "difficulty": "hard",
-      "question": "The agent picks the right tool 97% of the time, yet tasks still fail often. Traces show date ranges and filters are frequently wrong. What should you add?",
-      "options": {
-        "A": "Nothing; selection accuracy is the only tool metric that matters for agent quality.",
-        "B": "Argument-level assertions in the eval, plus clearer parameter docs or enums.",
-        "C": "A larger number of tools, so that each covers a narrower range of possible arguments.",
-        "D": "A system-prompt instruction asking the model to double-check all of its tool arguments."
-      },
-      "correct": "B",
-      "explanation_pl": "Poprawna jest **B**: trafny wybór narzędzia to połowa sukcesu, a argumenty też trzeba oceniać. Asercje na argumenty w ewaluacji oraz lepsze opisy parametrów, enumy, wzorce i przykłady naprawiają ten wymiar. **A**: ignoruje źródło błędów. **C**: więcej narzędzi to więcej pomyłek w wyborze. **D**: prośba słabsza niż schemat i ewaluacja.",
-      "explanation_en": "**B** is correct: picking the right tool is half the job; arguments need grading too. Argument assertions in the eval plus better parameter docs, enums, patterns and examples fix this dimension. **A**: ignores the source of errors. **C**: more tools means more selection mistakes. **D**: a request is weaker than a schema and an eval."
-    },
-    {
-      "id": "p4-q35",
-      "topic": "Release gating policy",
-      "difficulty": "hard",
-      "question": "Leadership wants 'no release if quality drops'. Which gate policy implements this robustly?",
-      "options": {
-        "A": "Block if any single eval case changes from pass to fail compared with the main branch.",
-        "B": "Block only if the overall average falls below 50%, so that teams are never slowed down unnecessarily.",
-        "C": "Block on critical-case failures or an aggregate drop beyond noise; allow documented overrides.",
-        "D": "Let the release manager decide based on a quick look at a few outputs."
-      },
-      "correct": "C",
-      "explanation_pl": "Poprawna jest **C**: polityka łączy twarde przypadki krytyczne, statystycznie uzasadniony próg dla agregatu i kontrolowany, udokumentowany wyjątek. **A**: pojedyncze przejścia między pass a fail to często szum, co daje fałszywe blokady. **B**: zbyt luźne. **D**: subiektywne i nieskalowalne.",
-      "explanation_en": "**C** is correct: the policy combines hard critical cases, a statistically justified aggregate threshold and a controlled, documented exception. **A**: single pass/fail flips are often noise, which means false blocks. **B**: too loose. **D**: subjective and doesn't scale."
-    },
-    {
-      "id": "p4-q36",
-      "topic": "Too many similar tools",
-      "difficulty": "hard",
-      "question": "An MCP server exposes 14 tools for reading data: get_x, fetch_x, read_x, lookup_x variations with overlapping behaviour. Selection is erratic. What is the best fix on the server side?",
-      "options": {
-        "A": "Keep all 14 and append 'choose wisely' to each description so the model pays closer attention.",
-        "B": "Consolidate into a few distinct tools with clear names, scopes and parameters.",
-        "C": "Rename them with numbers to make the list easier to scan for the model.",
-        "D": "Expose them all, but hide their descriptions to save context tokens."
-      },
-      "correct": "B",
-      "explanation_pl": "Poprawna jest **B**: nakładające się narzędzia mylą model. Kilka jasno rozdzielonych narzędzi (z parametrami zamiast wariantów) poprawia wybór i oszczędza kontekst. **A**: prośba nie usuwa duplikacji. **C**: numery nic nie mówią. **D**: bez opisów wybór się pogorszy.",
-      "explanation_en": "**B** is correct: overlapping tools confuse the model. A few clearly separated tools (with parameters instead of variants) improve selection and save context. **A**: a request doesn't remove duplication. **C**: numbers say nothing. **D**: without descriptions selection gets worse."
-    },
-    {
-      "id": "p4-q37",
-      "topic": "Judge with reference answers",
-      "difficulty": "hard",
-      "question": "For factual product questions, which judge design yields the best agreement with experts?",
-      "options": {
-        "A": "Give the judge a reference answer plus required facts and forbidden claims.",
-        "B": "Let the judge search the web to decide on its own what the correct answer is.",
-        "C": "Ask the judge to rate fluency and confidence, which correlate with correctness.",
-        "D": "Use the generator's own self-reported confidence score as the grade."
-      },
-      "correct": "A",
-      "explanation_pl": "Poprawna jest **A**: odpowiedź wzorcowa i jawna lista wymaganych faktów oraz zakazanych twierdzeń zamieniają ocenę w porównanie, a nie zgadywanie. Daje to wysoką zgodność z ekspertami. **B**: wprowadza zmienność i niezaufane źródła. **C**: płynność nie oznacza poprawności. **D**: autoocena jest stronnicza.",
-      "explanation_en": "**A** is correct: a reference answer and an explicit list of required facts and forbidden claims turn grading into comparison rather than guessing. That gives high agreement with experts. **B**: introduces variability and untrusted sources. **C**: fluency isn't correctness. **D**: self-assessment is biased."
-    },
-    {
-      "id": "p4-q38",
-      "topic": "Regression tests from incidents",
-      "difficulty": "hard",
-      "question": "An incident showed the agent ignores a tool error and reports success. After fixing it, how do you make sure it never silently returns?",
-      "options": {
-        "A": "Write a postmortem note reminding engineers to watch for this behaviour in the future.",
-        "B": "Lower the model's effort so it reports more conservatively about what it accomplished.",
-        "C": "Add an eval that injects that tool error and asserts the agent reports failure, gating CI.",
-        "D": "Rely on production monitoring to catch the problem if it ever happens again."
-      },
-      "correct": "C",
-      "explanation_pl": "Poprawna jest **C**: test regresji, który wstrzykuje błąd narzędzia i sprawdza poprawne zachowanie, blokuje powrót problemu jeszcze przed wdrożeniem. **A**: przypomnienie nie egzekwuje niczego. **B**: niezwiązane. **D**: monitoring wykryje problem dopiero po szkodzie.",
-      "explanation_en": "**C** is correct: a regression test that injects the tool error and checks the correct behaviour blocks the problem from returning before deploy. **A**: a reminder enforces nothing. **B**: unrelated. **D**: monitoring only detects it after the damage."
-    },
-    {
-      "id": "p4-q39",
-      "topic": "Cheaper judge validation",
-      "difficulty": "hard",
-      "question": "You want to switch your judge from Opus to Haiku to cut costs. What must you show first?",
-      "options": {
-        "A": "That Haiku's average scores match Opus's average scores on last week's production sample.",
-        "B": "That Haiku is faster, which is the main property a judge needs for nightly evals.",
-        "C": "Nothing; judges are interchangeable as long as the rubric stays the same.",
-        "D": "That Haiku agrees with human labels about as well as Opus does."
-      },
-      "correct": "D",
-      "explanation_pl": "Poprawna jest **D**: zmiana sędziego to zmiana miernika. Trzeba pokazać, że tańszy sędzia zgadza się z ludźmi porównywalnie (zgodność, kappa, rozkład błędów). **A**: zgodne średnie mogą ukrywać różne błędy. **B**: szybkość nie mierzy trafności. **C**: sędziowie nie są wymienni bez walidacji.",
-      "explanation_en": "**D** is correct: changing the judge changes the instrument. You must show the cheaper judge agrees with humans comparably (agreement, kappa, error distribution). **A**: matching averages can hide different errors. **B**: speed doesn't measure accuracy. **C**: judges aren't interchangeable without validation."
-    },
-    {
-      "id": "p4-q40",
-      "topic": "Eval harness fidelity",
-      "difficulty": "hard",
-      "question": "Evals pass in CI, but production quality differs. You discover CI uses a simplified prompt without tools and a different effort level. What is the core fix?",
-      "options": {
-        "A": "Lower production effort to match CI so that the two environments behave the same way.",
-        "B": "The harness must run the exact production config: same prompt, tools, model and effort.",
-        "C": "Run the evals more frequently with the simplified configuration to gather more data points.",
-        "D": "Add a disclaimer to the eval report about configuration differences."
-      },
-      "correct": "B",
-      "explanation_pl": "Poprawna jest **B**: ewaluacja jest wiarygodna tylko wtedy, gdy testuje dokładnie to, co działa na produkcji: ten sam prompt, narzędzia, model, `effort` i retrieval. Najlepiej, gdy konfiguracja pochodzi z jednego źródła. **A**: dopasowuje produkcję do testu zamiast odwrotnie. **C**: więcej przebiegów złej konfiguracji nic nie da. **D**: dokumentuje problem, ale go nie rozwiązuje.",
-      "explanation_en": "**B** is correct: an eval is only credible if it tests exactly what runs in production: the same prompt, tools, model, `effort` and retrieval. Ideally the config comes from one source. **A**: bends production to the test instead of the reverse. **C**: more runs of the wrong config achieve nothing. **D**: documents the problem without solving it."
     }
   ]
 }
