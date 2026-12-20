@@ -11,7 +11,14 @@ Po edycji rozdziałów przebuduj wszystko: `python build_ebook.py`.
 
 Pełne zdania, bez list, tabel, kodu i ukośników. Liczby w treści słownie, gdy mają znaczenie (np. „czterysta dwadzieścia dziewięć”). Angielski termin + polskie objaśnienie przy pierwszym użyciu.
 
-## Jak zrobić audiobook
+## Gotowy audiobook (skrypt)
+
+`python make_audiobook.py --engine edge --voice pl-PL-MarekNeural --name CCDV-P_audiobook_Marek`
+tworzy `audiobook/<nazwa>/`: MP3 per rozdział (tagi, okładka, -18 LUFS) i jeden plik `.m4b` z rozdziałami.
+Wymowę angielskich terminów poprawia słownik `LEXICON_PL` w skrypcie. Po jego zmianie przeliczają się tylko zmienione fragmenty, reszta jest brana z `audiobook/_cache`.
+Lokalnie na GPU (XTTS-v2): `.venv_tts/Scripts/python make_audiobook.py --engine xtts --speaker "Damien Black"`.
+
+## Jak zrobić audiobook ręcznie
 
 Każdy plik `audio/NN_*.txt` to jeden rozdział, czyli jedna ścieżka. Przykładowo:
 
