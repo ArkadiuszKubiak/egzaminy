@@ -870,6 +870,71 @@
       "term": "trustworthy",
       "match": "\\btrustworth",
       "pl": "wiarygodny, godny zaufania"
+    },
+    {
+      "term": "sanitize / sanitizer",
+      "match": "\\bsanitiz(e|er|ation|ing)\\b",
+      "pl": "oczyszczanie (sanityzacja) treści HTML – usunięcie niebezpiecznych znaczników i atrybutów przed wyświetleniem"
+    },
+    {
+      "term": "Content Security Policy (CSP)",
+      "match": "content security policy|\\bCSP\\b",
+      "pl": "nagłówek HTTP mówiący przeglądarce, skąd wolno ładować i uruchamiać skrypty – druga linia obrony przed XSS"
+    },
+    {
+      "term": "script tag / XSS",
+      "match": "script tag|\\bXSS\\b",
+      "pl": "znacznik <script> wstrzyknięty do strony; cross-site scripting = uruchomienie obcego kodu w przeglądarce odwiedzającego"
+    },
+    {
+      "term": "structured outputs",
+      "match": "structured outputs?",
+      "pl": "funkcja API ograniczająca generowanie do podanego schematu JSON – gwarantuje poprawny format"
+    },
+    {
+      "term": "exemplar",
+      "match": "\\bexemplars?\\b",
+      "pl": "przykładowy punkt na wykresie metryki podlinkowany do konkretnego trace'a"
+    },
+    {
+      "term": "acceptance criteria",
+      "match": "acceptance criteria",
+      "pl": "kryteria akceptacji – sprawdzalne warunki, kiedy zadanie uznaje się za wykonane"
+    },
+    {
+      "term": "definition of ready",
+      "match": "definition of ready",
+      "pl": "definicja gotowości – warunki, które zadanie musi spełnić, zanim ktoś (lub agent) zacznie nad nim pracę"
+    },
+    {
+      "term": "OAuth / consent",
+      "match": "\\bOAuth\\b|re-?consent",
+      "pl": "standard delegowania dostępu; zakresy (scopes) określają, do czego aplikacja dostaje dostęp; consent = zgoda użytkownika"
+    },
+    {
+      "term": "fair scheduling",
+      "match": "fair (scheduling|queu\\w*)",
+      "pl": "sprawiedliwe szeregowanie – podział przepustowości między kolejki/najemców według wag, by nikt nie zagłodził innych"
+    },
+    {
+      "term": "evaluator-optimizer",
+      "match": "\\bevaluator\\b|critique loop",
+      "pl": "wzorzec, w którym jedno wywołanie generuje, a drugie ocenia wg kryteriów i odsyła poprawki, w pętli z limitem"
+    },
+    {
+      "term": "virtual machine (VM)",
+      "match": "virtual machine|\\bVM\\b",
+      "pl": "maszyna wirtualna – odizolowane środowisko uruchomieniowe"
+    },
+    {
+      "term": "computer use",
+      "match": "computer-use|computer use",
+      "pl": "agent sterujący ekranem, myszą i klawiaturą (np. przeglądarką) zamiast przez API"
+    },
+    {
+      "term": "reward hacking / gaming",
+      "match": "gaming|special-?casing|reward hack\\w*",
+      "pl": "agent „oszukuje” metrykę (np. usuwa testy) zamiast faktycznie wykonać zadanie"
     }
   ]
 }

@@ -17,6 +17,7 @@ from __future__ import annotations
 import json
 import random
 import re
+import time
 from pathlib import Path
 
 import streamlit as st
@@ -36,11 +37,21 @@ EXAMS = {
         "label": "Foundations",
         "name": "Claude Certified Developer – Foundations",
         "root": BASE,
+        "sim": {
+            "items": 53, "minutes": 120, "multi": None, "pass_pct": 72,
+            "source": "Oficjalny przewodnik CCDV-F v1.1: 53 pytania, 120 minut, próg 720/1000.",
+            "pass_note": "Oficjalny próg to 720 w skali 100–1000; tutaj przybliżenie: 72% poprawnych.",
+        },
     },
     "professional": {
         "label": "Professional",
         "name": "Claude Certified Developer – Professional",
         "root": BASE / "professional",
+        "sim": {
+            "items": 70, "minutes": 120, "multi": 14, "pass_pct": 72,
+            "source": "Test próbny CCDV-P zgodny z przewodnikiem v1.0: 70 pytań, 120 minut, 14 × „Select two”.",
+            "pass_note": "Oficjalny próg nie jest znany; przyjęto 72% jak w Foundations.",
+        },
     },
 }
 
@@ -56,6 +67,13 @@ exam_id = st.sidebar.segmented_control(
     default="foundations",
     key="exam",
 ) or "foundations"
+mode = st.sidebar.segmented_control(
+    "Tryb / Mode",
+    ["study", "exam"],
+    format_func=lambda m: {"study": "Nauka", "exam": "Egzamin próbny"}[m],
+    default="study",
+    key="mode",
+) or "study"
 EXAM = EXAMS[exam_id]
 ROOT = EXAM["root"]
 MODULES_DIR = ROOT / "modules"
@@ -152,15 +170,17 @@ if not modules:
     st.stop()
 
 st.sidebar.title(f"🎓 Claude Developer\n{EXAM['label']}")
-module_id = st.sidebar.radio(
-    "Moduł / Module",
-    list(modules),
-    format_func=lambda m: modules[m]["title"],
-    key=f"module_{exam_id}",
-)
+module_id = next(iter(modules))
+if mode == "study":
+    module_id = st.sidebar.radio(
+        "Moduł / Module",
+        list(modules),
+        format_func=lambda m: f"{modules[m]['title']} · {len(load_bank(m))} pyt.",
+        key=f"module_{exam_id}",
+    )
+    st.sidebar.caption(f"Razem w bazie: {sum(len(load_bank(m)) for m in modules)} pytań")
+    st.title(modules[module_id]["title"])
 module = modules[module_id]
-
-st.title(module["title"])
 
 
 # ---------------------------------------------------------------- streszczenie
@@ -209,10 +229,6 @@ def show_exam_focus() -> None:
 
 # ---------------------------------------------------------------- quiz
 
-DIFFICULTY_ALL = "Wszystkie / All"
-DIFFICULTY_LABELS = {"standard": "Standardowe / Standard", "hard": "Trudne / Hard"}
-
-
 NUMBER_WORDS = {2: "two", 3: "three"}
 
 
@@ -236,19 +252,14 @@ def seen_ids(mid: str) -> set[str]:
     return st.session_state.setdefault("seen", {}).setdefault(f"{exam_id}|{mid}", set())
 
 
-def available_pool(bank: list[dict], difficulty: str) -> list[dict]:
+def available_pool(bank: list[dict]) -> list[dict]:
     seen = seen_ids(module_id)
-    return [
-        q for q in bank
-        if q["id"] not in seen
-        and (difficulty == DIFFICULTY_ALL
-             or DIFFICULTY_LABELS[q.get("difficulty", "standard")] == difficulty)
-    ]
+    return [q for q in bank if q["id"] not in seen]
 
 
-def next_question(qs: dict, source: str, difficulty: str) -> None:
+def next_question(qs: dict, source: str) -> None:
     if source == SOURCE_BANK:
-        pool = available_pool(load_bank(module_id), difficulty)
+        pool = available_pool(load_bank(module_id))
         if not pool:
             qs.update(question=None, chosen=None, explanation=None, exhausted=True)
             return
@@ -276,18 +287,11 @@ def show_quiz() -> None:
         st.warning(f"Brak bazy pytań: {QUESTIONS_DIR / (module_id + '.json')}")
         return
 
-    difficulty = DIFFICULTY_ALL
     if source == SOURCE_BANK:
-        difficulty = st.sidebar.segmented_control(
-            "Poziom trudności / Difficulty",
-            [DIFFICULTY_ALL, *DIFFICULTY_LABELS.values()],
-            default=DIFFICULTY_ALL,
-            key="difficulty",
-        ) or DIFFICULTY_ALL
-        left = len(available_pool(bank, difficulty))
+        left = len(available_pool(bank))
         st.sidebar.caption(
             f"Pytań w bazie: {len(bank)} · wykorzystane w tej sesji: "
-            f"{len(seen_ids(module_id))} · pozostało (wybrany poziom): {left}"
+            f"{len(seen_ids(module_id))} · pozostało: {left}"
         )
 
     answered = qs["chosen"] is not None
@@ -301,8 +305,8 @@ def show_quiz() -> None:
     if qs["question"] is None:
         if qs.get("exhausted"):
             st.info(
-                "Wykorzystano wszystkie pytania z tego modułu (dla wybranego poziomu) "
-                "w tej sesji. Zmień poziom trudności albo wyczyść historię, aby zacząć od nowa.",
+                "Wykorzystano wszystkie pytania z tego modułu w tej sesji. "
+                "Wyczyść historię, aby zacząć od nowa.",
                 title="Koniec puli pytań",
             )
             if st.button("Wyczyść historię pytań modułu"):
@@ -314,14 +318,13 @@ def show_quiz() -> None:
                  "Pytania i odpowiedzi są po angielsku (jak na egzaminie), wyjaśnienia po polsku i angielsku. "
                  "Pod pytaniem z bazy jest panel „🇵🇱 Pokaż po polsku + słowniczek”.")
         if st.button("▶️ Rozpocznij quiz / Start", type="primary"):
-            next_question(qs, source, difficulty)
+            next_question(qs, source)
             st.rerun()
         return
 
     q = qs["question"]
     st.subheader(f"Question {qs['asked']}")
-    level = q.get("difficulty", "standard")
-    st.caption(f"Topic: {q['topic']} · {'🔥 Hard' if level == 'hard' else 'Standard'}")
+    st.caption(f"Topic: {q['topic']}")
     st.markdown(q["question"])
     show_polish_help(q)
 
@@ -380,18 +383,348 @@ def show_quiz() -> None:
         st.markdown(qs["explanation"]["explanation_en"])
 
     if st.button("➡️ Kolejne / Next", type="primary"):
-        next_question(qs, source, difficulty)
+        next_question(qs, source)
         st.rerun()
 
 
-tab_summary, tab_focus, tab_quiz = st.tabs(
-    ["📘 Streszczenie / Summary", "🎯 Na egzamin / Exam focus", "📝 Quiz"],
-    key="main_tabs",
-    on_change="rerun",
-)
-with tab_summary:
-    show_summary()
-with tab_focus:
-    show_exam_focus()
-with tab_quiz:
-    show_quiz()
+# ---------------------------------------------------------------- egzamin próbny
+
+def sim_state() -> dict:
+    return st.session_state.setdefault("sim", {}).setdefault(exam_id, {"status": "setup", "attempt": 0})
+
+
+def build_exam(cfg: dict) -> list[dict]:
+    """Losuje pytania po równo z każdego modułu (wagi domen CCDV-P nie są znane),
+    z zadaną liczbą pytań 'Select two', i miesza kolejność jak na egzaminie."""
+    banks = {m: b for m in modules if (b := load_bank(m))}
+    mids = list(banks)
+    n = min(cfg["items"], sum(len(b) for b in banks.values()))
+    counts = {m: n // len(mids) for m in mids}
+    for m in random.sample(mids, n % len(mids)):
+        counts[m] += 1
+    target = cfg.get("multi")
+    multi_counts: dict[str, int] = {}
+    if target:
+        multi_counts = {m: target // len(mids) for m in mids}
+        for m in random.sample(mids, target % len(mids)):
+            multi_counts[m] += 1
+    picked = []
+    for m in mids:
+        bank = banks[m]
+        if not target:
+            sel = random.sample(bank, min(counts[m], len(bank)))
+        else:
+            multi = [q for q in bank if is_multi(q)]
+            single = [q for q in bank if not is_multi(q)]
+            k = min(multi_counts[m], len(multi), counts[m])
+            sel = random.sample(multi, k) + random.sample(single, min(counts[m] - k, len(single)))
+        picked += [{**q, "module": m} for q in sel]
+    random.shuffle(picked)
+    return picked
+
+
+def sim_answered(sim: dict, i: int) -> bool:
+    a = sim["answers"].get(i)
+    q = sim["questions"][i]
+    if is_multi(q):
+        return isinstance(a, list) and len(a) == len(q["correct"])
+    return a is not None
+
+
+def sim_finish(sim: dict) -> None:
+    if sim["status"] == "running":
+        sim["status"] = "done"
+        sim["finished"] = min(time.time(), sim["deadline"])
+
+
+def sim_go(sim: dict, i: int, view: str = "question") -> None:
+    sim.update(current=i, view=view)
+
+
+def fmt_duration(seconds: float) -> str:
+    m, s = divmod(int(max(seconds, 0)), 60)
+    h, m = divmod(m, 60)
+    return f"{h}:{m:02d}:{s:02d}"
+
+
+TIMER_HTML = """
+<div style="font-size:0.875rem;opacity:0.7">Pozostały czas / Time left</div>
+<div id="{id}" style="font-size:2rem;font-variant-numeric:tabular-nums">{text}</div>
+<script>
+(() => {{
+  const end = Date.now() + {left_ms};
+  const t = setInterval(() => {{
+    const el = document.getElementById("{id}");
+    if (!el) {{ clearInterval(t); return; }}
+    const s = Math.max(0, Math.round((end - Date.now()) / 1000));
+    const p = n => String(n).padStart(2, "0");
+    el.textContent = `${{Math.floor(s / 3600)}}:${{p(Math.floor(s / 60) % 60)}}:${{p(s % 60)}}`;
+    el.style.color = s < 600 ? "#d33" : "";
+  }}, 1000);
+}})();
+</script>
+"""
+
+
+def sim_timer(sim: dict) -> None:
+    """Odliczanie działa w przeglądarce (bez przeładowań co sekundę, które
+    gubiły kliknięcia w panelu). Serwer budzi się raz, w chwili końca czasu."""
+    left = sim["deadline"] - time.time()
+    timer_id = f"sim-timer-{exam_id}-{sim['attempt']}"
+    st.html(
+        TIMER_HTML.format(id=timer_id, text=fmt_duration(left), left_ms=int(left * 1000)),
+        unsafe_allow_javascript=True,
+    )
+
+    @st.fragment(run_every=max(left, 0) + 1)
+    def expire() -> None:
+        if time.time() >= sim["deadline"] and sim["status"] == "running":
+            sim_finish(sim)
+            st.rerun(scope="app")
+
+    expire()
+
+
+@st.dialog("Zakończyć egzamin? / End exam?")
+def confirm_finish(sim: dict) -> None:
+    n = len(sim["questions"])
+    unanswered = sum(not sim_answered(sim, i) for i in range(n))
+    flagged = len(sim["flags"])
+    if unanswered or flagged:
+        st.warning(f"Bez odpowiedzi: **{unanswered}** · oznaczone do przeglądu: **{flagged}**.")
+    st.write("Po zakończeniu nie można już zmieniać odpowiedzi.")
+    if st.button("Tak, zakończ egzamin", type="primary", icon=":material/done_all:"):
+        sim_finish(sim)
+        st.rerun()
+
+
+def show_sim_setup(sim: dict, cfg: dict) -> None:
+    st.title(f"Egzamin próbny · {EXAM['name']}")
+    with st.container(horizontal=True):
+        st.metric("Pytania", cfg["items"], border=True)
+        st.metric("Czas", f"{cfg['minutes']} min", border=True)
+        st.metric("Select two", cfg["multi"] if cfg["multi"] else "losowo", border=True)
+        st.metric("Próg zaliczenia", f"{cfg['pass_pct']}%", border=True)
+    st.caption(f"{cfg['source']} {cfg['pass_note']}")
+    st.markdown(
+        "- Pytania są losowane po równo ze wszystkich modułów i wymieszane.\n"
+        "- Między pytaniami można przechodzić **Wstecz / Dalej** i wracać do dowolnego pytania z ekranu **Przegląd**.\n"
+        "- Pytanie można **oznaczyć do przeglądu** i wrócić do niego później.\n"
+        "- Odpowiedzi można zmieniać do końca egzaminu. Wynik i wyjaśnienia pojawiają się dopiero po zakończeniu.\n"
+        "- Po upływie czasu egzamin kończy się automatycznie; pytania bez odpowiedzi liczą się jako błędne.\n"
+        "- Pytanie „Select two” daje punkt tylko za obie poprawne odpowiedzi."
+    )
+    rows = [
+        {"Moduł": modules[m]["title"], "Pytań w bazie": len(b),
+         "W tym Select two": sum(is_multi(q) for q in b)}
+        for m in modules if (b := load_bank(m))
+    ]
+    st.dataframe(rows, hide_index=True, alt="Liczba pytań w bazie w każdym module")
+    polish = st.toggle("Pomoc PL i słowniczek w trakcie egzaminu (na prawdziwym egzaminie jej nie ma)")
+    if st.button("Rozpocznij egzamin / Start exam", type="primary", icon=":material/play_arrow:"):
+        now = time.time()
+        sim.update(
+            status="running", questions=build_exam(cfg), answers={}, flags=set(), current=0,
+            view="question", started=now, deadline=now + cfg["minutes"] * 60,
+            polish=polish, attempt=sim["attempt"] + 1,
+        )
+        st.rerun()
+
+
+def show_sim_question(sim: dict) -> None:
+    n = len(sim["questions"])
+    i = sim["current"]
+    q = sim["questions"][i]
+    prefix = f"sim_{exam_id}_{sim['attempt']}_{i}"
+
+    with st.container(horizontal=True, vertical_alignment="center"):
+        st.subheader(f"Question {i + 1} of {n}")
+        flag_key = f"{prefix}_flag"
+
+        def toggle_flag() -> None:
+            if st.session_state[flag_key]:
+                sim["flags"].add(i)
+            else:
+                sim["flags"].discard(i)
+
+        st.toggle("Oznacz do przeglądu / Flag", value=i in sim["flags"], key=flag_key,
+                  on_change=toggle_flag, width="content")
+    st.markdown(q["question"])
+    if sim["polish"]:
+        show_polish_help(q)
+
+    letters = list(q["options"])
+    saved = sim["answers"].get(i)
+    if is_multi(q):
+        need = len(q["correct"])
+        st.markdown(f"**Select {NUMBER_WORDS.get(need, need)}.** / Zaznacz {need}.")
+        keys = [f"{prefix}_{l}" for l in letters]
+
+        def save_multi() -> None:
+            sim["answers"][i] = [l for l, k in zip(letters, keys) if st.session_state.get(k)]
+
+        for l, k in zip(letters, keys):
+            st.checkbox(f"{l}) {q['options'][l]}", value=l in (saved or []), key=k, on_change=save_multi)
+        picked = len(sim["answers"].get(i) or [])
+        if picked and picked != need:
+            st.caption(f":orange[Zaznaczono {picked} z {need}, pytanie nie liczy się jako odpowiedziane.]")
+    else:
+        key = f"{prefix}_radio"
+
+        def save_single() -> None:
+            sim["answers"][i] = st.session_state[key]
+
+        st.radio(
+            "Your answer", letters,
+            format_func=lambda l: f"{l}) {q['options'][l]}",
+            index=letters.index(saved) if saved in letters else None,
+            key=key, on_change=save_single,
+        )
+
+    with st.container(horizontal=True):
+        st.button("Wstecz / Previous", icon=":material/arrow_back:", disabled=i == 0,
+                  on_click=sim_go, args=(sim, i - 1))
+        if i < n - 1:
+            st.button("Dalej / Next", icon=":material/arrow_forward:", type="primary",
+                      on_click=sim_go, args=(sim, i + 1))
+        st.button("Przegląd / Review", icon=":material/grid_view:",
+                  type="primary" if i == n - 1 else "secondary",
+                  on_click=sim_go, args=(sim, i, "review"))
+
+
+def show_sim_review(sim: dict) -> None:
+    n = len(sim["questions"])
+    answered = [i for i in range(n) if sim_answered(sim, i)]
+    unanswered = [i for i in range(n) if i not in set(answered)]
+    st.subheader("Przegląd / Review")
+    with st.container(horizontal=True):
+        st.metric("Odpowiedziane", f"{len(answered)} / {n}", border=True)
+        st.metric("Bez odpowiedzi", len(unanswered), border=True)
+        st.metric("Oznaczone", len(sim["flags"]), border=True)
+    show = st.segmented_control(
+        "Pokaż / Show", ["all", "unanswered", "flagged"],
+        format_func=lambda f: {"all": "Wszystkie", "unanswered": "Bez odpowiedzi", "flagged": "Oznaczone"}[f],
+        default="all", key="sim_review_filter",
+    ) or "all"
+    idxs = {"all": range(n), "unanswered": unanswered, "flagged": sorted(sim["flags"])}[show]
+    st.caption(":material/flag: oznaczone · :material/check_circle: odpowiedziane · "
+               ":material/radio_button_unchecked: bez odpowiedzi. Kliknij numer, aby przejść do pytania.")
+    with st.container(horizontal=True):
+        for i in idxs:
+            icon = (":material/flag:" if i in sim["flags"]
+                    else ":material/check_circle:" if sim_answered(sim, i)
+                    else ":material/radio_button_unchecked:")
+            st.button(f"{i + 1}", icon=icon, key=f"sim_go_{i}", on_click=sim_go, args=(sim, i))
+    if not idxs:
+        st.info("Brak pytań w tym widoku.")
+    st.divider()
+    if st.button("Zakończ egzamin / End exam", type="primary", icon=":material/done_all:"):
+        confirm_finish(sim)
+
+
+def show_sim_results(sim: dict, cfg: dict) -> None:
+    qs = sim["questions"]
+    n = len(qs)
+    ok = [is_correct(q, sim["answers"].get(i)) for i, q in enumerate(qs)]
+    pct = round(100 * sum(ok) / n) if n else 0
+    passed = pct >= cfg["pass_pct"]
+    st.title(f"Wynik egzaminu próbnego · {EXAM['label']}")
+    if passed:
+        st.success(f"Wynik {pct}% (próg {cfg['pass_pct']}%).", title="Zaliczony / Pass", icon=":material/verified:")
+    else:
+        st.error(f"Wynik {pct}% (próg {cfg['pass_pct']}%).", title="Niezaliczony / Fail", icon=":material/cancel:")
+    multi_idx = [i for i, q in enumerate(qs) if is_multi(q)]
+    with st.container(horizontal=True):
+        st.metric("Poprawne", f"{sum(ok)} / {n}", border=True)
+        st.metric("Bez odpowiedzi", sum(not sim_answered(sim, i) for i in range(n)), border=True)
+        st.metric("Select two", f"{sum(ok[i] for i in multi_idx)} / {len(multi_idx)}", border=True)
+        st.metric("Czas", fmt_duration(sim["finished"] - sim["started"]), border=True)
+    st.caption(cfg["pass_note"])
+
+    st.subheader("Wynik per moduł / By domain")
+    rows = []
+    for m in modules:
+        idx = [i for i, q in enumerate(qs) if q["module"] == m]
+        if idx:
+            good = sum(ok[i] for i in idx)
+            rows.append({"Moduł": modules[m]["title"], "Pytania": len(idx), "Poprawne": good,
+                         "Wynik": good / len(idx)})
+    st.dataframe(
+        rows, hide_index=True, alt="Wynik egzaminu próbnego w podziale na moduły",
+        column_config={"Wynik": st.column_config.ProgressColumn(format="percent", min_value=0, max_value=1)},
+    )
+
+    st.subheader("Odpowiedzi / Answers")
+    show = st.segmented_control(
+        "Pokaż / Show", ["wrong", "all", "flagged"],
+        format_func=lambda f: {"wrong": "Błędne", "all": "Wszystkie", "flagged": "Oznaczone"}[f],
+        default="wrong", key="sim_result_filter",
+    ) or "wrong"
+    for i, q in enumerate(qs):
+        if (show == "wrong" and ok[i]) or (show == "flagged" and i not in sim["flags"]):
+            continue
+        chosen = sim["answers"].get(i)
+        icon = ":material/check_circle:" if ok[i] else ":material/cancel:"
+        flag = " · :material/flag:" if i in sim["flags"] else ""
+        with st.expander(f"{i + 1}. {q['topic']}{flag}", icon=icon):
+            st.markdown(q["question"])
+            correct = q["correct"] if is_multi(q) else [q["correct"]]
+            mine = chosen if isinstance(chosen, list) else [chosen] if chosen else []
+            for l, text in q["options"].items():
+                mark = " :green[**✓ poprawna**]" if l in correct else ""
+                mark += " :blue[**← Twoja**]" if l in mine else ""
+                st.markdown(f"**{l})** {text}{mark}")
+            st.caption(f"Twoja odpowiedź: {fmt_answer(chosen) if mine else '—'} · "
+                       f"poprawna: {fmt_answer(q['correct'])} · {modules[q['module']]['title']}")
+            tab_pl, tab_en = st.tabs(["🇵🇱 Wyjaśnienie (PL)", "🇬🇧 Explanation (EN)"])
+            with tab_pl:
+                st.markdown(q["explanation_pl"])
+            with tab_en:
+                st.markdown(q["explanation_en"])
+    if st.button("Nowy egzamin / New exam", type="primary", icon=":material/restart_alt:"):
+        sim["status"] = "setup"
+        st.rerun()
+
+
+def show_exam_sim() -> None:
+    cfg = EXAM["sim"]
+    sim = sim_state()
+    if sim["status"] == "running" and time.time() >= sim["deadline"]:
+        sim_finish(sim)
+    if sim["status"] == "setup":
+        show_sim_setup(sim, cfg)
+        return
+    if sim["status"] == "done":
+        show_sim_results(sim, cfg)
+        return
+
+    n = len(sim["questions"])
+    with st.sidebar:
+        sim_timer(sim)
+        done = sum(sim_answered(sim, i) for i in range(n))
+        st.progress(done / n, text=f"Odpowiedziane: {done} / {n} · oznaczone: {len(sim['flags'])}")
+        st.button("Przegląd / Review", icon=":material/grid_view:", width="stretch",
+                  on_click=sim_go, args=(sim, sim["current"], "review"))
+        if st.button("Zakończ egzamin / End exam", icon=":material/done_all:", width="stretch"):
+            confirm_finish(sim)
+        st.caption("Po przełączeniu na „Nauka” egzamin czeka w tle, ale czas nadal płynie.")
+    if sim["view"] == "review":
+        show_sim_review(sim)
+    else:
+        show_sim_question(sim)
+
+
+if mode == "exam":
+    show_exam_sim()
+else:
+    tab_summary, tab_focus, tab_quiz = st.tabs(
+        ["📘 Streszczenie / Summary", "🎯 Na egzamin / Exam focus", "📝 Quiz"],
+        key="main_tabs",
+        on_change="rerun",
+    )
+    with tab_summary:
+        show_summary()
+    with tab_focus:
+        show_exam_focus()
+    with tab_quiz:
+        show_quiz()

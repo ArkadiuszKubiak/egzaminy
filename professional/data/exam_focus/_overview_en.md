@@ -6,10 +6,10 @@ Source: the *Claude Certified Developer – Professional Prep Courses* list. **T
 
 | | |
 |---|---|
-| Items | unknown |
-| Item types | unknown (probably as in Foundations: multiple-choice and multiple-response) |
-| Time | unknown |
-| Passing score | unknown |
+| Items | **70** (per a full-length practice test that follows exam guide v1.0) |
+| Item types | multiple-choice and **select two** (about 14 of 70); select-two items score only if both answers are correct |
+| Time | **120 minutes** (about 1 min 45 s per item) |
+| Passing score | unknown (the app's mock exam assumes 72%, as in Foundations) |
 
 ### Domains and app modules
 

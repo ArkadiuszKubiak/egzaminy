@@ -6,10 +6,10 @@
 
 | | |
 |---|---|
-| Liczba pytań | nieznana |
-| Typ pytań | nieznany (prawdopodobnie jak w Foundations: jednokrotny i wielokrotny wybór) |
-| Czas | nieznany |
-| Próg zaliczenia | nieznany |
+| Liczba pytań | **70** (wg pełnego testu próbnego zgodnego z przewodnikiem v1.0) |
+| Typ pytań | jednokrotny wybór i **select two** (ok. 14 z 70); select two daje punkt tylko za obie poprawne odpowiedzi |
+| Czas | **120 minut** (ok. 1 min 45 s na pytanie) |
+| Próg zaliczenia | nieznany (egzamin próbny w aplikacji przyjmuje 72%, jak w Foundations) |
 
 ### Domeny i moduły aplikacji
 

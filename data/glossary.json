@@ -1,0 +1,940 @@
+{
+  "_comment": "Słownik trudnych słów i terminów. 'match' to wyrażenie regularne (bez rozróżniania wielkości liter) szukane w treści pytania i odpowiedzi.",
+  "terms": [
+    {
+      "term": "retry / retries",
+      "match": "\\bretr(y|ies|ied|ying)\\b",
+      "pl": "ponowienie, ponowna próba wywołania po błędzie"
+    },
+    {
+      "term": "backoff / back off",
+      "match": "\\bback ?offs?\\b",
+      "pl": "wycofanie — czekanie coraz dłużej między kolejnymi ponowieniami"
+    },
+    {
+      "term": "exponential backoff",
+      "match": "exponential",
+      "pl": "wykładnicze wycofanie: odstęp rośnie np. 1 s, 2 s, 4 s, 8 s…"
+    },
+    {
+      "term": "jitter",
+      "match": "\\bjitter",
+      "pl": "losowy dodatek do czasu oczekiwania, żeby klienci nie ponawiali w tej samej chwili"
+    },
+    {
+      "term": "retry-after",
+      "match": "retry-after",
+      "pl": "nagłówek odpowiedzi mówiący, ile sekund odczekać przed ponowieniem"
+    },
+    {
+      "term": "cap / capped",
+      "match": "\\bcap(s|ped)?\\b",
+      "pl": "górny limit (np. maksymalna liczba prób lub maksymalny czas czekania)"
+    },
+    {
+      "term": "honor (retry-after)",
+      "match": "\\bhonou?r",
+      "pl": "respektować, stosować się do (np. wartości nagłówka)"
+    },
+    {
+      "term": "transient",
+      "match": "\\btransient",
+      "pl": "przejściowy, chwilowy (błąd, który sam minie)"
+    },
+    {
+      "term": "rate limit",
+      "match": "rate[- ]limit",
+      "pl": "limit szybkości: ile żądań/tokenów na minutę wolno wysłać"
+    },
+    {
+      "term": "spend limit",
+      "match": "spend limit",
+      "pl": "limit wydatków organizacji — po jego osiągnięciu ponawianie nic nie da"
+    },
+    {
+      "term": "headroom / capacity",
+      "match": "\\bheadroom|remaining capacity|capacity remaining",
+      "pl": "zapas — ile jeszcze można wysłać przed osiągnięciem limitu"
+    },
+    {
+      "term": "throughput",
+      "match": "\\bthroughput",
+      "pl": "przepustowość — ile pracy system przetwarza w jednostce czasu"
+    },
+    {
+      "term": "surge / burst / spike",
+      "match": "\\b(surge|burst|spike)s?\\b",
+      "pl": "nagły skok (ruchu, liczby błędów)"
+    },
+    {
+      "term": "ramp up",
+      "match": "\\bramp",
+      "pl": "stopniowo zwiększać (ruch, obciążenie)"
+    },
+    {
+      "term": "drain",
+      "match": "\\bdrain",
+      "pl": "opróżnić się / rozładować (kolejkę, falę żądań); też: wyczerpywać (budżet)"
+    },
+    {
+      "term": "pace / pacing",
+      "match": "\\bpac(e|ed|es|ing)\\b",
+      "pl": "dozować tempo wysyłania żądań"
+    },
+    {
+      "term": "circuit breaker",
+      "match": "\\bbreaker",
+      "pl": "bezpiecznik: po serii błędów chwilowo blokuje wywołania, żeby nie dobijać przeciążonej usługi"
+    },
+    {
+      "term": "overload / overloaded",
+      "match": "\\boverload",
+      "pl": "przeciążenie (np. błąd 529 overloaded_error)"
+    },
+    {
+      "term": "outage",
+      "match": "\\boutages?\\b",
+      "pl": "awaria, przestój usługi"
+    },
+    {
+      "term": "failover / fail over",
+      "match": "\\bfail ?over",
+      "pl": "przełączenie na zapasowy system/region przy awarii głównego"
+    },
+    {
+      "term": "fallback",
+      "match": "\\bfallback",
+      "pl": "rozwiązanie awaryjne, plan B"
+    },
+    {
+      "term": "degraded",
+      "match": "\\bdegrad",
+      "pl": "pogorszony, okrojony (działa, ale gorzej lub z mniejszą liczbą funkcji)"
+    },
+    {
+      "term": "timeout / time out",
+      "match": "\\btime[ -]?outs?\\b|timed out",
+      "pl": "przekroczenie czasu oczekiwania"
+    },
+    {
+      "term": "idempotency key",
+      "match": "idempoten",
+      "pl": "klucz idempotencji: ponowienie z tym samym kluczem nie wykona operacji drugi raz"
+    },
+    {
+      "term": "duplicate",
+      "match": "\\bduplicat",
+      "pl": "duplikat, podwójny wpis/operacja"
+    },
+    {
+      "term": "malformed",
+      "match": "\\bmalformed",
+      "pl": "źle zbudowany, niepoprawny formatowo"
+    },
+    {
+      "term": "inflate / inflating",
+      "match": "\\binflat",
+      "pl": "zawyżać, sztucznie zwiększać"
+    },
+    {
+      "term": "canary",
+      "match": "\\bcanary",
+      "pl": "wydanie najpierw na mały procent ruchu, żeby wyłapać problemy przed pełnym wdrożeniem"
+    },
+    {
+      "term": "rollout / roll out",
+      "match": "\\broll ?outs?\\b",
+      "pl": "stopniowe wdrażanie zmiany"
+    },
+    {
+      "term": "rollback / roll back / revert",
+      "match": "\\broll ?back|\\brevert",
+      "pl": "wycofanie zmiany, powrót do poprzedniej wersji"
+    },
+    {
+      "term": "pin (a version)",
+      "match": "\\bpin(s|ned|ning)?\\b",
+      "pl": "przypiąć — na stałe wskazać konkretną wersję (modelu, definicji)"
+    },
+    {
+      "term": "alias (model alias)",
+      "match": "\\balias",
+      "pl": "nazwa-skrót, która może z czasem wskazywać nowszą wersję modelu"
+    },
+    {
+      "term": "deprecation / retire",
+      "match": "\\bdeprecat|\\bretire",
+      "pl": "wycofywanie (modelu/funkcji) z użycia; retire = wyłączenie"
+    },
+    {
+      "term": "migrate / migration",
+      "match": "\\bmigrat",
+      "pl": "migracja, przeniesienie na nowy system/wersję"
+    },
+    {
+      "term": "inventory",
+      "match": "\\binventor(y|ies)",
+      "pl": "zinwentaryzować — spisać wszystko, co używa danego elementu"
+    },
+    {
+      "term": "hard-coded",
+      "match": "hard-coded",
+      "pl": "wpisany na sztywno w kodzie"
+    },
+    {
+      "term": "artifact",
+      "match": "\\bartifact",
+      "pl": "artefakt — wersjonowany produkt wydania (np. plik promptu)"
+    },
+    {
+      "term": "monolith / monolithic",
+      "match": "\\bmonolith",
+      "pl": "jedna duża aplikacja wdrażana w całości"
+    },
+    {
+      "term": "gateway",
+      "match": "\\bgateway",
+      "pl": "bramka — pośrednik, przez który przechodzą wszystkie wywołania"
+    },
+    {
+      "term": "workspace",
+      "match": "\\bworkspace",
+      "pl": "workspace w konsoli Anthropic: osobna przestrzeń z własnymi kluczami, limitami i raportami zużycia"
+    },
+    {
+      "term": "Message Batches API",
+      "match": "batch",
+      "pl": "API do przetwarzania wsadowego: asynchronicznie, taniej (zniżka), wyniki do 24 h"
+    },
+    {
+      "term": "custom_id",
+      "match": "custom_id",
+      "pl": "Twój identyfikator żądania w batchu — po nim dopasowujesz wyniki"
+    },
+    {
+      "term": "streaming / stream",
+      "match": "\\bstream",
+      "pl": "przesyłanie odpowiedzi kawałek po kawałku w trakcie generowania"
+    },
+    {
+      "term": "stop_reason",
+      "match": "stop[_ ]reason",
+      "pl": "powód zakończenia odpowiedzi: end_turn, max_tokens, tool_use, refusal…"
+    },
+    {
+      "term": "max_tokens",
+      "match": "max_tokens",
+      "pl": "maksymalna liczba tokenów wyjściowych w odpowiedzi"
+    },
+    {
+      "term": "prompt caching / cache",
+      "match": "\\bcach",
+      "pl": "buforowanie stałego początku promptu — odczyt z cache jest dużo tańszy i szybszy"
+    },
+    {
+      "term": "breakpoint (cache)",
+      "match": "\\bbreakpoint",
+      "pl": "punkt przerwania — miejsce, do którego prefiks promptu jest buforowany"
+    },
+    {
+      "term": "prefix",
+      "match": "\\bprefix",
+      "pl": "początek promptu; cache trafia tylko przy identycznym prefiksie"
+    },
+    {
+      "term": "TTL / duration",
+      "match": "\\bttl\\b|1-hour|5-minute",
+      "pl": "czas życia cache (domyślnie ok. 5 min, opcjonalnie 1 h)"
+    },
+    {
+      "term": "grounded / grounding",
+      "match": "\\bground",
+      "pl": "ugruntowany — oparty na dostarczonych źródłach, nie wymyślony"
+    },
+    {
+      "term": "retrieval / retrieve",
+      "match": "\\bretriev",
+      "pl": "wyszukiwanie i pobieranie fragmentów dokumentów (RAG)"
+    },
+    {
+      "term": "chunk / chunking",
+      "match": "\\bchunk",
+      "pl": "fragment dokumentu / dzielenie dokumentu na fragmenty"
+    },
+    {
+      "term": "embedding",
+      "match": "\\bembed",
+      "pl": "wektor opisujący znaczenie tekstu, używany do wyszukiwania semantycznego"
+    },
+    {
+      "term": "reranker / rerank",
+      "match": "\\brerank",
+      "pl": "model, który ponownie układa wyniki wyszukiwania wg trafności"
+    },
+    {
+      "term": "BM25 / hybrid search",
+      "match": "bm25|hybrid",
+      "pl": "wyszukiwanie po słowach kluczowych / połączenie go z wyszukiwaniem wektorowym"
+    },
+    {
+      "term": "recall",
+      "match": "\\brecall",
+      "pl": "czułość — jaki odsetek właściwych wyników udało się znaleźć"
+    },
+    {
+      "term": "stale / freshness",
+      "match": "\\bstale|\\bfresh",
+      "pl": "nieaktualny / aktualność danych"
+    },
+    {
+      "term": "synonym",
+      "match": "\\bsynonym",
+      "pl": "synonim, wyraz bliskoznaczny"
+    },
+    {
+      "term": "terse",
+      "match": "\\bterse",
+      "pl": "lakoniczny, bardzo zwięzły"
+    },
+    {
+      "term": "citations",
+      "match": "\\bcitation|\\bcite",
+      "pl": "cytaty — wskazanie fragmentu źródła, na którym opiera się odpowiedź"
+    },
+    {
+      "term": "entail / support (a claim)",
+      "match": "\\bentail|unsupported|support its claim",
+      "pl": "wynikać / popierać twierdzenie; unsupported = bez pokrycia w źródle"
+    },
+    {
+      "term": "fine-tune",
+      "match": "fine-tun",
+      "pl": "dostrajanie modelu na własnych danych"
+    },
+    {
+      "term": "workflow vs agent",
+      "match": "\\bworkflow",
+      "pl": "workflow: kod ustala kolejność kroków; agent: model sam decyduje o krokach"
+    },
+    {
+      "term": "playbook",
+      "match": "\\bplaybook",
+      "pl": "ustalona procedura krok po kroku"
+    },
+    {
+      "term": "hand off / escalate",
+      "match": "\\bhand(s)? off|hand-off|\\bescalat",
+      "pl": "przekazać sprawę dalej (agentowi, człowiekowi); eskalować"
+    },
+    {
+      "term": "subagent / delegate",
+      "match": "\\bsubagent|\\bdelegat",
+      "pl": "subagent — agent uruchomiony przez innego agenta do wydzielonego zadania; delegować"
+    },
+    {
+      "term": "orchestrator / supervisor",
+      "match": "\\borchestrat|\\bsupervisor",
+      "pl": "agent lub kod koordynujący pracę innych agentów"
+    },
+    {
+      "term": "fan-out",
+      "match": "fan-out|fan out",
+      "pl": "rozgałęzienie — uruchomienie wielu równoległych zadań naraz"
+    },
+    {
+      "term": "brief",
+      "match": "\\bbrief\\b",
+      "pl": "zwięzłe zlecenie z celem, zakresem i formatem wyniku"
+    },
+    {
+      "term": "scoped / scope",
+      "match": "\\bscop",
+      "pl": "zakres; scoped = ograniczony do tego, co potrzebne"
+    },
+    {
+      "term": "reconcile",
+      "match": "\\breconcil",
+      "pl": "uzgodnić — porównać dwa źródła i usunąć rozbieżności"
+    },
+    {
+      "term": "ledger",
+      "match": "\\bledger",
+      "pl": "rejestr, dziennik zapisów stanu"
+    },
+    {
+      "term": "checkpoint",
+      "match": "\\bcheckpoint",
+      "pl": "punkt kontrolny — zapis stanu, od którego można wznowić pracę"
+    },
+    {
+      "term": "resume",
+      "match": "\\bresum",
+      "pl": "wznowić (przerwaną pracę/sesję)"
+    },
+    {
+      "term": "compaction",
+      "match": "\\bcompact",
+      "pl": "kompakcja — streszczanie starej części rozmowy, żeby zmieścić się w kontekście"
+    },
+    {
+      "term": "context editing",
+      "match": "context editing|\\bclear(ing)? (old|older|the raw|processed)",
+      "pl": "usuwanie starych wyników narzędzi z kontekstu"
+    },
+    {
+      "term": "context window",
+      "match": "context window",
+      "pl": "okno kontekstu — ile tokenów model widzi naraz"
+    },
+    {
+      "term": "memory tool",
+      "match": "\\bmemory",
+      "pl": "pamięć agenta między sesjami (pliki zapisywane przez narzędzie pamięci)"
+    },
+    {
+      "term": "harness",
+      "match": "\\bharness",
+      "pl": "kod obsługujący pętlę agenta (wywołania, narzędzia, limity)"
+    },
+    {
+      "term": "Agent SDK",
+      "match": "agent sdk",
+      "pl": "biblioteka Anthropic do budowy agentów (pętla, narzędzia, subagenci, hooki, uprawnienia)"
+    },
+    {
+      "term": "permission callback / mode",
+      "match": "permission",
+      "pl": "mechanizm uprawnień: callback pyta o zgodę na wywołanie narzędzia; tryb ustala domyślne zachowanie"
+    },
+    {
+      "term": "allow / deny rules",
+      "match": "\\b(allow|deny) rules?",
+      "pl": "reguły uprawnień: allow = zawsze pozwól, deny = zawsze zabroń"
+    },
+    {
+      "term": "allowlist",
+      "match": "\\ballowlist",
+      "pl": "biała lista — dozwolone są tylko wymienione pozycje"
+    },
+    {
+      "term": "hook (PreToolUse, Stop…)",
+      "match": "\\bhooks?\\b|pretooluse|posttooluse",
+      "pl": "hook — skrypt uruchamiany przy zdarzeniu; PreToolUse przed użyciem narzędzia (może zablokować), Stop przy próbie zakończenia"
+    },
+    {
+      "term": "CLAUDE.md",
+      "match": "claude\\.md",
+      "pl": "plik z instrukcjami/konwencjami ładowany do każdej sesji Claude Code (to wskazówki, nie egzekwowanie)"
+    },
+    {
+      "term": "managed settings",
+      "match": "managed settings|managed config",
+      "pl": "ustawienia zarządzane centralnie przez organizację — najwyższy priorytet, nie da się ich nadpisać"
+    },
+    {
+      "term": "skill",
+      "match": "\\bskills?\\b",
+      "pl": "pakiet instrukcji/skryptów; ładuje się, gdy jego opis (description) pasuje do prośby"
+    },
+    {
+      "term": "tool search / defer_loading",
+      "match": "tool search|defer_loading|\\bdeferred",
+      "pl": "narzędzia ładowane dopiero po wyszukaniu, żeby nie zajmowały kontekstu"
+    },
+    {
+      "term": "MCP / listChanged",
+      "match": "\\bmcp\\b|listchanged|list_changed",
+      "pl": "Model Context Protocol; listChanged = serwer powiadamia klientów o zmianie listy narzędzi"
+    },
+    {
+      "term": "worktree",
+      "match": "\\bworktree",
+      "pl": "git worktree — osobny katalog roboczy z własną gałęzią z tego samego repozytorium"
+    },
+    {
+      "term": "headless (-p)",
+      "match": "\\bheadless|-p\\b|--allowedtools|--max-turns|--output-format",
+      "pl": "uruchomienie Claude Code bez interakcji (skrypt/CI); --allowedTools, --max-turns, --output-format json"
+    },
+    {
+      "term": "consistent hashing",
+      "match": "consistent hashing",
+      "pl": "routing, który zawsze kieruje ten sam klucz (np. ID sesji) do tej samej maszyny"
+    },
+    {
+      "term": "ephemeral",
+      "match": "\\bephemeral",
+      "pl": "efemeryczny, tymczasowy (znika po użyciu)"
+    },
+    {
+      "term": "durable / persist",
+      "match": "\\bdurable|\\bpersist",
+      "pl": "trwały / zapisać trwale"
+    },
+    {
+      "term": "scale to zero",
+      "match": "scale to zero",
+      "pl": "wyłączać wszystkie instancje, gdy nie ma ruchu"
+    },
+    {
+      "term": "trace / span",
+      "match": "\\btraces?\\b|\\bspans?\\b",
+      "pl": "trace — zapis całego przebiegu żądania; span — jeden krok w nim (z czasem, wejściem, wynikiem)"
+    },
+    {
+      "term": "sampling (head/tail-based)",
+      "match": "\\bsampl",
+      "pl": "próbkowanie — zachowywanie tylko części danych; tail-based decyduje po zakończeniu przebiegu"
+    },
+    {
+      "term": "SLO / error budget / burn rate",
+      "match": "\\bslo\\b|error budget|burn",
+      "pl": "SLO — cel jakości usługi; budżet błędów — dopuszczalna liczba złych żądań; burn rate — tempo jego zużywania"
+    },
+    {
+      "term": "p99 / percentile",
+      "match": "\\bp9\\d|percentile",
+      "pl": "percentyl: p99 = 99% żądań jest szybszych niż ta wartość"
+    },
+    {
+      "term": "golden signals / saturation",
+      "match": "golden signal|saturation",
+      "pl": "cztery podstawowe sygnały: opóźnienie, ruch, błędy, nasycenie (jak blisko limitów)"
+    },
+    {
+      "term": "cohort",
+      "match": "\\bcohort",
+      "pl": "kohorta — grupa przypadków o wspólnej cesze, do porównań"
+    },
+    {
+      "term": "attribute / attribution",
+      "match": "\\battribut",
+      "pl": "atrybut (pole w danych) / przypisanie (kosztu, działania) do konkretnego źródła"
+    },
+    {
+      "term": "backfill",
+      "match": "\\bbackfill",
+      "pl": "uzupełnienie wsteczne danych / jednorazowe przetworzenie zaległych danych"
+    },
+    {
+      "term": "request-id",
+      "match": "request[- ]id",
+      "pl": "unikalny identyfikator żądania zwracany przez API"
+    },
+    {
+      "term": "zero data retention (ZDR)",
+      "match": "zero[- ]data[- ]retention",
+      "pl": "umowa, w której dostawca nie przechowuje promptów i odpowiedzi"
+    },
+    {
+      "term": "pseudonymize / redact / mask",
+      "match": "\\bpseudonym|\\bredact|\\bmask",
+      "pl": "zastąpić dane osobowe pseudonimem / ukryć wrażliwe fragmenty"
+    },
+    {
+      "term": "retention",
+      "match": "\\bretention",
+      "pl": "retencja — jak długo dane są przechowywane"
+    },
+    {
+      "term": "OpenTelemetry / OTEL",
+      "match": "opentelemetry|\\botel|\\botlp",
+      "pl": "standard zbierania telemetrii (metryk, logów, trace'ów)"
+    },
+    {
+      "term": "anomaly",
+      "match": "\\banomal",
+      "pl": "anomalia, nietypowe odchylenie"
+    },
+    {
+      "term": "eval / eval suite",
+      "match": "\\bevals?\\b|eval suite|evaluation",
+      "pl": "ewaluacja — zestaw przypadków testowych do mierzenia jakości modelu/agenta"
+    },
+    {
+      "term": "regression vs capability suite",
+      "match": "\\bregression|\\bcapability",
+      "pl": "regresyjny: musi trzymać ~100%, spadek = coś zepsuto; zdolności: trudne zadania, śledzi postęp"
+    },
+    {
+      "term": "LLM judge",
+      "match": "\\bjudge",
+      "pl": "model oceniający odpowiedzi innego modelu według rubryki"
+    },
+    {
+      "term": "rubric",
+      "match": "\\brubric",
+      "pl": "rubryka — spisane kryteria oceny dla każdego poziomu"
+    },
+    {
+      "term": "calibrate / calibration",
+      "match": "\\bcalibrat",
+      "pl": "kalibracja — sprawdzenie, że oceny sędziego zgadzają się z ocenami ekspertów"
+    },
+    {
+      "term": "held-out",
+      "match": "held-out",
+      "pl": "odłożony zbiór danych, którego model/prompt nigdy nie widział"
+    },
+    {
+      "term": "contamination / overlap",
+      "match": "\\bcontaminat|\\boverlap",
+      "pl": "zanieczyszczenie — dane testowe przeciekły do promptu/treningu"
+    },
+    {
+      "term": "few-shot",
+      "match": "few-shot",
+      "pl": "przykłady (wejście → oczekiwany wynik) umieszczone w prompcie"
+    },
+    {
+      "term": "confound / confounded",
+      "match": "\\bconfound",
+      "pl": "splątany — dwa czynniki zmieniają się razem, więc nie wiadomo, który dał efekt"
+    },
+    {
+      "term": "blind / shuffled",
+      "match": "\\bblind|\\bshuffl",
+      "pl": "w ciemno (bez wiedzy, która wersja) / w losowej kolejności"
+    },
+    {
+      "term": "pairwise / position bias",
+      "match": "\\bpairwise|position bias|swapped the order|both orders|which headline appears first",
+      "pl": "porównanie parami; błąd pozycji = sędzia faworyzuje element na danej pozycji"
+    },
+    {
+      "term": "pass@k / pass^k",
+      "match": "pass[@^]",
+      "pl": "pass@k: choć jedna z k prób się udała; pass^k: wszystkie k prób się udały"
+    },
+    {
+      "term": "confidence interval / paired",
+      "match": "confidence interval|\\bpaired",
+      "pl": "przedział ufności / porównanie w parach na tych samych przypadkach"
+    },
+    {
+      "term": "noise / variance",
+      "match": "\\bnois|\\bvarian|\\bvariation",
+      "pl": "szum, losowa zmienność wyników między uruchomieniami"
+    },
+    {
+      "term": "trajectory / end state",
+      "match": "\\btrajector|end state",
+      "pl": "trajektoria — kolejność kroków agenta; stan końcowy — rezultat"
+    },
+    {
+      "term": "shadow mode",
+      "match": "shadow[- ]mode",
+      "pl": "tryb cienia — system działa i zapisuje wyniki, ale nie wpływa na produkcję"
+    },
+    {
+      "term": "gate / release bar",
+      "match": "release bar|\\bgating\\b|eval gate|gates? releases|hard gates?",
+      "pl": "bramka — warunek, który musi być spełniony, żeby wydać/scalić zmianę"
+    },
+    {
+      "term": "baseline",
+      "match": "\\bbaseline",
+      "pl": "punkt odniesienia — poziom bazowy do porównań"
+    },
+    {
+      "term": "drift",
+      "match": "\\bdrift",
+      "pl": "dryf — powolna, niezamierzona zmiana zachowania lub konfiguracji"
+    },
+    {
+      "term": "deflect / hedge",
+      "match": "\\bdeflect|\\bhedg",
+      "pl": "odsyłać/wymigiwać się od odpowiedzi / asekurować się"
+    },
+    {
+      "term": "prompt injection",
+      "match": "\\binject",
+      "pl": "wstrzyknięcie — ukryte instrukcje w danych, które próbują przejąć kontrolę nad modelem"
+    },
+    {
+      "term": "exfiltrate / exfiltration",
+      "match": "\\bexfiltrat",
+      "pl": "wyprowadzenie (wykradzenie) danych na zewnątrz"
+    },
+    {
+      "term": "egress",
+      "match": "\\begress",
+      "pl": "ruch wychodzący z systemu"
+    },
+    {
+      "term": "jailbreak",
+      "match": "\\bjailbreak",
+      "pl": "technika obejścia zabezpieczeń modelu"
+    },
+    {
+      "term": "red team",
+      "match": "red[- ]team",
+      "pl": "zespół atakujący system celowo, żeby znaleźć luki"
+    },
+    {
+      "term": "least privilege",
+      "match": "least[- ]privilege",
+      "pl": "zasada najmniejszych uprawnień — tylko tyle dostępu, ile potrzeba"
+    },
+    {
+      "term": "credentials / secret",
+      "match": "\\bcredential|\\bsecrets?\\b",
+      "pl": "poświadczenia (klucze, hasła, tokeny)"
+    },
+    {
+      "term": "revoke / rotate",
+      "match": "\\brevok|\\brotat",
+      "pl": "odwołać (unieważnić) / wymienić na nowy"
+    },
+    {
+      "term": "secrets manager",
+      "match": "secrets manager",
+      "pl": "menedżer sekretów — bezpieczny magazyn poświadczeń"
+    },
+    {
+      "term": "workload identity federation",
+      "match": "workload identity|short-lived",
+      "pl": "wymiana tożsamości workloadu na krótkożyjące poświadczenia, bez stałych kluczy"
+    },
+    {
+      "term": "proxy",
+      "match": "\\bproxy",
+      "pl": "pośrednik sieciowy"
+    },
+    {
+      "term": "sandbox",
+      "match": "\\bsandbox",
+      "pl": "piaskownica — izolowane środowisko z ograniczonym dostępem"
+    },
+    {
+      "term": "audience (token)",
+      "match": "\\baudience|passthrough",
+      "pl": "odbiorca tokenu — usługa, dla której token wydano; passthrough = przekazywanie cudzego tokenu dalej (zabronione)"
+    },
+    {
+      "term": "tenant / multi-tenant",
+      "match": "\\btenant",
+      "pl": "najemca — klient korzystający ze wspólnej platformy; izolacja najemców"
+    },
+    {
+      "term": "spoof",
+      "match": "\\bspoof",
+      "pl": "podszywać się (np. pod adres nadawcy)"
+    },
+    {
+      "term": "entitlement / eligible",
+      "match": "\\bentitle|\\beligib",
+      "pl": "uprawnienie (do świadczenia) / kwalifikujący się"
+    },
+    {
+      "term": "attributable / non-repudiable",
+      "match": "\\battributable|repudiat",
+      "pl": "dający się przypisać / którego nie można się później wyprzeć"
+    },
+    {
+      "term": "approval token / signed",
+      "match": "\\bsigned|approval token",
+      "pl": "podpisany kryptograficznie token potwierdzający zgodę"
+    },
+    {
+      "term": "blast radius",
+      "match": "blast radius",
+      "pl": "zasięg szkód przy awarii lub wycieku"
+    },
+    {
+      "term": "mitigation / contain",
+      "match": "\\bmitigat|containment|\\bcontain (the|one|any)",
+      "pl": "działanie ograniczające skutki / opanowanie incydentu"
+    },
+    {
+      "term": "root cause",
+      "match": "root cause",
+      "pl": "przyczyna źródłowa"
+    },
+    {
+      "term": "postmortem / blameless",
+      "match": "postmortem|\\bblame",
+      "pl": "analiza po incydencie; blameless = bez szukania winnych, skupiona na systemie"
+    },
+    {
+      "term": "remediation / notify",
+      "match": "\\bremediat|\\bnotif",
+      "pl": "naprawa skutków / powiadomienie"
+    },
+    {
+      "term": "on-call / page",
+      "match": "on-call|\\bpag(ed|ing)\\b|page a human",
+      "pl": "dyżur / wezwanie dyżurnego alertem"
+    },
+    {
+      "term": "is_error / tool_result",
+      "match": "is_error|tool_result|tool_use",
+      "pl": "tool_use — wywołanie narzędzia przez model; tool_result — wynik; is_error: true oznacza błąd narzędzia"
+    },
+    {
+      "term": "extended thinking",
+      "match": "extended thinking|thinking block|\\bthinking",
+      "pl": "rozszerzone myślenie — bloki rozumowania modelu, rozliczane jako tokeny wyjściowe"
+    },
+    {
+      "term": "effort",
+      "match": "\\beffort",
+      "pl": "ustawienie, ile wysiłku (tokenów, w tym myślenia) model ma włożyć w odpowiedź"
+    },
+    {
+      "term": "refusal",
+      "match": "\\brefus",
+      "pl": "odmowa — model odmówił kontynuacji (stop_reason refusal)"
+    },
+    {
+      "term": "truncated / cut off",
+      "match": "\\btruncat|cut off|\\babrupt",
+      "pl": "ucięty, urwany"
+    },
+    {
+      "term": "cascade",
+      "match": "\\bcascade",
+      "pl": "kaskada — najpierw tani model, trudne przypadki przekazywane droższemu"
+    },
+    {
+      "term": "route / routing",
+      "match": "\\brout(ed|ing)\\b|\\broute (requests|tree|commercial|by|that)",
+      "pl": "kierowanie żądań do różnych modeli/ścieżek/maszyn"
+    },
+    {
+      "term": "latency / time to first token",
+      "match": "\\blatenc|first token",
+      "pl": "opóźnienie / czas do pojawienia się pierwszego tokenu"
+    },
+    {
+      "term": "concurrency / concurrent",
+      "match": "\\bconcurren|\\bin parallel|\\bparallel",
+      "pl": "współbieżność — wiele operacji w tym samym czasie"
+    },
+    {
+      "term": "atomic / race",
+      "match": "\\batomic|\\brace\\b",
+      "pl": "operacja atomowa (niepodzielna) / wyścig — równoległe operacje psują sobie wynik"
+    },
+    {
+      "term": "allowance / overshoot",
+      "match": "\\ballowance|overshoot",
+      "pl": "przydział (limit) / przekroczenie go"
+    },
+    {
+      "term": "reconcile (billing)",
+      "match": "reconcil.*bill|bill.*reconcil",
+      "pl": "uzgodnić własne dane zużycia z rachunkiem dostawcy"
+    },
+    {
+      "term": "cost per successful task",
+      "match": "per success",
+      "pl": "koszt na udane zadanie (z uwzględnieniem poprawek porażek)"
+    },
+    {
+      "term": "rework",
+      "match": "\\brework|\\bredone|\\bredo",
+      "pl": "poprawki, ponowne wykonanie pracy"
+    },
+    {
+      "term": "idempotent (job)",
+      "match": "\\bidempotent",
+      "pl": "idempotentny — ponowne uruchomienie daje ten sam wynik, bez duplikatów"
+    },
+    {
+      "term": "separation of duties",
+      "match": "separation of duties|branch protection|code owners",
+      "pl": "rozdział obowiązków — autor zmiany nie może jej sam zatwierdzić"
+    },
+    {
+      "term": "marketplace / plugin",
+      "match": "\\bmarketplace|\\bplugin",
+      "pl": "repozytorium pluginów Claude Code / pakiet z komendami, agentami, hookami i serwerami MCP"
+    },
+    {
+      "term": "lead time / change failure rate",
+      "match": "lead time|change failure|escaped defect",
+      "pl": "czas od zmiany do produkcji / odsetek zmian powodujących awarie / błędy, które wyszły na produkcję"
+    },
+    {
+      "term": "container",
+      "match": "\\bcontainers?\\b",
+      "pl": "kontener — odizolowane środowisko uruchomieniowe aplikacji (np. Docker)"
+    },
+    {
+      "term": "back to back / leave behind",
+      "match": "back to back|left behind|leave behind|happened to leave",
+      "pl": "jedno po drugim / zostawić po sobie (pozostałości po poprzednim zadaniu)"
+    },
+    {
+      "term": "trustworthy",
+      "match": "\\btrustworth",
+      "pl": "wiarygodny, godny zaufania"
+    },
+    {
+      "term": "sanitize / sanitizer",
+      "match": "\\bsanitiz(e|er|ation|ing)\\b",
+      "pl": "oczyszczanie (sanityzacja) treści HTML – usunięcie niebezpiecznych znaczników i atrybutów przed wyświetleniem"
+    },
+    {
+      "term": "Content Security Policy (CSP)",
+      "match": "content security policy|\\bCSP\\b",
+      "pl": "nagłówek HTTP mówiący przeglądarce, skąd wolno ładować i uruchamiać skrypty – druga linia obrony przed XSS"
+    },
+    {
+      "term": "script tag / XSS",
+      "match": "script tag|\\bXSS\\b",
+      "pl": "znacznik <script> wstrzyknięty do strony; cross-site scripting = uruchomienie obcego kodu w przeglądarce odwiedzającego"
+    },
+    {
+      "term": "structured outputs",
+      "match": "structured outputs?",
+      "pl": "funkcja API ograniczająca generowanie do podanego schematu JSON – gwarantuje poprawny format"
+    },
+    {
+      "term": "exemplar",
+      "match": "\\bexemplars?\\b",
+      "pl": "przykładowy punkt na wykresie metryki podlinkowany do konkretnego trace'a"
+    },
+    {
+      "term": "acceptance criteria",
+      "match": "acceptance criteria",
+      "pl": "kryteria akceptacji – sprawdzalne warunki, kiedy zadanie uznaje się za wykonane"
+    },
+    {
+      "term": "definition of ready",
+      "match": "definition of ready",
+      "pl": "definicja gotowości – warunki, które zadanie musi spełnić, zanim ktoś (lub agent) zacznie nad nim pracę"
+    },
+    {
+      "term": "OAuth / consent",
+      "match": "\\bOAuth\\b|re-?consent",
+      "pl": "standard delegowania dostępu; zakresy (scopes) określają, do czego aplikacja dostaje dostęp; consent = zgoda użytkownika"
+    },
+    {
+      "term": "fair scheduling",
+      "match": "fair (scheduling|queu\\w*)",
+      "pl": "sprawiedliwe szeregowanie – podział przepustowości między kolejki/najemców według wag, by nikt nie zagłodził innych"
+    },
+    {
+      "term": "evaluator-optimizer",
+      "match": "\\bevaluator\\b|critique loop",
+      "pl": "wzorzec, w którym jedno wywołanie generuje, a drugie ocenia wg kryteriów i odsyła poprawki, w pętli z limitem"
+    },
+    {
+      "term": "virtual machine (VM)",
+      "match": "virtual machine|\\bVM\\b",
+      "pl": "maszyna wirtualna – odizolowane środowisko uruchomieniowe"
+    },
+    {
+      "term": "computer use",
+      "match": "computer-use|computer use",
+      "pl": "agent sterujący ekranem, myszą i klawiaturą (np. przeglądarką) zamiast przez API"
+    },
+    {
+      "term": "reward hacking / gaming",
+      "match": "gaming|special-?casing|reward hack\\w*",
+      "pl": "agent „oszukuje” metrykę (np. usuwa testy) zamiast faktycznie wykonać zadanie"
+    }
+  ]
+}
