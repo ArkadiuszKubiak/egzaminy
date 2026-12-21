@@ -36,6 +36,10 @@ OUT = HERE / "audiobook"
 CACHE = OUT / "_cache"
 SR = 44100
 
+# Napisy na okładce i w tagach (ebook/make_audiobook.py podmienia je dla Foundations).
+LEVEL = "Professional"
+CODE = "CCDV-P"
+
 # Pauzy (sekundy) po bloku danego typu – nadają rytm jak u lektora.
 PAUSE = {"h1": 1.6, "h2": 1.2, "h3": 0.9, "p": 0.55}
 HEAD, TAIL = 0.8, 2.5
@@ -254,8 +258,8 @@ def make_cover(path: Path) -> Path:
 
     d.text((100, 380), "Claude Certified", font=font(110), fill=(240, 240, 240))
     d.text((100, 510), "Developer", font=font(110), fill=(240, 240, 240))
-    d.text((100, 660), "Professional", font=font(120), fill=(217, 119, 87))
-    d.text((100, 900), "Przygotowanie do egzaminu CCDV-P", font=font(52), fill=(190, 190, 200))
+    d.text((100, 660), LEVEL, font=font(120), fill=(217, 119, 87))
+    d.text((100, 900), f"Przygotowanie do egzaminu {CODE}", font=font(52), fill=(190, 190, 200))
     d.text((100, 980), "Audiobook", font=font(52), fill=(150, 150, 165))
     img.save(path, quality=92)
     return path
@@ -270,7 +274,7 @@ def tag_mp3(path: Path, title: str, track: int, total: int, narrator: str, cover
     tags.add(TPE1(encoding=3, text=narrator))
     tags.add(TRCK(encoding=3, text=f"{track}/{total}"))
     tags.add(TCON(encoding=3, text="Audiobook"))
-    tags.add(COMM(encoding=3, lang="pol", desc="", text="Materiał do nauki do egzaminu CCDV-P"))
+    tags.add(COMM(encoding=3, lang="pol", desc="", text=f"Materiał do nauki do egzaminu {CODE}"))
     tags.add(APIC(encoding=3, mime="image/jpeg", type=3, desc="Cover", data=cover.read_bytes()))
     tags.save(path)
 

@@ -16,6 +16,7 @@ A small Streamlit app for preparing for the **Claude Certified Developer** exams
 app.py               Streamlit app
 claude_service.py    Optional Claude API calls
 modules/, data/      Foundations content (modules, summaries, exam focus, question bank)
+ebook/               Foundations study e-book (Polish) and audiobook scripts
 professional/        Professional content, same layout, plus data/glossary.json
 professional/ebook/  Professional study e-book (Polish) and audiobook scripts
 ```
@@ -61,5 +62,17 @@ python make_audiobook.py --engine edge --voice pl-PL-MarekNeural --name CCDV-P_a
 ```
 
 `make_audiobook.py` also supports a local GPU engine (`--engine xtts`, Coqui XTTS-v2). See `professional/ebook/README.md` for details and the pronunciation lexicon.
+
+## E-book and audiobook (Foundations, Polish)
+
+The Foundations e-book lives in `ebook/`: an introduction, ten chapters that follow the five course modules plus software engineering basics, and an exam-day strategy. It uses the same format and the same scripts as the Professional one:
+
+```bash
+cd ebook
+python build_ebook.py
+python make_audiobook.py --engine edge --voice pl-PL-MarekNeural --name CCDV-F_audiobook_Marek
+```
+
+The audio files are written to `ebook/audiobook/`, which is not stored in git. See `ebook/README.md`.
 
 This is unofficial study material. It is not affiliated with or endorsed by Anthropic.

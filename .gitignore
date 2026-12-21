@@ -4,6 +4,7 @@ __pycache__/
 .venv/
 .venv_tts/
 professional/ebook/audiobook/
+ebook/audiobook/
 .claude/settings.local.json
 .agents/
 .claude/skills/
