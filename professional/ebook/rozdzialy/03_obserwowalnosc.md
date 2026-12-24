@@ -1,131 +1,89 @@
-# Rozdział trzeci. Obserwowalność i monitoring produkcyjny
+# Rozdział trzeci. Obserwowalność
 
-Ten rozdział odpowiada na pytanie: skąd wiesz, że system z Claude działa dobrze, i jak szybko dowiesz się, że przestał. Omówimy, co da się zmierzyć, jak zamienić metryki w decyzje i jak panować nad wydatkami.
+System działa w produkcji i nikt się nie skarży. Czy to znaczy, że działa dobrze? W tym rozdziale nauczysz się to sprawdzać. Zobaczysz, co zapisywać przy każdym żądaniu, jak śledzić agenta krok po kroku i jak ustawić alarmy, które odzywają się w porę.
 
-## Część pierwsza. Wykład
+## Co zapisywać przy każdym żądaniu
 
-### Co da się zmierzyć przy każdym żądaniu
+Każda odpowiedź Claude niesie informacje o sobie samej. Pole o nazwie usage mówi, ile zużyto tokenów wejściowych i wyjściowych oraz ile odczytano z bufora, czyli z zapamiętanego wcześniej początku promptu. Obok jest powód zakończenia, znany z rozdziału pierwszego. Jest też identyfikator żądania, dzięki któremu ty albo wsparcie Anthropic znajdziecie to jedno konkretne wywołanie.
 
-Każda odpowiedź Claude API zawiera pole usage, czyli zużycie. Są w nim tokeny wejściowe, tokeny wyjściowe, tokeny zapisane do bufora promptu i tokeny odczytane z bufora. Jest też zużycie narzędzi serwerowych, na przykład liczba wyszukiwań w sieci. Odpowiedź zawiera powód zakończenia, czyli stop reason. Może to być normalne zakończenie tury, ucięcie przez limit tokenów, wywołanie narzędzia, wstrzymanie tury albo odmowa. Przy odmowach są dodatkowe szczegóły. Każda odpowiedź ma też identyfikator żądania, który pozwala znaleźć konkretne wywołanie, także w kontakcie ze wsparciem Anthropic. Jeśli używasz mechanizmu fallbacks, odpowiedź mówi, który model faktycznie obsłużył żądanie.
+Do tego dopisujesz własne dane: czas odpowiedzi, rodzaj błędu, nazwę modelu i numer wersji promptu. Ten ostatni łatwo pominąć. Wyobraź sobie, że we wtorek jakość spadła, a dzień wcześniej ktoś zmienił prompt. Bez numeru wersji nie sprawdzisz, które odpowiedzi powstały jeszcze na starym prompcie, a które już na nowym. Wiele pytań egzaminacyjnych sprowadza się właśnie do tego, którego pola brakuje w logu.
 
-Z tego budujesz metryki pochodne. Opóźnienie, zarówno czas do pierwszego tokenu, jak i czas całkowity, w percentylach: medianę, dziewięćdziesiąty piąty i dziewięćdziesiąty dziewiąty. Tokeny i koszt na żądanie, ale przede wszystkim na ukończone zadanie. Odsetek trafień w bufor, czyli odczyty z bufora podzielone przez wszystkie tokeny wejściowe. Odsetek błędów w podziale na klasy. Odsetek odmów. Odsetek odpowiedzi uciętych przez limit tokenów. Liczbę wywołań narzędzi i odsetek błędów narzędzi na przebieg. Liczbę tur na zadanie. Liczbę ponowień na żądanie.
+## Które liczby mówią prawdę
 
-Pamiętaj o rzeczy, która wraca w wielu pytaniach. Odpowiedzi ucięte i odmowy mają kod HTTP dwieście. Monitoring, który patrzy tylko na błędy serwera, ich nie zobaczy.
+Z zapisanych danych budujesz wskaźniki. Trzy z nich łatwo policzyć źle.
 
-### Sygnały jakości
+Pierwszy to czas odpowiedzi. Średnia ukrywa najgorsze przypadki. Jeśli dziewięćdziesiąt osób czeka sekundę, a dziesięć osób czeka pół minuty, średnia wynosi niecałe cztery sekundy i wygląda znośnie. Dlatego używasz percentyli. Dziewięćdziesiąty piąty percentyl to czas, w którym mieści się dziewięćdziesiąt pięć procent żądań. W tym przykładzie wynosi pół minuty i od razu widać problem. Osobno mierzysz czas do pierwszego tokenu, bo to on decyduje, czy system wydaje się szybki.
 
-Metryki techniczne nie mówią, czy odpowiedzi są dobre. Do tego potrzebujesz sygnałów jakości. Pierwszy to ewaluacje online, czyli ocena próbki ruchu produkcyjnego: sprawdzenia w kodzie i model w roli sędziego z rubryką. Drugi to opinie użytkowników: oceny, poprawki, które wprowadzają do odpowiedzi, i eskalacje do człowieka. Trzeci to sukces zadania w świecie biznesowym: rozwiązane zgłoszenie, scalona zmiana w kodzie, zaakceptowana sugestia.
+Drugi to koszt. Koszt jednego żądania niewiele mówi, bo tańsze żądanie może wymagać powtórek i ręcznych poprawek. Liczysz koszt ukończonego zadania. Dodajesz wszystko, co wydano, łącznie z nieudanymi próbami, i dzielisz przez liczbę zadań zakończonych sukcesem.
 
-### Śledzenie agentów
+Trzeci to odsetek błędów. Odmowy i ucięte odpowiedzi przychodzą z kodem sukcesu, więc zwykły monitoring serwera ich nie zauważy. Liczysz je osobno, na podstawie powodu zakończenia.
 
-Dla agentów podstawowym narzędziem jest trace, czyli ślad. Jeden ślad obejmuje całe zadanie. W środku są spany, czyli odcinki, po jednym na każde wywołanie modelu i każde wywołanie narzędzia, z wejściem, wyjściem, czasem, liczbą tokenów i powodem zakończenia. Biblioteki integrują się ze standardem OpenTelemetry, a sesje agentów zarządzanych można oglądać w przeglądarce sesji w konsoli. Ślady zamieniają ogólnik agent się pomylił na konkretną informację: krok siódmy dostał pusty wynik narzędzia. Logowanie tylko wyniku końcowego nie pozwala znaleźć pierwszego kroku, który zawiódł.
+### Przypadek. Jeden panel na święta
 
-Ślady kosztują, więc się je próbkuje. Ważna subtelność: próbkowanie na początku żądania, tak zwane head based, decyduje, zanim wiadomo, czy żądanie się powiedzie. Gdy przy stałym budżecie ruch rośnie, odsetek próbkowania spada dokładnie wtedy, gdy przybywa awarii. Próbkowanie na końcu, tail based, decyduje po zakończeniu śladu. Może więc zachować wszystkie ślady z błędami i przekroczeniem czasu, a resztę budżetu przeznaczyć na niewielką próbkę udanych przebiegów do porównań.
+Aplikacja do zamawiania jedzenia ma asystenta i jeden wykres: liczbę żądań na minutę. W święta ruch rośnie czterokrotnie. Klienci zgłaszają komunikaty o błędach i odpowiedzi urwane w pół zdania. Alarm o przekroczonym budżecie miesięcznym włącza się dopiero po trzech dniach. Operatorzy nie wiedzą, co psuje odpowiedzi ani co podnosi koszt. Jakie dwa wykresy trzeba dodać?
 
-### Telemetria Claude Code
+Pierwszy wykres dzieli żądania według wyniku. Pokazuje osobno każdy rodzaj błędu i osobno odpowiedzi ucięte przez limit tokenów. Drugi pokazuje zużyte tokeny przeliczone na pieniądze i porównane z budżetem dziennym. Sama liczba żądań mówi, jaki jest ruch, ale nie mówi, czy klienci są obsłużeni ani ile to kosztuje.
 
-Claude Code potrafi eksportować metryki i zdarzenia w standardzie OpenTelemetry. Włącza się to zmienną środowiskową i standardowymi zmiennymi eksportera. W firmie ustawia się je centralnie przez managed settings, czyli ustawienia zarządzane, a nie przez prośbę do programistów, bo część z nich tego nie zrobi. Dostępne są sesje, zużycie tokenów i koszt, zmienione linie kodu, commity i pull requesty, aktywny czas oraz decyzje o narzędziach, czyli akceptacje i odrzucenia. Treść promptów domyślnie nie jest logowana. Trzeba to jawnie włączyć. Administratorzy organizacji mają też panele analityki użycia.
+## Czy odpowiedzi są dobre
 
-### Prywatność w logach
+Szybka i tania odpowiedź może być błędna. Potrzebujesz więc sygnałów jakości, a masz trzy ich źródła. Możesz regularnie oceniać próbkę prawdziwych rozmów. Możesz patrzeć na użytkowników: czy poprawiają odpowiedzi, czy proszą o człowieka. Możesz wreszcie sprawdzać skutek, na przykład czy zgłoszenie klienta zostało rozwiązane.
 
-Logi i ślady zawierają dane użytkowników. Przed zapisaniem maskujesz dane osobowe i sekrety, ograniczasz dostęp, ustawiasz czas przechowywania i nie logujesz pełnych promptów tam, gdzie nie jest to potrzebne. Logowanie wszystkiego na wszelki wypadek to zła odpowiedź na egzaminie: rodzi ryzyko i koszty, a bez metadanych i tak nic nie wyjaśnia.
+Jakość potrafi spadać bardzo powoli, chociaż nikt nie zmienił kodu. Nazywa się to dryfem. Czasem zmieniają się użytkownicy i zaczynają pytać o nowe rzeczy albo w innym języku. Czasem zmienia się źródło wiedzy, na przykład regulamin, do którego asystent się odwołuje. Czasem zmienia się zachowanie modelu po aktualizacji. Stały prompt nie gwarantuje więc stałej jakości.
 
-Jest tu ciekawy przypadek. Firma działa w ramach umowy zero data retention, czyli zerowego przechowywania danych. Anthropic nie przechowuje wtedy promptów ani odpowiedzi. Jeśli do debugowania potrzebna jest treść, firma musi ją zapisywać we własnym magazynie, na przykład dla próbki śladów, z pseudonimizacją i czasem przechowywania zgodnym z polityką.
+Dryf wykrywasz, porównując bieżący ruch z okresem, który uznajesz za dobry. Taki punkt odniesienia nazywa się po angielsku baseline. Porównujesz osobno dla każdej grupy, na przykład dla kraju, języka albo rodzaju klienta. Średnia ze wszystkich może wyglądać normalnie, gdy jedna grupa ma poważny kłopot.
 
-### Zamykanie pętli
+### Przypadek. Uprzejmy, ale bezużyteczny
 
-Metryka ma sens tylko wtedy, gdy prowadzi do decyzji. Dla każdej metryki ustalasz właściciela, próg, alert i działanie, które alert uruchamia: wycofanie, dochodzenie albo ponowne strojenie. Panel z czterdziestoma wykresami, na który nikt nie patrzy, to nie jest obserwowalność.
+Asystent zwrotów w sklepie internetowym we wtorek przeszedł na nowszy model. W kolejnych dwóch tygodniach spadł odsetek zrealizowanych zwrotów. Okazało się, że asystent coraz częściej odsyła klientów do działu wsparcia, choć mógł załatwić zwrot sam. Tymczasem dostępność, czas i liczba błędów są w normie. Testy zgodności z regulaminem też przechodzą. Jaki pomiar wykryłby to już pierwszego dnia?
 
-Metryki porównujesz z punktem odniesienia, czyli baseline'em: poprzednią wersją albo zeszłym tygodniem. Do tego segmentujesz po trasie, poziomie klienta, wersji promptu, modelu i języku. Średnie ukrywają regresje w jednym segmencie. Jeśli po wdrożeniu skuteczność spadła tylko dla klientów z jednego kraju, globalna średnia może wyglądać prawie normalnie.
+Potrzebny jest codzienny pomiar zachowania. Prosty klasyfikator czyta próbkę prawdziwych odpowiedzi i liczy, jak często asystent odsyła klienta albo odmawia działania. Wynik porównuje z poprzednimi tygodniami. Odpowiedzi asystenta były przecież poprawne i grzeczne, tylko niczego nie załatwiały. Dlatego nie wykryły tego ani wskaźniki techniczne, ani testy poprawności.
 
-Każdą metrykę wiążesz z etykietą wersji: skrótem promptu, identyfikatorem modelu, wersją agenta. Na wykresach oznaczasz momenty wdrożeń. Wtedy zmianę da się przypisać do konkretnej przyczyny. Bez etykiet wersji nie wiadomo, czy winny jest model, czy prompt, a wycofanie na ślepo może trafić nie tę zmianę.
+## Ślad, czyli historia jednego zadania
 
-Alerty dotyczą zmian w wynikach ewaluacji, odsetku odmów, odsetku ucięć, odsetku błędów narzędzi, percentyli opóźnienia i kosztu na zadanie, zwłaszcza zaraz po wdrożeniach.
+Agent wykonuje wiele kroków, a błąd może powstać w każdym z nich. Jeśli zapisujesz tylko końcową odpowiedź, wiesz, że wynik jest zły, ale nie wiesz dlaczego. Potrzebujesz śladu, po angielsku trace. Ślad obejmuje całe zadanie i składa się z odcinków, po angielsku spans. Jeden odcinek to jedno wywołanie modelu albo jedno użycie narzędzia, razem z wejściem, wyjściem, czasem i liczbą tokenów.
 
-Przy celach poziomu usług, czyli SLO, alarmuje się na podstawie tempa spalania budżetu błędów, a nie progu w pojedynczym krótkim oknie. Para długiego i krótkiego okna wykrywa zarówno szybką awarię, która budzi dyżurnego, jak i powolną, trwałą degradację, która otwiera zgłoszenie. Próg percentyla w pięciominutowym oknie budzi ludzi przy chwilowych skokach, a przegapia powolne pogorszenie trwające tygodniami.
+Dzięki śladowi zdanie „agent się pomylił” zamienia się w konkret: w siódmym kroku narzędzie zwróciło pusty wynik. Standardem zapisu śladów jest OpenTelemetry, który obsługuje większość narzędzi do monitorowania. Przebieg sesji agenta zarządzanego obejrzysz też bez dodatkowych narzędzi, w konsoli Anthropic.
 
-### Dryf
+Wszystkich śladów zwykle nie da się przechowywać, bo to kosztuje. Zachowujesz więc próbkę. Pytanie tylko, kiedy podejmujesz decyzję, czy dany ślad zostaje. Jeśli na początku żądania, nie wiesz jeszcze, czy się uda. Jeśli na końcu, wiesz już wszystko i możesz zatrzymać to, co ciekawe. Ten drugi sposób nazywa się po angielsku tail based sampling.
 
-Dryf to powolna zmiana, która pogarsza jakość, choć nikt nic nie zmieniał. Są trzy rodzaje. Dryf wejść: użytkownicy zadają nowe rodzaje pytań, w nowych językach, z dłuższymi dokumentami. Dryf danych i źródeł: baza wiedzy albo strona internetowa się zmieniła. I dryf zachowania po zmianie modelu albo promptu. Wykrywasz go, monitorując rozkłady wejść, próbkując i oznaczając ruch produkcyjny oraz odświeżając zestaw ewaluacyjny o prawdziwe porażki. Założenie, że stały prompt daje stałą jakość, jest błędne.
+### Przypadek. Burza i garść śladów
 
-Dryf zachowania bywa podstępny. Odpowiedzi mogą pozostać poprawne, mieć normalną długość i przechodzić testy, a mimo to model częściej odsyła klienta do działu wsparcia zamiast załatwić sprawę. Wykryje to tylko miara zachowania na ruchu produkcyjnym, porównana z okresem sprzed zmiany.
+Firma przewozowa ma agenta, który przydziela kursy. Na ślady jest stały dzienny budżet. System zachowuje losowy jeden procent śladów i decyduje o tym na starcie każdego żądania. Gdy ruch rośnie, zmniejsza ten odsetek jeszcze bardziej. W czasie burz ruch rośnie pięciokrotnie, a narzędzia często nie odpowiadają na czas. Potem dyżurni znajdują tylko garść śladów z awarii. Scenariusz dodaje, że wszystkie nieudane ślady zmieściłyby się w jednej czwartej budżetu. Co zmienić?
 
-Każda istotna porażka z produkcji staje się przypadkiem testowym. Zestaw ewaluacyjny rośnie na podstawie dowodów z produkcji i chroni przyszłe wydania. Wskaźniki wyprzedzające, takie jak błędy narzędzi, ponowienia, ucięcia i odsetek trafień w bufor, ostrzegają wcześniej niż wskaźniki opóźnione, takie jak skargi, odejścia klientów i faktura.
+Decyzję trzeba przenieść na koniec żądania. System zatrzymuje wtedy każdy ślad z błędem, a do porównania dorzuca niewielką losową część udanych. Informacja o jednej czwartej budżetu jest kluczowa, bo potwierdza, że to rozwiązanie jest wykonalne.
 
-### Panowanie nad wydatkami
+## Alarmy, które mają sens
 
-Najpierw przypisanie kosztów. Osobne workspace'y i klucze API dla zespołów, produktów i środowisk sprawiają, że wiadomo, kto wydaje. Do tego oznaczanie żądań funkcją we własnych logach. Interfejs analityki zużycia i kosztów oraz strony w konsoli raportują zużycie według workspace'u, klucza i modelu.
+Panel z czterdziestoma wykresami, na który nikt nie patrzy, niczego nie pilnuje. Każdy ważny wskaźnik potrzebuje właściciela, progu i ustalonego działania. Gdy próg zostaje przekroczony, ktoś konkretny wie, że ma wycofać wersję albo zacząć dochodzenie. Na wykresach zaznaczaj też momenty wdrożeń, bo to pierwsze miejsce, w którym szuka się przyczyny.
 
-Potem limity. Limity wydatków na workspace i limity szybkości ograniczają skutki błędu albo nadużycia. Budżety sesji agentów zarządzanych ograniczają pojedynczą sesję. Kwoty na użytkownika albo klienta w aplikacji powstrzymują jednego klienta przed zużyciem całego budżetu.
+Próg można ustawić źle na dwa sposoby. Zbyt czuły alarm budzi ludzi przy każdym krótkim skoku, więc zaczynają go ignorować. Z kolei alarm patrzący tylko na ostatnie minuty nie zauważy pogorszenia, które trwa tygodniami.
 
-Potem wykrywanie anomalii. Alarmujesz na koszt na zadanie, na użytkownika i na godzinę względem normy. Na nagły spadek trafień w bufor. Na skoki tokenów wyjściowych albo tur na zadanie, bo to typowy objaw pętli agenta. I na nietypowe źródła ruchu. Przegląd faktury na koniec miesiąca to za późno. Prośba w prompcie, żeby agent nie przekraczał budżetu, to nie jest limit.
+### Przypadek. Alarm, który krzyczy za często i milczy, gdy trzeba
 
-Główne czynniki kosztu to dobór modeli, poziom wysiłku, tokeny wyjściowe i tokeny myślenia, rozmiar kontekstu na turę, odsetek trafień w bufor, liczba tur i subagentów, ponowienia oraz liczba wyszukiwań.
+Firmowa wyszukiwarka ma jasny cel: dziewięćdziesiąt dziewięć i pół procenta żądań w ciągu dwudziestu ośmiu dni ma się udać w czasie do sześciu sekund. Pozostałe pół procenta to budżet błędów, czyli liczba potknięć, na którą firma się godzi. Jedyny alarm budzi dyżurnego, gdy w dowolnych pięciu minutach najwolniejsze żądania przekroczą sześć sekund. Włącza się kilka razy w tygodniu bez powodu. Za to w zeszłym miesiącu system psuł się powoli przez dwa tygodnie, zużył siedemdziesiąt procent budżetu błędów i alarm milczał. Jak go poprawić?
 
-W Claude Code pojedyncza osoba widzi koszt sesji poleceniem cost. Administratorzy używają analityki organizacji, limitów wydatków workspace'ów i ustawień zarządzanych, na przykład domyślnego modelu, a telemetria pokazuje koszt na użytkownika i zespół.
+Alarm powinien mierzyć to samo, co cel, czyli tempo, w jakim znika budżet błędów. Po angielsku nazywa się to burn rate. Sprawdzasz je jednocześnie w krótkim i w długim okresie. Gdy budżet znika szybko, alarm budzi dyżurnego. Gdy znika powoli, ale stale, powstaje zwykłe zgłoszenie do załatwienia w ciągu dnia.
 
-I najważniejsze: ekonomia jednostkowa. Śledzisz koszt na ukończone zadanie i na wynik biznesowy, a nie tylko na żądanie. Tańsze żądanie, które wymaga ponowień albo ręcznych poprawek, wcale nie jest tańsze.
+## Prywatność w logach
 
-## Część druga. Pułapki
+Rozmowy z asystentem zawierają nazwiska, adresy i numery kont. Zanim cokolwiek zapiszesz, zamaskuj takie dane. Ogranicz też dostęp do logów i ustal, kiedy mają zostać usunięte. Zapisywanie wszystkiego na wszelki wypadek to zła odpowiedź, bo tworzy ryzyko i koszt, a i tak nie zastąpi numerów wersji.
 
-Pierwsza pułapka: monitoring tylko błędów HTTP. Ucięcia i odmowy mają kod dwieście.
+Osobny przypadek to firmy, które mają z Anthropic umowę o zerowym przechowywaniu danych, po angielsku zero data retention. Anthropic nie trzyma wtedy treści rozmów. Jeśli firma potrzebuje jej do szukania błędów, musi zapisywać wybrane rozmowy sama, u siebie, bez danych osobowych i na określony czas.
 
-Druga pułapka: koszt na zapytanie zamiast kosztu na ukończone zadanie. Tańsze zapytania mogą oznaczać więcej zapytań na zadanie.
+## Kto wydaje pieniądze
 
-Trzecia pułapka: średnie opóźnienie zamiast percentyli. Średnia ukrywa ogon, który czują użytkownicy.
+Rachunek za cały miesiąc mówi, ile wydano, ale nie mówi, kto wydał. Dlatego każdy zespół, produkt i środowisko dostaje osobny obszar roboczy albo osobny klucz. Raporty zużycia pokazują wtedy koszty każdego z nich.
 
-Czwarta pułapka: wnioskowanie z globalnej średniej bez segmentacji.
+Drugi krok to limity. Ustawiasz je dla obszaru roboczego, a we własnej aplikacji także dla pojedynczego użytkownika. Prośba do agenta, żeby nie wydawał za dużo, limitem nie jest.
 
-Piąta pułapka: brak etykiet wersji. Nie wiadomo, która zmiana spowodowała regresję.
+Trzeci krok to alarmy, które reagują tego samego dnia. Zwracaj uwagę na nagły wzrost liczby kroków na zadanie, bo tak wygląda agent, który wpadł w pętlę. Drugi typowy sygnał to nagły spadek odczytów z bufora. Kto czeka na fakturę, dowiaduje się o problemie miesiąc za późno.
 
-Szósta pułapka: panel bez właściciela, progu i alertu.
+## Co widać w Claude Code
 
-Siódma pułapka: logowanie pełnych promptów z danymi osobowymi na wszelki wypadek.
+Claude Code potrafi wysyłać własne dane o pracy programistów: liczbę sesji, koszt, zmiany w kodzie oraz to, które działania agenta zaakceptowano, a które odrzucono. Treści promptów domyślnie nie wysyła. Pojedyncza osoba sprawdzi koszt własnej sesji poleceniem cost.
 
-Ósma pułapka: logowanie tylko wyniku końcowego agenta zamiast śladu z odcinkami.
+W dużej firmie nie prosisz trzystu osób, żeby włączyły to u siebie, bo część zapomni. Robisz to raz, przez ustawienia zarządzane, po angielsku managed settings. To konfiguracja, którą firma narzuca wszystkim i której użytkownik nie może zmienić. Będzie bardzo ważna w rozdziale o bezpieczeństwie.
 
-Dziewiąta pułapka: próbkowanie śladów na początku żądania, przez które w czasie awarii zostaje garść nieudanych śladów.
+## Na koniec rozdziału
 
-Dziesiąta pułapka: prośba do programistów, żeby sami włączyli telemetrię, zamiast ustawień zarządzanych.
-
-Jak rozpoznać typ pytania. Nie da się zdiagnozować albo nie wiadomo, która wersja, oznacza, że brakuje pola w logu, i pytanie często dotyczy właśnie tego brakującego pola. Koszt skoczył kieruje do kosztu na ukończone zadanie, trafień w bufor, tokenów wyjściowych i liczby tur. Odpowiedzi ucięte kierują do odsetka zakończeń przez limit tokenów. Puste lub odmowne odpowiedzi kierują do odsetka odmów. Wolno kieruje do percentyli opóźnienia i czasu do pierwszego tokenu. Agent nie kończy zadań kieruje do wskaźnika ukończenia, tur na zadanie i błędów narzędzi. Po wdrożeniu i tylko dla części użytkowników kieruje do wersji, oznaczeń wdrożeń i segmentacji. Wydał za dużo i nikt nie zauważył kieruje do limitów, alertów i przypisania kosztów.
-
-## Część trzecia. Scenariusze
-
-### Scenariusz pierwszy. Jeden panel na święta
-
-Asystent wsparcia w aplikacji do dostaw jedzenia ma na dashboardzie jeden panel: żądania na minutę. W świątecznym szczycie ruch rośnie czterokrotnie. Alert miesięcznego budżetu odpala się trzy dni później. Klienci zgłaszają zarówno komunikaty o błędach, jak i odpowiedzi urwane w pół zdania. Operatorzy nie wiedzą, co napędza koszt ani jakie awarie występują.
-
-To pytanie typu zaznacz dwie odpowiedzi. Pierwszy potrzebny panel: żądania na minutę pogrupowane według wyniku, z typami błędów, takimi jak limit szybkości i przeciążenie, oraz z powodami zakończenia, takimi jak limit tokenów. To oddziela błędy widoczne dla klientów od ucięć. Drugi panel: tokeny wejściowe i wyjściowe na minutę z pola usage, przeliczone na szacowane wydatki względem dziennego budżetu. To pokazuje koszt na bieżąco, a nie po trzech dniach. Lekcja: liczba żądań mówi o wolumenie, a nie o koszcie ani o wyniku.
-
-### Scenariusz drugi. Uprzejmy, ale bezużyteczny
-
-Asystent zwrotów w sklepie internetowym przechodzi we wtorek na nowszy model. Przez dwa tygodnie spada odsetek zrealizowanych zwrotów. Ręczny przegląd pokazuje, że asystent znacznie częściej mówi klientom, żeby skontaktowali się z działem wsparcia, zamiast przetworzyć zwrot, do którego mieli prawo. Dostępność, opóźnienie, błędy i średnia długość odpowiedzi są w normie. Testy regresyjne, sprawdzające zgodność odpowiedzi z zasadami zwrotów, przechodzą cały czas.
-
-Poprawna odpowiedź: codzienny klasyfikator na próbce odpowiedzi produkcyjnych, który śledzi odsetek odsyłania klienta i odmów działania względem kroczącego punktu odniesienia. To dryf zachowania. Odpowiedzi są poprawne, ale model zachowuje się inaczej. Nie widzą tego ani metryki systemowe, ani testy poprawności. Widzi to tylko miara zachowania na prawdziwym ruchu.
-
-### Scenariusz trzeci. Burza i garść śladów
-
-Agent dyspozytorski firmy przewozowej wysyła ślady do systemu ze stałym dziennym budżetem. Kolektor zachowuje losowy jeden procent śladów, decydując na starcie żądania, i obniża ten odsetek, gdy ruch rośnie. Podczas burz ruch rośnie pięciokrotnie, a timeouty narzędzi gwałtownie przybywają. Mimo to zespół dyżurny znajduje potem tylko garść nieudanych śladów. Zachowanie wszystkich nieudanych śladów zużyłoby nawet w szczycie mniej niż jedną czwartą budżetu.
-
-Poprawna odpowiedź: decyzja o zachowaniu po zakończeniu śladu. Zachowujesz każdy ślad z błędem albo timeoutem i niewielki losowy odsetek udanych. Kluczowe zdanie w treści pytania to informacja, że wszystkie awarie zmieszczą się w budżecie. Ono mówi ci, że to rozwiązanie jest wykonalne.
-
-### Scenariusz czwarty. Alert, który budzi niepotrzebnie, i milczy, gdy trzeba
-
-Wewnętrzny asystent ma cel: dziewięćdziesiąt dziewięć i pół procent żądań kończy się sukcesem w ciągu sześciu sekund, liczone w okresie dwudziestu ośmiu dni. Jedyny alert budzi dyżurnego, gdy dziewięćdziesiąty dziewiąty percentyl opóźnienia przekroczy sześć sekund w dowolnym pięciominutowym oknie. Odpala się kilka razy w tygodniu przy chwilowych skokach, które same znikają. W zeszłym miesiącu dwutygodniowa, stopniowa degradacja zużyła siedemdziesiąt procent budżetu błędów i żaden alert się nie odpalił.
-
-Poprawna odpowiedź: alarmowanie na podstawie tempa spalania budżetu błędów w parach długich i krótkich okien. Szybkie spalanie budzi dyżurnego, a wolne i trwałe otwiera zgłoszenie. Cel liczy złe żądania względem budżetu z całego okresu, więc alert musi mierzyć to samo.
-
-## Część czwarta. Powtórka
-
-Przy każdym wywołaniu logujesz identyfikator żądania, model, wersję promptu, powód zakończenia, zużycie z polami bufora, opóźnienie i klasę błędu. Treść logujesz oszczędnie, z maskowaniem danych osobowych.
-
-Metrykę dobierasz do objawu. Koszt mierzysz na ukończone zadanie, opóźnienie w percentylach, ucięcia i odmowy osobno, bo mają kod dwieście.
-
-Agentów śledzisz śladami z odcinkiem na każde wywołanie modelu i narzędzia. Próbkujesz na końcu śladu, żeby zachować awarie.
-
-Każda metryka ma właściciela, próg i działanie. Porównujesz z punktem odniesienia, segmentujesz i oznaczasz wersje oraz wdrożenia.
-
-Dryf wejść, danych i zachowania wykrywasz na ruchu produkcyjnym. Porażki z produkcji stają się przypadkami testowymi.
-
-Wydatki przypisujesz przez osobne workspace'y i klucze, ograniczasz limitami i budżetami sesji, a anomalie wykrywasz alertami względem normy. Telemetrię Claude Code włączasz centralnie, przez ustawienia zarządzane.
+Dobry monitoring odpowiada na trzy pytania: co się zmieniło, dla kogo i od której wersji. Jeśli twoje dane na nie odpowiadają, większość zagadek rozwiążesz w kilka minut. Każda znaleziona w ten sposób porażka jest też gotowym materiałem na test, a o testach jest następny rozdział.

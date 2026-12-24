@@ -1,159 +1,99 @@
-Rozdział ósmy. Optymalizacja kosztu i opóźnień w skali.
+Rozdział ósmy. Koszt i szybkość.
 
-Ten rozdział odpowiada na pytanie: jak obniżyć koszt i czas odpowiedzi, nie tracąc jakości, której wymaga zadanie, i jak to udowodnić pomiarem. Omówimy wybór modelu, poziom wysiłku, myślenie, koszt przepływów z dużą liczbą narzędzi, równoległe wywołania narzędzi i streaming.
-
-Część pierwsza. Wykład.
+System działa dobrze, ale jest za drogi albo za wolny. W tym rozdziale poznasz sposoby, żeby to poprawić bez psucia jakości. Każdą zmianę z tego rozdziału sprawdzasz ewaluacją i kosztem ukończonego zadania, więc nie będę tego powtarzać przy każdym temacie.
 
 Wybór modelu.
 
-Rodzina modeli ma kilka poziomów. Haiku jest najszybszy i najtańszy. Nadaje się do klasyfikacji, routingu, ekstrakcji i zadań subagentów. Sonnet daje mocny kompromis jakości, szybkości i ceny. Opus służy do długiej pracy agentowej przy kodzie i trudnej pracy z wiedzą. Jest domyślnym punktem wyjścia dla złożonych agentów. Fable jest najmocniejszy i najdroższy. Sięgasz po niego dopiero wtedy, gdy ewaluacje przy wyższym wysiłku na Opusie dalej nie wystarczają.
+Modele Claude tworzą cztery poziomy. Haiku jest najszybszy i najtańszy, dobry do sortowania i wyciągania danych. Sonnet łączy dobrą jakość z rozsądną ceną. Opus radzi sobie z długą pracą agentów i trudnym kodem. Fable jest najmocniejszy i najdroższy, więc sięgasz po niego dopiero wtedy, gdy Opus nie wystarcza mimo wyższego poziomu wysiłku.
 
-Orientacyjnie, w dolarach za milion tokenów, ceny wyglądają tak. Haiku: dziesięć centów za wejście i pięćdziesiąt centów za wyjście. Sonnet: dwa dolary za wejście i dziesięć za wyjście. Opus: cztery dolary za wejście i dwadzieścia za wyjście. Fable: osiem dolarów za wejście i czterdzieści za wyjście. Ceny trzeba zawsze sprawdzić w aktualnym cenniku. Ważniejsza od liczb jest proporcja: tokeny wyjściowe są około pięć razy droższe od wejściowych.
+Różnice w cenie są duże. Milion tokenów wejściowych w modelu Haiku kosztuje około dziesięciu centów, w modelu Sonnet dwa dolary, w modelu Opus cztery, a w modelu Fable osiem. Przed decyzją sprawdź aktualny cennik. Ważniejsza jest zasada, która się nie zmienia: tokeny wyjściowe są mniej więcej pięć razy droższe od wejściowych.
 
-Model wybierasz na podstawie ewaluacji, a nie nazwy ani pozycji w publicznym rankingu. Zaczynasz od mocnego modelu, budujesz ewaluację na swoim zadaniu, potem testujesz tańsze modele i niższy wysiłek. Zostawiasz najtańszą konfigurację, która dalej przechodzi próg jakości.
+Jak wybrać? Zacznij od mocnego modelu i zmierz jakość na swoim zadaniu. Potem próbuj tańszych i zatrzymaj się na najtańszym, który nadal przechodzi próg. Miejsce w publicznym rankingu nie mówi, jak model poradzi sobie z twoimi danymi. Uważaj też na pozorną oszczędność. Model o połowę tańszy, który potrzebuje trzy razy więcej kroków, w sumie kosztuje więcej.
 
-Mierzysz koszt udanego zadania, a nie koszt tokena. Koszt udanego zadania to koszt wszystkich tur i ponowień podzielony przez liczbę zadań zakończonych sukcesem. Model o połowę tańszy za token, który potrzebuje trzy razy więcej tur i dwa razy częściej zawodzi, wychodzi drożej.
+Łatwe zadania tanio, trudne drożej.
 
-Modele możesz mieszać. Routing według trudności: mały model klasyfikuje i obsługuje łatwe przypadki, duży obsługuje trudne. Orkiestrator na mocnym modelu, subagenci na tańszych. Eskalacja przy niskiej pewności. Uwaga na pułapkę kaskady. Kaskada zakłada, że mały model wie, kiedy się myli. Jeśli w jakiejś kategorii mały model myli się z wysoką pewnością, jego błędy nigdy nie eskalują. Gdy kategorię znasz z góry, kierujesz ją od razu do większego modelu deterministycznym routingiem, a kaskadę zostawiasz dla reszty.
+Nie wszystkie zadania muszą trafiać do tego samego modelu. Możesz je kierować według trudności, co po angielsku nazywa się routing. Prostym pytaniem zajmuje się mały model, a trudnym duży.
+
+Odmianą tego pomysłu jest kaskada. Mały model próbuje zawsze pierwszy, a dopiero gdy nie jest pewny wyniku, zadanie przechodzi do większego. Kaskada ma jednak słaby punkt. Działa tylko wtedy, gdy mały model wie, że się myli.
+
+Przypadek. Kaskada, która nie prosi o pomoc.
+
+Ubezpieczyciel przetwarza pięćdziesiąt tysięcy formularzy dziennie. Mały model wyciąga dane, a niepewne wyniki trafiają do dużego. Koszty spadły o sześćdziesiąt procent. Kontrola wykazała jednak, że w formularzach dotyczących nieruchomości firmowych mały model często się myli i jest przy tym bardzo pewny siebie. Takie błędy nigdy nie trafiały wyżej. Rodzaj formularza jest znany, zanim zacznie się przetwarzanie. Co zmienić?
+
+Formularze nieruchomości firmowych trzeba od razu wysyłać do dużego modelu. Decyduje o tym rodzaj formularza, a nie pewność modelu. Reszta zostaje w kaskadzie, więc większość oszczędności też zostaje.
 
 Poziom wysiłku.
 
-Effort, czyli poziom wysiłku, kontroluje, ile model myśli i jak dokładnie pracuje. Poziomy to niski, średni, wysoki, bardzo wysoki i maksymalny. Wyższy wysiłek oznacza więcej tokenów, więcej czasu i zwykle lepsze wyniki przy trudnych zadaniach. Niższy jest szybszy i tańszy przy prostych.
+Ten sam model może pracować szybko albo dokładnie. Steruje tym poziom wysiłku, po angielsku effort. Ma pięć stopni, od niskiego do maksymalnego. W Claude Code ustawiasz go poleceniem effort, a w API parametrem o tej samej nazwie. Wyższy oznacza więcej myślenia, więcej tokenów i dłuższe czekanie, a przy trudnych zadaniach zwykle lepszy wynik.
 
-W Claude Code ustawiasz go poleceniem effort albo model, w ustawieniach albo osobno dla subagenta lub skilla. Niski wysiłek do szybkich edycji, wyszukiwania i rutynowych zmian. Wysoki do trudnego debugowania, architektury i refaktoryzacji wielu plików.
-
-W API to parametr effort. Na nowych modelach jest główną kontrolą głębokości myślenia. Na przykład na Opusie pięć i pięć domyślny wysiłek jest średni, a myślenia nie da się wyłączyć. Pokrętłem jest właśnie wysiłek.
-
-Zasada: wysiłek to pokrętło jakości, kosztu i opóźnienia. Wybierasz najniższy poziom, który przechodzi ewaluacje dla danego typu zadania, i podnosisz go tylko tam, gdzie mierzalnie pomaga. Jeśli siedemdziesiąt procent ruchu to proste wyszukiwania, które przy niskim wysiłku mają identyczną jakość, kierujesz je na niski wysiłek, a złożone pytania na wysoki. Maksymalny wysiłek wszędzie, bo czas programisty jest drogi, to zła odpowiedź. Tak samo pomylenie wysiłku z temperaturą.
+Poziom dobierasz do rodzaju zadania, a nie do całego systemu. Wyszukiwanie i drobne poprawki dobrze działają na niskim. Trudne szukanie błędów i praca nad architekturą zasługują na wysoki. Jeśli siedemdziesiąt procent pytań to proste sprawdzenia, które na niskim poziomie wypadają tak samo dobrze, tylko pozostałe trzydzieści kierujesz na wyższy. Maksymalny wysiłek wszędzie to zła odpowiedź.
 
 Myślenie.
 
-Thinking, czyli myślenie, to rozumowanie modelu przed odpowiedzią. Na obecnych modelach jest adaptacyjne. Model sam decyduje, ile myśleć, a wysiłek to ukierunkowuje. Stary mechanizm stałego budżetu tokenów myślenia jest przestarzały albo odrzucany na nowych modelach.
+Zanim model odpowie, może najpierw rozważyć problem. To myślenie, po angielsku thinking. Na obecnych modelach jest adaptacyjne, co znaczy, że Claude sam decyduje, ile go potrzeba, a ty wpływasz na to poziomem wysiłku. Na nowszych modelach Opus myślenia nie da się wyłączyć, a domyślny wysiłek jest średni. Dawniej ustawiało się stały budżet tokenów na myślenie. Nowe modele takie ustawienie odrzucają.
 
-Rozliczenie: tokeny myślenia są płatne jak tokeny wyjściowe. Dotyczy to także sytuacji, gdy wyświetlanie myślenia jest pominięte albo streszczone. Ustawienie wyświetlania zmienia to, co widzisz, a nie to, ile płacisz. Przekonanie, że ukryte myślenie jest darmowe, to klasyczna pułapka.
+Dwie rzeczy łatwo tu pomylić. Po pierwsze, myślenie płacisz jak zwykłe tokeny wyjściowe, nawet gdy go nie widzisz. Ukrycie go zmienia wygląd odpowiedzi, a nie rachunek. Po drugie, gdy agent używa narzędzi, jego myśli odsyłasz razem z wynikami, dokładnie w takiej postaci, w jakiej przyszły. Usuwanie ich dla oszczędności psuje ciąg rozumowania i może skończyć się błędem.
 
-Opóźnienie: więcej myślenia oznacza dłuższy czas do pierwszego widocznego tokenu odpowiedzi. Streaming i streszczone myślenie poprawiają odczuwalne opóźnienie.
+Buforowanie promptu.
 
-W pętli z narzędziami bloki myślenia odsyłasz razem z wynikami narzędzi bez zmian. Edytowanie albo usuwanie ich, żeby zaoszczędzić, psuje ciągłość i może skończyć się błędem.
+Model nie pamięta poprzednich żądań. Za każdym razem wysyłasz wszystko od nowa: instrukcje, opisy narzędzi i całą historię. Buforowanie promptu, po angielsku prompt caching, sprawia, że za powtarzający się początek płacisz ułamek ceny. Na większości modeli to jedna dziesiąta, a na najnowszych jeszcze mniej. Zapisanie do bufora kosztuje trochę więcej niż zwykłe wysłanie, więc opłaca się wtedy, gdy ten sam początek wraca. Odczyty z bufora zwykle nie liczą się też do limitu tokenów wejściowych na minutę.
 
-Koszt przepływów z dużą liczbą narzędzi.
+Jest jeden warunek. Początek musi być identyczny co do znaku. Jeśli coś się w nim zmieni, wszystko, co stoi dalej, trzeba przeliczyć od nowa. Dlatego rzeczy stałe idą na początek, a zmienne na koniec. Aktualna godzina wpisana w pierwszym zdaniu promptu wyłącza całą oszczędność. Tak samo działa przypadkowa kolejność narzędzi. Miejsce, do którego system ma zapamiętać prompt, oznaczasz specjalnym znacznikiem, czyli punktem przerwania bufora.
 
-Gdzie uciekają pieniądze. Każda tura wysyła cały kontekst: definicje narzędzi, historię i każdy wcześniejszy wynik narzędzia. Duże wyniki narzędzi i wiele tur mnożą tokeny wejściowe. Agent z dwudziestoma pięcioma turami, wynikami narzędzi po dwadzieścia tysięcy tokenów i czterystoma definicjami narzędzi będzie miał ogromny rachunek, nawet jeśli odpowiedzi końcowe są krótkie.
+Bufor nie żyje wiecznie. Domyślnie znika po pięciu minutach bez użycia. Jeśli pytania przychodzą falami co kwadrans, za każdym razem płacisz za zapis od nowa. Wybierasz wtedy bufor na godzinę. Jego zapis jest droższy, ale przetrwa przerwę między falami.
 
-Dźwignie są następujące.
+Przypadek. Bufor, z którego nikt nie korzysta.
 
-Prompt caching, czyli buforowanie stałego prefiksu: narzędzi, promptu systemowego i wczesnej historii. Prefiks musi być identyczny bajt w bajt. Żadnych znaczników czasu na początku, stała kolejność narzędzi. Odczyt z bufora kosztuje niewielki ułamek ceny wejścia. Kolejność treści ma znaczenie. Jeśli przed sześćdziesięciotysięcznym podręcznikiem wspólnym dla wszystkich stoi imię i rola użytkownika, każdy użytkownik ma inny prefiks i bufor prawie nigdy nie trafia. Wspólna, stabilna treść idzie na początek, z punktem przerwania bufora, a dane zmienne za nim.
+Asystent prawny wysyła każde żądanie w tej samej kolejności. Najpierw krótka instrukcja, potem imię i rola użytkownika, potem podręcznik na sześćdziesiąt tysięcy tokenów, na końcu pytanie. Podręcznik jest dla wszystkich taki sam i zaraz za nim stoi punkt przerwania bufora. Mimo ośmiu tysięcy użytkowników dziennie odczytów z bufora prawie nie ma. Dlaczego?
 
-Tool search, czyli wyszukiwanie narzędzi z odroczonym ładowaniem. Setki definicji nie są wysyłane w każdej turze, tylko ładowane, gdy są potrzebne.
+Winne jest imię, które stoi przed podręcznikiem. Przez nie każdy użytkownik ma inny początek promptu, więc nikt nie korzysta z tego, co zapisano dla poprzedniego. Wystarczy przenieść imię i rolę za punkt przerwania, a na początku zostawić instrukcję i podręcznik.
 
-Przycinanie wyników narzędzi. Tylko potrzebne pola, paginacja, streszczenie. Żadnego zrzucania całych plików albo wielkich obiektów JSON.
+Agent, który za dużo kosztuje.
 
-Programowe wywoływanie narzędzi. Model pisze kod, który wywołuje narzędzia i filtruje wyniki w piaskownicy. Dane pośrednie w ogóle nie trafiają do kontekstu, trafia tylko wynik.
+Wyobraź sobie taki rachunek. Agent wykonuje dwadzieścia pięć kroków, każde narzędzie zwraca dwadzieścia tysięcy tokenów, a definicji narzędzi jest czterysta. Końcowa odpowiedź ma trzy zdania, ale koszt jest ogromny, bo w każdym kroku wędruje cała dotychczasowa historia.
 
-Edycja kontekstu i kompakcja. Czyszczenie starych wyników narzędzi i streszczanie długiej historii.
+Buforowanie pomaga, ale nie rozwiązuje sprawy, bo historia i tak rośnie. Trzeba zmniejszyć to, co krąży. Porządkowanie kontekstu i wyszukiwanie narzędzi, które znasz z rozdziału drugiego, obniżają więc także rachunek. Dochodzą do nich dwa nowe sposoby.
 
-Mniej tur. Lepszy projekt narzędzi, czyli jedno narzędzie, które załatwia zadanie, zamiast pięciu gadatliwych. Równoległe wywołania. Jasne instrukcje.
+Pierwszy to mniej kroków. Jedno narzędzie, które załatwia całą sprawę, jest tańsze niż pięć wywołanych po kolei.
 
-Interfejs wsadowy. Mniej więcej o połowę taniej dla pracy, która nie musi być natychmiast.
-
-Pamiętaj, że samo buforowanie nie załatwi wszystkiego. Odczyt z bufora nie jest darmowy, a duże wyniki narzędzi dalej rosną w historii. Większe okno kontekstu też nie obniża kosztu.
-
-Wszystko mierzysz polem usage na żądanie i na zadanie: tokeny wejściowe, wyjściowe, odczyty i zapisy bufora.
+Drugi to programowe wywoływanie narzędzi, po angielsku programmatic tool calling. Claude pisze krótki program, który sam wywołuje narzędzia i wybiera z wyników to, co potrzebne. Do rozmowy trafia tylko końcowy wynik. Przydaje się to, gdy trzeba przejrzeć tysiące rekordów, a potrzebna jest jedna suma.
 
 Równoległe wywołania narzędzi.
 
-Model może w jednej odpowiedzi poprosić o kilka niezależnych wywołań narzędzi, czyli zwrócić kilka bloków tool use. Twój kod wykonuje je współbieżnie i odsyła wszystkie wyniki w jednej wiadomości użytkownika, po jednym wyniku na każdy identyfikator wywołania.
+Gdy Claude potrzebuje pogody w trzech miastach, może poprosić o wszystkie trzy naraz, w jednej odpowiedzi. Zamiast trzech rund masz jedną, więc jest szybciej i taniej.
 
-Zysk to mniej rund, a więc niższe opóźnienie i mniej ponownego wysyłania kontekstu, czyli niższy koszt.
+Zysk zależy jednak od twojego kodu. Po pierwsze, wywołania trzeba naprawdę uruchomić jednocześnie, a nie jedno po drugim. Po drugie, wszystkie wyniki odsyłasz w jednej wiadomości, każdy z identyfikatorem swojego wywołania. Jeśli odeślesz je osobno, model z czasem przestanie prosić o kilka rzeczy naraz.
 
-Pułapki są trzy. Wykonywanie wywołań po kolei marnuje zysk. Odsyłanie wyników w osobnych wiadomościach oducza model równoległości. Scalenie wyników w jeden tekst bez identyfikatorów wywołań jest błędem, bo wyniki muszą być powiązane z wywołaniami. Wywołań zależnych, gdy jedno potrzebuje wyniku drugiego, nie da się zrównoleglić. Jest też opcja wyłączenia równoległości, gdy potrzebna jest ścisła kolejność.
+Równolegle da się robić tylko rzeczy niezależne. Gdy drugie wywołanie potrzebuje wyniku pierwszego, musi poczekać. Jeśli zależy ci na ścisłej kolejności, równoległość można wyłączyć.
 
-Równoległość zachęcasz krótką instrukcją, żeby niezależne wywołania wykonywać równolegle, i narzędziami, które z założenia są niezależne.
+Strumieniowanie.
 
-Streaming wywołań narzędzi.
+Odpowiedź, która powstaje czterdzieści sekund, może przyjść na dwa sposoby. Albo cała na końcu, po czterdziestu sekundach pustego ekranu, albo słowo po słowie od pierwszej chwili. Ten drugi sposób to strumieniowanie, po angielsku streaming. Praca trwa tyle samo i kosztuje tyle samo, ale użytkownik od razu widzi, że coś się dzieje. Strumieniowanie chroni też długie odpowiedzi przed przekroczeniem limitu czasu połączenia.
 
-Bez streamingu duże wejście narzędzia, na przykład zawartość pliku albo długi dokument, przychodzi dopiero po całkowitym wygenerowaniu. Interfejs wygląda na zamrożony.
+Przypadek. Czterdzieści sekund ciszy.
 
-Streaming wysyła zdarzenia w miarę generowania tokenów: przyrosty tekstu i fragmenty wejścia narzędzia w formacie JSON. Opcja eager input streaming na narzędziu sprawia, że wejście jest strumieniowane bez buforowania po stronie serwera.
+Narzędzie dla prawników pisze notatki przez około czterdzieści sekund. Co czwarty użytkownik traci cierpliwość, przerywa i wysyła prośbę jeszcze raz, a firma płaci podwójnie. Notatek nie można skrócić ani pogorszyć, a wybór modelu jest zamknięty. Co zostaje?
 
-Obowiązki klienta są trzy. Pokazujesz postęp wcześnie, ale nie uruchamiasz narzędzia, dopóki jego wejście nie jest kompletne. Częściowy JSON parsujesz tolerancyjnie tylko do wyświetlania, a końcowe wejście walidujesz ze schematem. Sprawdzasz powód zakończenia. Jeśli odpowiedź została ucięta przez limit tokenów, wejście narzędzia może być niekompletne, a tolerancyjny parser może po cichu zwrócić niepełny obiekt. Wtedy nie wykonujesz narzędzia, tylko ponawiasz z większym limitem.
+Zostaje strumieniowanie. Użytkownik zaczyna czytać po kilku sekundach i przestaje klikać. Samo strumieniowanie nie obniża ceny odpowiedzi, ale tutaj znikają podwójne żądania. Zwróć uwagę, jak scenariusz po kolei zamyka inne drogi: długość, jakość i model.
 
-Streaming poprawia odczuwalne opóźnienie, czyli czas do pierwszego tokenu i widoczny postęp. Nie zmienia liczby tokenów ani kosztu. Służy też do unikania timeoutów przy długich odpowiedziach. Jeśli użytkownicy anulują i wysyłają ponownie żądanie, bo przez czterdzieści sekund nic nie widzą, streaming rozwiązuje problem, a przy okazji usuwa zdublowany koszt anulowanych żądań.
+Strumieniować można także argumenty narzędzia, na przykład treść długiego pliku, który agent właśnie zapisuje. Służy do tego opcja o nazwie eager input streaming. Obowiązuje wtedy ważna zasada: pokazuj postęp od razu, ale narzędzie uruchom dopiero wtedy, gdy masz komplet danych. Odpowiedź mogła przecież zostać ucięta przez limit tokenów. Sprawdzasz więc powód zakończenia i zgodność ze schematem. Jeśli czegoś brakuje, powtarzasz żądanie z większym limitem.
 
-Opóźnienie: kolejność dźwigni.
+Od czego zacząć przyspieszanie.
 
-Fast mode, czyli tryb szybki, tam gdzie jest dostępny, daje szybsze generowanie z tego samego modelu za wyższą cenę. To szybkość kupiona za pieniądze, a nie za jakość. Do nocnych zadań wsadowych nie ma sensu. Tam lepszy jest interfejs wsadowy.
+Gdy system jest za wolny, zaczynaj od zmian, które nie mogą zaszkodzić jakości. Są to buforowanie i strumieniowanie. Potem popraw samą pracę: równoległe wywołania, mniej kroków, krótsze odpowiedzi. Dopiero na końcu sięgaj po kompromisy, czyli niższy poziom wysiłku albo mniejszy model.
 
-Dźwignie opóźnienia porządkujesz według ryzyka. Najpierw ustawienia, które nie zmieniają jakości: buforowanie, streaming, sposób wyświetlania myślenia. Potem zmiany pętli i wyjścia: równoległe wywołania, mniej tur, krótsze odpowiedzi. Na końcu kompromisy: niższy wysiłek, mniejszy model, tryb szybki. Każdą zmianę sprawdza ewaluacja. Zaczynanie od mniejszego modelu, gdy problemem jest odczuwalne opóźnienie przy dobrej jakości, to zła kolejność.
+Na niektórych modelach działa też tryb szybki, po angielsku fast mode. Ten sam model pisze wtedy szybciej, ale za wyższą cenę. Kupujesz czas, a nie jakość. W nocnych zadaniach nie ma to sensu, bo nikt na nie nie czeka i lepiej pasuje do nich tańsze przetwarzanie wsadowe.
 
-Metryki to czas do pierwszego tokenu, łączny czas zadania, koszt udanego zadania, odsetek trafień w bufor i liczba tur na zadanie. Sukces to niższy koszt przy utrzymanej jakości. Rachunek niższy o czterdzieści pięć procent nie jest sukcesem, dopóki nie sprawdzisz, czy zadania dalej się udają.
+Limity dla klientów.
 
-Budżety klientów.
+Ostatni temat dotyczy firm, które sprzedają dostęp do AI swoim klientom.
 
-W platformach sprzedających dostęp do AI z limitem na klienta schemat sprawdź licznik, potem zaktualizuj przepuszcza równoległe żądania, które wszystkie przechodzą sprawdzenie, zanim którekolwiek zaktualizuje licznik. Poprawny schemat to atomowa rezerwacja szacowanego maksymalnego zużycia przed żądaniem i rozliczenie faktycznego zużycia po nim. A żeby uzgodnić zużycie klientów z rachunkiem dostawcy, każdy klient dostaje osobny klucz albo workspace.
+Przypadek. Limity, które przeciekają.
 
-Część druga. Pułapki.
+Platforma sprzedaje raporty z miesięcznym limitem tokenów. Przed każdym żądaniem sprawdza licznik, a po nim dopisuje zużycie. Mimo to klienci, którzy wysyłają wiele żądań naraz, przekraczają limit nawet o czterdzieści procent. Drugi kłopot mają finanse. Wszyscy klienci korzystają z jednego klucza, więc nie da się porównać ich zużycia z rachunkiem. Jakie dwie zmiany są potrzebne?
 
-Pierwsza pułapka: wybór najtańszego modelu na oko, bez ewaluacji.
+Zacznijmy od licznika. Dziesięć żądań wysłanych w tej samej chwili widzi ten sam stan i każde uznaje, że miejsce jeszcze jest. Dlatego największe możliwe zużycie trzeba zarezerwować przed żądaniem, jedną niepodzielną operacją, a po odpowiedzi rozliczyć różnicę. Drugi kłopot rozwiązuje osobny klucz albo obszar roboczy dla każdego klienta. Raport dostawcy pokaże wtedy, ile zużył każdy z nich.
 
-Druga pułapka: liczenie ceny za token zamiast kosztu udanego zadania.
+Na koniec rozdziału.
 
-Trzecia pułapka: maksymalny wysiłek wszędzie dla jakości.
-
-Czwarta pułapka: przekonanie, że ukryte myślenie jest darmowe, albo stały budżet tokenów myślenia na nowych modelach.
-
-Piąta pułapka: usuwanie bloków myślenia z historii, żeby oszczędzić.
-
-Szósta pułapka: znacznik czasu albo dane użytkownika na początku promptu, przed treścią wspólną, oraz zmienna kolejność narzędzi.
-
-Siódma pułapka: wykonywanie równoległych wywołań po kolei albo odsyłanie wyników w osobnych wiadomościach.
-
-Ósma pułapka: uruchamianie narzędzia na częściowym JSON ze streamingu.
-
-Dziewiąta pułapka: streaming jako sposób na obniżenie rachunku.
-
-Dziesiąta pułapka: tryb szybki do nocnych zadań wsadowych.
-
-Jedenasta pułapka: kaskada modeli w kategorii, w której mały model myli się pewnie.
-
-Jak rozpoznać typ pytania. Który model, koszt i jakość kierują do ewaluacji, kosztu udanego zadania i routingu. Proste kontra trudne zadania i mniej myślenia kierują do wysiłku dobranego do zadania. Koszt myślenia i ukryte rozumowanie kierują do zasady, że myślenie jest płatne jak wyjście i sterowane wysiłkiem. Dużo tur, duże wyniki narzędzi, setki narzędzi kierują do buforowania, wyszukiwania narzędzi, przycinania i programowego wywoływania. Kilka niezależnych wywołań i opóźnienie kierują do współbieżnego wykonania i jednej wiadomości z wynikami. Zamrożony interfejs i anulowania kierują do streamingu.
-
-Część trzecia. Scenariusze.
-
-Scenariusz pierwszy. Kaskada, która nie eskaluje.
-
-Ubezpieczyciel przetwarza pięćdziesiąt tysięcy formularzy szkód dziennie. Zbudował kaskadę: mały model wyciąga pola, a tylko wyniki z niską pewnością trafiają do większego modelu. Koszty spadły o sześćdziesiąt procent. Audyty wykazały jednak, że błędy małego modelu na złożonych formularzach komercyjnych nieruchomości były zgłaszane z wysoką pewnością, więc nigdy nie eskalowały. Kategoria formularza jest znana przed ekstrakcją.
-
-Poprawna odpowiedź: formularze komercyjnych nieruchomości od razu do większego modelu, według kategorii, a kaskada dla pozostałych. Oszczędności zostają, a kategoria, w której mały model jest pewny siebie i w błędzie, przestaje od niego zależeć.
-
-Scenariusz drugi. Bufor, który nie trafia.
-
-Asystent zgodności z przepisami wysyła każde żądanie w kolejności: krótki prompt systemowy, imię i rola użytkownika, sześćdziesięciotysięczny podręcznik regulacyjny identyczny dla wszystkich, a na końcu pytanie. Buforowanie jest włączone z punktem przerwania po podręczniku, ale odczyty z bufora są bliskie zera przy ośmiu tysiącach użytkowników dziennie.
-
-Poprawna odpowiedź: prompt systemowy i podręcznik na początek, z punktem przerwania bufora, a imię i rolę użytkownika za niego. Trafienie w bufor wymaga identycznego prefiksu aż do punktu przerwania. Dane użytkownika przed podręcznikiem sprawiały, że każdy miał własny, prawie nigdy nieużywany ponownie bufor.
-
-Scenariusz trzeci. Czterdzieści sekund ciszy.
-
-Narzędzie do badań prawnych generuje notatki średnio po tysiąc pięćset słów, co trwa około czterdziestu sekund. Dwadzieścia pięć procent użytkowników anuluje i wysyła ponownie, zanim notatka się pojawi, co podwaja koszt tych żądań. Długości i jakości notatek nie można zmniejszyć, a wybór modelu jest ustalony.
-
-Poprawna odpowiedź: streaming odpowiedzi, żeby użytkownicy zaczynali czytać po kilku sekundach. Zwróć uwagę, jak treść pytania zamyka inne drogi: długość, jakość i model są zablokowane. Zostaje odczuwalne opóźnienie.
-
-Scenariusz czwarty. Limity, które przeciekają.
-
-Platforma sprzedaje generowanie raportów z miesięcznym limitem tokenów na klienta. Limit sprawdza się przed każdym żądaniem i aktualizuje po nim, ale klienci wysyłający wiele żądań naraz przekraczają limit o dwadzieścia do czterdziestu procent. Do tego finanse nie mogą uzgodnić zużycia klientów z rachunkiem dostawcy, bo wszyscy dzielą jeden klucz API.
-
-To pytanie typu zaznacz dwie odpowiedzi. Pierwsza zmiana: atomowa rezerwacja szacowanego maksymalnego zużycia przed żądaniem i rozliczenie faktycznego po nim. Druga zmiana: osobny klucz albo workspace dla każdego klienta i uzgadnianie z raportami zużycia dostawcy według klucza.
-
-Część czwarta. Powtórka.
-
-Model wybierasz ewaluacją na swoim zadaniu. Zaczynasz od mocnego, schodzisz do tańszych i zostawiasz najtańszą konfigurację, która przechodzi próg. Liczysz koszt udanego zadania. Tokeny wyjściowe są około pięć razy droższe od wejściowych. Routing kieruje łatwe przypadki do małego modelu, trudne do dużego.
-
-Wysiłek to pokrętło jakości, kosztu i opóźnienia. Najniższy poziom, który przechodzi ewaluacje, dla każdego typu zadania osobno.
-
-Myślenie jest adaptacyjne i płatne jak wyjście, nawet gdy jest ukryte. Bloki myślenia odsyłasz w pętli narzędzi bez zmian.
-
-Koszt przepływów z narzędziami obniżasz buforowaniem stabilnego prefiksu, wyszukiwaniem narzędzi, przycinaniem wyników, programowym wywoływaniem, edycją kontekstu, mniejszą liczbą tur i wsadami.
-
-Równoległe wywołania wykonujesz współbieżnie i odsyłasz w jednej wiadomości.
-
-Streaming poprawia odczuwalne opóźnienie, a nie koszt. Narzędzia nie uruchamiasz na częściowym wejściu. Dźwignie opóźnienia stosujesz od najmniej ryzykownych, a każdą zmianę sprawdzasz ewaluacją.
+W pytaniach o koszt i szybkość najpierw ustal, co dokładnie boli: cena, całkowity czas czy samo czekanie na pierwsze słowa. Każdy z tych problemów ma inne rozwiązanie. Potem wybierz najmniej ryzykowne z tych, które scenariusz dopuszcza. Materiał mamy już za sobą. Został krótki rozdział o tym, jak czytać pytania.

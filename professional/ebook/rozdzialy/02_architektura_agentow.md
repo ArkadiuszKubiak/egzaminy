@@ -1,147 +1,121 @@
-# Rozdział drugi. Zaawansowana architektura agentów i orkiestracja
+# Rozdział drugi. Architektura agentów
 
-To najobszerniejsza domena w ścieżce Professional, więc na egzaminie należy spodziewać się wielu pytań z tego obszaru. Rozdział odpowiada na pytanie: jak projektować systemy agentowe, które są trwałe, przewidywalne i rozwijają się na podstawie dowodów z produkcji, a nie przeczucia. Omówimy subagentów, mechanikę narzędzi, agentów zarządzanych, zarządzanie kontekstem, skille i pluginy.
+To najobszerniejsza dziedzina w kursie Professional, więc spodziewaj się z niej wielu pytań. Zaczniemy od decyzji, czy agent jest w ogóle potrzebny. Potem zobaczysz, jak dzielić pracę między agentów, jak dbać o ich pamięć roboczą i jak przekazywać im wiedzę zespołu.
 
-## Część pierwsza. Wykład
+## Trzy poziomy złożoności
 
-### Najpierw najprostsze rozwiązanie
+Najprostszy poziom to jedno wywołanie modelu: pytanie i odpowiedź. Na drugim poziomie kod wywołuje model kilka razy w ustalonej kolejności. Taki przepływ nazywa się po angielsku workflow, a kolejnością rządzi w nim twój program. Na trzecim poziomie jest agent. Tam model sam wybiera kolejne kroki i narzędzia, aż uzna, że skończył.
 
-Zanim przejdziemy do subagentów, jedna zasada, która rozstrzyga wiele pytań. Są trzy poziomy złożoności. Pojedyncze wywołanie modelu. Workflow, czyli przepływ pracy sterowany kodem, w którym kod wywołuje model krok po kroku w ustalonej kolejności. I agent, czyli model, który sam wybiera kolejne kroki i narzędzia w pętli.
+Różnica sprowadza się do pytania, kto decyduje o następnym kroku. Jeśli kroki są znane z góry, decyduje kod i wystarczy przepływ. Jeśli drogi nie da się przewidzieć, na przykład przy szukaniu błędu w programie, potrzebujesz agenta.
 
-Workflow pasuje do zadań, których kroki są znane z góry. Agent pasuje do zadań otwartych, w których nie da się z góry przewidzieć ścieżki. Jeśli proces ma ustaloną kolejność, na przykład wynikającą z polityki albo przepisów, to agent, który sam planuje kolejne kroki, dodaje tylko koszt i zmienność. Złożoność dodajesz wtedy, gdy ślady działania i ewaluacje pokazują konkretne wąskie gardło: przepełniony kontekst, za długi czas albo potrzebę specjalizacji. Nie dodajesz jej na zapas, żeby system był skalowalny.
+Zawsze zaczynasz od najprostszego poziomu. Na wyższy przechodzisz dopiero wtedy, gdy pomiar pokazuje konkretny powód. Odpowiedź, która dodaje kolejnych agentów na zapas, żeby system był skalowalny, jest zwykle błędna.
 
-### Subagenci
+### Przypadek. Autonomiczny agent w szpitalu
 
-Subagent to osobna instancja Claude z własnym oknem kontekstu, własnym promptem systemowym, ograniczonym zestawem narzędzi i opcjonalnie własnym modelem. Rodzic, czyli orkiestrator, deleguje zadanie. Subagent pracuje w izolacji i zwraca tylko skondensowany wynik. W Claude Code subagentów definiuje się jako pliki Markdown z nagłówkiem zawierającym nazwę, opis, listę narzędzi i model, a pod nagłówkiem jest prompt systemowy. Pliki leżą w katalogu agentów projektu albo użytkownika.
+Sieć szpitali używa agenta do sprawdzania wypisów. Agent upewnia się, że wypis zawiera leki, alergie, wizyty kontrolne i zalecenia, a potem porównuje dane z dokumentacją medyczną. Przepisy wewnętrzne wymagają tych samych kontroli w tej samej kolejności dla każdego pacjenta. Agent robi je poprawnie, ale za każdym razem w innej kolejności. Do tego sześćdziesiąt procent tokenów zużywa na zastanawianie się, którą kontrolę zrobić następną. Co zmienić w tej architekturze?
 
-Po co są subagenci. Po pierwsze izolacja kontekstu. Przeglądanie dziesiątek plików, czytanie logów czy wyszukiwanie odbywa się w kontekście subagenta, a główna rozmowa zostaje czysta. Rodzic widzi wniosek, a nie zrzuty plików. Po drugie równoległość. Niezależne zadania biegną jednocześnie, co skraca czas. Po trzecie specjalizacja. Każda rola ma skupiony prompt i minimalne narzędzia, na przykład recenzent tylko do odczytu. Po czwarte koszt. Do zadań polegających głównie na czytaniu można użyć tańszego modelu.
+Kroki są znane z góry, więc agent nie ma tu o czym decydować. Kolejnością powinien rządzić kod aplikacji. Wywołuje Claude osobno dla każdej kontroli i sprawdza wynik, zanim przejdzie dalej. Dopisanie kolejności do promptu agenta byłoby tylko prośbą, a dodanie agenta nadzorującego jeszcze podniosłoby koszt.
 
-Subagenci mają też koszty. Każdy startuje na zimno i musi od nowa zbudować kontekst, który rodzic już ma. Systemy wieloagentowe zużywają łącznie kilka razy więcej tokenów niż pojedynczy agent. Koordynacja wprowadza nowe sposoby awarii: zdublowaną pracę, sprzeczne edycje i szczegóły zgubione w podsumowaniach.
+## Po co są subagenci
 
-Dobry subagent ma cztery cechy. Pierwsza: opis, który mówi, kiedy go użyć, a czasem także kiedy go nie używać. To na podstawie opisu model decyduje o automatycznym delegowaniu. Opis w stylu pomocny recenzent nie mówi nic, więc model prawie nigdy go nie wybierze. Druga: minimalne narzędzia. Recenzent kodu dostaje czytanie i wyszukiwanie, a nie edycję i powłokę. Trzecia: kontrakt wyjścia. Subagent wie, co ma zwrócić, w jakim formacie i jak długo, z jakimi dowodami, na przykład ze ścieżkami plików i numerami linii. Czwarta: samowystarczalny brief przy wywołaniu. Subagent nie widzi rozmowy rodzica, więc wiadomość z zadaniem musi zawierać cel, potrzebny kontekst, ograniczenia, definicję ukończenia i oczekiwany format. Brief w stylu kontynuuj zadanie jest bezużyteczny. Z drugiej strony brief nie powinien być całą historią rozmowy, bo wtedy subagent wciąga do oceny rzeczy, które do zadania nie należą.
+Subagent to osobny agent, któremu główny agent zleca fragment pracy. Ma własny prompt, własne narzędzia i własny kontekst, czyli własną pamięć roboczą. Pracuje na osobności, a na koniec oddaje krótki wynik.
 
-Kiedy używać subagentów. Do pracy szerokiej, dającej się zrównoleglić, polegającej głównie na czytaniu albo łatwej do odizolowania. Kiedy ich unikać. Przy małych zadaniach, które rodzic zrobi w kilku wywołaniach narzędzi. Przy ściśle powiązanych, sekwencyjnych edycjach tych samych plików. I wtedy, gdy rodzic i tak potrzebuje surowych szczegółów.
+Z takiego podziału są cztery korzyści. Po pierwsze, główna rozmowa zostaje czysta. Subagent może przeczytać pięćdziesiąt plików, a główny agent zobaczy tylko wniosek. Po drugie, niezależne zadania biegną równolegle i całość trwa krócej. Po trzecie, każdy subagent może się specjalizować, na przykład w recenzowaniu kodu. Po czwarte, proste czytanie można oddać tańszemu modelowi.
 
-Typowe wzorce orkiestracji to orkiestrator i wykonawcy, gdzie lider planuje, wykonawcy realizują, a lider łączy wyniki. Dalej rozgałęzienie i scalenie, czyli równoległe badanie i połączenie wniosków. Potok, w którym wynik jednego etapu zasila następny. I subagent weryfikujący, który niezależnie sprawdza pracę głównego agenta. Hierarchie trzymaj płytkie, a wyniki zwięzłe.
+Jest też cena. Subagent zaczyna bez wiedzy o tym, co już ustalono, więc musi ją zbudować od zera. System z wieloma agentami zużywa kilka razy więcej tokenów niż jeden agent. Pojawiają się też nowe rodzaje błędów, takie jak podwójnie wykonana praca albo szczegół zgubiony w podsumowaniu.
 
-### Mechanika narzędzi
+Subagenci pasują więc do pracy szerokiej i niezależnej, takiej jak przeszukanie wielu źródeł. Nie pasują do drobnych zadań, które główny agent zrobi sam w kilku krokach. Nie pasują też do zmian, które mocno od siebie zależą.
 
-Narzędzie definiujesz nazwą, opisem i schematem wejścia w formacie JSON Schema. Gdy Claude chce użyć narzędzia, zwraca blok tool use, a powód zakończenia brzmi tool use. Twój kod wykonuje narzędzie i w następnej wiadomości użytkownika odsyła blok tool result z tym samym identyfikatorem. Pętla trwa, aż model zakończy turę.
+### Przypadek. Pięciu subagentów i jeden interfejs
 
-Dwie zasady, o które egzamin lubi pytać. Jeśli model wywołał kilka narzędzi równolegle, wszystkie wyniki odsyłasz w jednej wiadomości. Jeśli narzędzie zawiodło, nie pomijasz go. Odsyłasz wynik oznaczony jako błąd, z opisem, co się stało. Gdy pominiesz nieudane wywołanie, model nie wie, co zaszło, i zaczyna zgadywać albo ponawiać.
+Zespół z branży płatniczej chce zmienić wspólny interfejs i dwanaście miejsc, które z niego korzystają. Planuje uruchomić pięciu subagentów, żeby każdy zmienił część plików. W próbie każdy z nich inaczej wyobraził sobie nowy interfejs. Główny agent długo godził ich zmiany, a kod i tak się nie skompilował. Zespołowi zależy na koszcie. Jak podzielić tę pracę?
 
-Opcja strict, czyli tryb ścisły, gwarantuje, że wejście narzędzia jest zgodne ze schematem. Na najnowszych modelach wymuszony wybór narzędzia, czyli tool choice ustawiony na dowolne albo konkretne narzędzie, zwraca błąd. Model prowadzi się więc dobrym opisem i instrukcją albo używa ustrukturyzowanego wyjścia. Wejścia narzędzi zawsze parsujesz jako JSON, nigdy przez dopasowywanie tekstu.
+Najlepiej wcale jej nie dzielić. Jeden agent wprowadza zmiany po kolei. Każda poprawka zależy tu od tej samej decyzji, więc musi ją mieć w głowie jeden wykonawca. Przy okazji zużyje kilka razy mniej tokenów.
 
-Narzędzia klienckie wykonuje twój kod. Narzędzia serwerowe, takie jak wyszukiwanie w sieci, pobieranie stron czy wykonywanie kodu, działają na infrastrukturze Anthropic. Tool Runner w SDK automatyzuje pętlę dla twoich narzędzi. Ręczna pętla jest lepsza, gdy potrzebujesz akceptacji, własnego logowania albo warunkowego wykonania.
+## Jak przygotować dobrego subagenta
 
-Gdy narzędzi jest bardzo dużo, ich definicje zapychają kontekst. Wtedy używasz tool search, czyli wyszukiwania narzędzi: rzadko używane narzędzia oznaczasz do odroczonego ładowania, a model wyszukuje je, gdy są potrzebne. Programowe wywoływanie narzędzi pozwala z kolei Claude wywoływać narzędzia z kodu i trzymać wyniki pośrednie poza kontekstem.
+O tym, czy subagent się sprawdzi, decydują cztery rzeczy.
 
-### Agenci zarządzani
+Pierwsza to opis. Na jego podstawie główny agent decyduje, komu oddać zadanie. Opis musi więc mówić, kiedy użyć tego subagenta. Zdanie „pomocny recenzent” nic nie wyjaśnia, dlatego taki subagent nigdy nie dostanie pracy.
 
-Managed Agents to agenci hostowani przez Anthropic. Anthropic uruchamia pętlę agenta i osobny kontener piaskownicy dla każdej sesji, z powłoką, operacjami na plikach i wykonywaniem kodu. Raz tworzysz trwałego, wersjonowanego agenta z modelem, promptem, narzędziami, skillami i serwerami MCP. Potem uruchamiasz sesje, które się do niego odwołują. Sesja strumieniuje zdarzenia, a ty wysyłasz wiadomości użytkownika i wyniki własnych narzędzi.
+Druga to narzędzia. Dajesz tylko te, które są konieczne. Recenzent kodu czyta i wyszukuje, ale nie potrzebuje prawa do edycji.
 
-Ważna zasada: agenta nie tworzy się przy każdym żądaniu. Tworzy się go raz, jako wersjonowaną definicję, najlepiej z pliku w repozytorium. Tworzenie agenta w ścieżce żądania to błąd, który egzamin podsuwa jako jedną z odpowiedzi.
+Trzecia to kształt wyniku. Subagent musi wiedzieć, co ma oddać, jak długi ma być wynik i jakie dowody dołączyć, na przykład nazwę pliku i numer linii.
 
-Mechanizmy kontroli w agentach zarządzanych są ważne na egzaminie. Polityki uprawnień dla każdego narzędzia: zawsze zezwalaj, zawsze pytaj albo automatycznie. Sieć środowiska w trybie ograniczonym, z listą dozwolonych hostów. Vault, czyli sejf poświadczeń: sekret jest podstawiany dopiero przy wyjściu ruchu na zewnątrz, a piaskownica widzi tylko znacznik zastępczy. Model nigdy nie widzi prawdziwego sekretu. Budżety sesji, czyli twarde limity kosztu. Magazyny pamięci. Zaplanowane uruchomienia sterowane harmonogramem. Ocena wyników, w której oceniający iteruje agenta względem rubryki. I przepływy wieloagentowe z liderem i tańszymi wykonawcami.
+Czwarta to samo zlecenie. Subagent nie widzi rozmowy, z której przychodzi zadanie. Zlecenie musi więc zawierać cel, potrzebne informacje, ograniczenia i warunek ukończenia. Polecenie „kontynuuj zadanie” jest bezużyteczne. Druga skrajność, czyli przekazanie całej historii rozmowy, też szkodzi, co pokazuje następny przypadek.
 
-Kiedy wybrać agentów zarządzanych, a kiedy własną pętlę. Agenci zarządzani są domyślnym wyborem, gdy nie chcesz sam utrzymywać pętli i piaskownicy, zwłaszcza przy małym zespole i długich zadaniach. Własną pętlę na Messages API albo w Agent SDK wybierasz, gdy musisz uruchamiać obliczenia na własnej infrastrukturze, potrzebujesz wymogów takich jak brak przechowywania danych albo zgodność medyczna, albo pracujesz na platformie, gdzie agenci zarządzani nie są dostępni.
+W Claude Code, czyli w agencie programistycznym od Anthropic, subagenta zapisujesz jako plik tekstowy w repozytorium. Na górze pliku są nazwa, opis, narzędzia i model, a pod spodem prompt.
 
-### Zarządzanie kontekstem
+### Przypadek. Subagent, który wie za dużo
 
-Kontekst to budżet. Prompt systemowy, definicje narzędzi, historia, wyniki narzędzi i myślenie dzielą to samo okno. Więcej kontekstu oznacza większy koszt, większe opóźnienie i rozmytą uwagę modelu. To zjawisko nazywa się context rot, czyli psucie się kontekstu. Długie pętle agentowe bardzo szybko gromadzą wyniki narzędzi.
+Asystent w dziale kadr rozmawia z nowymi pracownikami, a potem zleca subagentowi sprawdzenie ich dokumentów. Jako zlecenie przekazuje całą dotychczasową rozmowę. W siedmiu procentach raportów subagent wpisuje do ryzyk uwagi z negocjacji wynagrodzenia, które z dokumentami nie mają nic wspólnego. Jego prompt już teraz każe oceniać wyłącznie dokumenty. Jak to naprawić?
 
-Każda tura wysyła całą historię od nowa, więc koszt wejścia rośnie z każdą turą. Prompt caching, czyli buforowanie promptu, sprawia, że stały prefiks jest tani, bo odczyt z bufora kosztuje około jednej dziesiątej zwykłej ceny. Jednak każda zmiana na początku kontekstu unieważnia bufor od tego miejsca. Dlatego dynamiczne dane, takie jak aktualny czas czy identyfikator żądania, nie powinny stać na początku promptu systemowego.
+Kolejne zdanie w prompcie nie pomoże, bo model ocenia to, co widzi. Trzeba zmienić to, co dostaje. Zlecenie powinno zawierać tylko numery dokumentów, listę kontroli i pola do sprawdzenia. Historia rozmowy w ogóle nie powinna do niego trafić.
 
-Techniki zarządzania kontekstem są następujące. Wyniki narzędzi mają być krótkie i treściwe: paginowane, przefiltrowane, przycięte z notatką, że coś pominięto. Stare wyniki narzędzi usuwasz mechanizmem context editing, czyli edycji kontekstu. Historię streszczasz kompakcją po stronie serwera albo poleceniem kompakcji w Claude Code. Trwałe ustalenia zapisujesz poza kontekstem, w plikach notatek, w pamięci albo w liście zadań, i wczytujesz je ponownie, gdy są potrzebne. Eksplorację wysyłasz do subagentów. Zamiast ładować wszystkie definicje narzędzi, używasz wyszukiwania narzędzi.
+## Jak agenci współpracują
 
-Czyszczenie i kompakcja mają swój koszt, bo zmieniają prefiks i tracą trafienia w buforze. Stosuje się je wtedy, gdy zysk z mniejszego promptu jest większy. Po kompakcji warto przypomnieć modelowi cel.
+Najczęstszy układ to kierownik i wykonawcy. Główny agent, po angielsku orchestrator, planuje pracę, rozdziela ją i łączy wyniki. Odmianą tego układu jest rozgałęzienie, w którym kilku subagentów bada równolegle różne źródła. W potoku praca idzie po kolei, a wynik jednego etapu trafia do następnego. Osobną rolą jest agent sprawdzający, który ocenia pracę innego agenta i nie zna jego toku myślenia.
 
-W długich zadaniach, które mogą zostać przerwane, sama rozmowa nie jest wiarygodnym zapisem postępu. Postęp trzymasz w zewnętrznym rejestrze, do którego zapisujesz stan przed każdym efektem ubocznym i po nim. Wznowiony przebieg czyta rejestr i uzgadnia go z faktycznym stanem systemu źródłowego.
+Niezależnie od układu trzymaj hierarchię płytką. Każdy dodatkowy poziom to kolejne podsumowanie, w którym coś może zginąć.
 
-### Skille
+## Jak działa wywołanie narzędzia
 
-Skill to katalog z plikiem SKILL, który ma nagłówek z nazwą i opisem, a pod nim instrukcje. Do tego opcjonalne skrypty, szablony i pliki referencyjne. Skille działają na zasadzie progressive disclosure, czyli stopniowego ujawniania. Na starcie model widzi tylko nazwę i opis. Treść wczytuje dopiero wtedy, gdy skill pasuje do zadania, a dołączone pliki dopiero wtedy, gdy są potrzebne. Dzięki temu wiele skilli kosztuje bardzo mało kontekstu.
+Narzędzie opisujesz nazwą, opisem i schematem danych wejściowych. Gdy Claude chce go użyć, odpowiedź kończy się powodem tool use i zawiera nazwę narzędzia oraz argumenty. Model sam niczego nie uruchamia. Robi to twój kod, a potem odsyła wynik z tym samym identyfikatorem. Claude czyta wynik i decyduje, co dalej. Ta pętla trwa, aż model uzna zadanie za skończone.
 
-Opis jest wyzwalaczem. Musi mówić, co skill robi i kiedy go użyć, najlepiej z konkretnymi frazami i typami plików. Niejasny opis oznacza, że skill nigdy się nie uruchomi albo uruchomi się przy złych zadaniach.
+Co zrobić, gdy narzędzie zawiedzie? Odsyłasz wynik oznaczony jako błąd i opisujesz, co się stało. Jeśli po cichu pominiesz nieudane wywołanie, model zacznie zgadywać.
 
-Skille zapisują wiedzę instytucjonalną, czyli to, jak twoja organizacja robi różne rzeczy: listę kontrolną wydania, zasady marki, procedurę incydentu, konwencje danych, osobliwości wewnętrznego API. Zapisujesz to raz, wersjonujesz, przeglądasz, a każdy agent i każda osoba może z tego korzystać. Kroki deterministyczne umieszczasz w dołączonych skryptach, a nie w opisie słownym.
+Argumenty zawsze odczytujesz jako dane w formacie JSON, a nie przez szukanie tekstu. Możesz też włączyć tryb ścisły, po angielsku strict, który gwarantuje, że argumenty pasują do schematu.
 
-Skille można trzymać osobiście u użytkownika, w projekcie w repozytorium, w pluginach dystrybuowanych przez marketplace albo udostępniać przez Skills API dla Claude API i agentów zarządzanych. Wspólne skille potrzebują właściciela, wersjonowania i przeglądu zmian, tak jak kod.
+Pętli nie musisz pisać samodzielnie. Oficjalna biblioteka ma do tego gotowy element o nazwie tool runner. Własna pętla przydaje się wtedy, gdy przed wykonaniem narzędzia potrzebujesz zgody człowieka albo chcesz zapisywać własne logi.
 
-Walidacja skilla przed dystrybucją obejmuje cztery rzeczy. Poprawną strukturę, czyli prawidłowy nagłówek z nazwą i opisem oraz istnienie plików, do których skill się odwołuje. Testy wyzwalania: prośby, które powinny go uruchomić, i prośby, które nie powinny. Ewaluacje wyników na reprezentatywnych zadaniach. I bezpieczeństwo skryptów: żadnych sekretów, minimalne uprawnienia. Po zmianie modelu walidację powtarzasz.
+A co, jeśli narzędzi są setki? Same ich opisy zajmują wtedy większość kontekstu. Rozwiązaniem jest wyszukiwanie narzędzi, po angielsku tool search. Większość definicji oznaczasz jako ładowane na żądanie, a model odnajduje je dopiero wtedy, gdy są potrzebne.
 
-Częsta zła odpowiedź na egzaminie brzmi: wklej cały proces do pliku CLAUDE. Taki plik jest wczytywany w każdej sesji, więc zajmuje kontekst nawet wtedy, gdy proces nie jest potrzebny. Skill ładuje się tylko wtedy, gdy pasuje.
+## Kontekst to budżet
 
-### Pluginy
+Kontekst to wszystko, co model widzi w danej chwili: instrukcje, opisy narzędzi, historia rozmowy, wyniki i jego własne myślenie. Wszystko to dzieli jedno okno. Długo pracujący agent zapełnia je szybko, głównie wynikami narzędzi.
 
-Plugin to paczka dla Claude Code, która może zawierać skille, polecenia, subagentów, hooki i konfiguracje serwerów MCP, opisana manifestem. Pluginy instaluje się z marketplace'ów, czyli repozytoriów z manifestem marketplace. Jedna instalacja daje całemu zespołowi spójny zestaw: te same skille, tych samych recenzentów, te same hooki i serwery MCP. Aktualizacje wersji trafiają do wszystkich.
+Przepełniony kontekst szkodzi, jeszcze zanim skończy się miejsce. Model gubi ważne szczegóły wśród nieważnych. To zjawisko nazywa się po angielsku context rot, czyli psucie się kontekstu. Większe okno go nie leczy, bo przybywa miejsca na śmieci, a nie uwagi.
 
-Zarządzanie pluginami należy do administratorów. Ustawienia zarządzane centralnie ograniczają, które marketplace'y i pluginy są dozwolone. Hooki i serwery MCP z pluginów przechodzą przegląd przed zatwierdzeniem, bo uruchamiają kod z uprawnieniami użytkownika i mają dostęp do danych. Wersje się przypina i waliduje przed publikacją.
+Masz kilka sposobów, żeby utrzymać porządek. Najpierw pilnujesz, co w ogóle wchodzi: narzędzie zwraca krótki wynik, a gdy coś pominęło, mówi o tym wprost. Potem usuwasz z historii stare wyniki, których nikt już nie potrzebuje. Służy do tego mechanizm o nazwie context editing. Gdy to nie wystarcza, zastępujesz długą historię streszczeniem, co nazywa się kompakcją. Po niej warto przypomnieć modelowi cel zadania, bo streszczenie mogło go rozmyć.
 
-## Część druga. Pułapki
+Ustalenia, które mają przetrwać, zapisujesz poza rozmową, na przykład w pliku z notatkami. Agent wczyta je ponownie, gdy będą potrzebne.
 
-Pierwsza pułapka: więcej agentów znaczy lepiej. Mnożą się tokeny, sposoby awarii i trudność debugowania. Często wystarczy lepszy kontekst, lepsze narzędzie albo zwykły workflow.
+### Przypadek. Migracja, która gubi postęp
 
-Druga pułapka: większe okno kontekstu jako lekarstwo na przepełniony kontekst. Dłuższy kontekst dalej się psuje i kosztuje w każdej turze.
+Agent przez kilka dni przenosi trzysta raportów do nowego systemu. Dla każdego zakłada jedno zgłoszenie. Praca bywa przerywana, a po wznowieniu agent czyta wcześniejszą rozmowę i na tej podstawie zgaduje, gdzie skończył. Po czterech przerwach jedenaście raportów ma po dwa zgłoszenia, a siedem nie ma żadnego. Co zmienić, żeby wznawianie było pewne?
 
-Trzecia pułapka: subagent do każdego małego kroku. Narzut zimnego startu i podsumowania przewyższa zysk.
+Rozmowa nie jest wiarygodnym zapisem postępu. Potrzebny jest zewnętrzny rejestr, na przykład tabela w bazie. Agent odnotowuje w nim każdy raport przed założeniem zgłoszenia i drugi raz po jego założeniu. Po przerwie od razu widać, co jest zrobione, co nietknięte, a co zatrzymało się w połowie. Tylko te ostatnie wpisy trzeba porównać z systemem zgłoszeń.
 
-Czwarta pułapka: kilku subagentów równolegle edytujących te same, ściśle powiązane pliki. Przyjmują sprzeczne założenia, a uzgadnianie ich zmian zjada cały zysk.
+## Agenci zarządzani
 
-Piąta pułapka: subagent z pełnymi uprawnieniami na wszelki wypadek.
+W opisanym dotąd układzie pętlę agenta utrzymuje twój zespół. Można ją też oddać Anthropic. Takie rozwiązanie nazywa się managed agents, czyli agenci zarządzani. Anthropic uruchamia pętlę, a każda sesja dostaje osobny, odizolowany kontener, w którym agent pracuje na plikach i wykonuje polecenia.
 
-Szósta pułapka: brief kontynuuj zadanie albo przekazanie subagentowi całej historii rozmowy.
+Działa to w dwóch krokach. Najpierw raz tworzysz definicję agenta: model, prompt i narzędzia. Definicja ma numer wersji i najlepiej trzymać ją jako plik w repozytorium. Potem przy każdym zadaniu uruchamiasz sesję, która się do tej definicji odwołuje. Częsta zła odpowiedź proponuje tworzenie nowego agenta przy każdym żądaniu.
 
-Siódma pułapka: ogólnikowy opis skilla albo subagenta. Nie wyzwala się albo wyzwala przy złych zadaniach.
+Agent zarządzany ma kilka wbudowanych zabezpieczeń. Dla każdego narzędzia ustawiasz, czy wolno go używać zawsze, czy najpierw trzeba zapytać, czy ma o tym decydować automatyczna ocena. Ruch sieciowy ograniczasz do listy dozwolonych adresów. Sesji nadajesz budżet, którego nie może przekroczyć. Hasła i klucze trzymasz w sejfie, po angielsku vault. W kontenerze jest tylko znacznik zastępczy, a prawdziwy klucz zostaje podstawiony dopiero wtedy, gdy żądanie wychodzi na zewnątrz. Klucz wpisany do promptu byłby widoczny dla modelu, więc takie odpowiedzi odrzucasz.
 
-Ósma pułapka: tworzenie agenta zarządzanego przy każdym żądaniu zamiast raz, z wersjonowaniem.
+Kiedy wybrać agentów zarządzanych? Gdy zadania są długie, zespół mały i nikt nie chce utrzymywać własnej infrastruktury. Taki agent może startować według harmonogramu. Możesz mu też podać kryteria dobrego wyniku, a osobny oceniający będzie odsyłał pracę do poprawy, aż wynik je spełni.
 
-Dziewiąta pułapka: sekrety w prompcie systemowym zamiast w vault.
+Własną pętlę wybierasz wtedy, gdy obliczenia muszą zostać na twoich serwerach albo gdy przepisy zakazują przechowywania danych u dostawcy.
 
-Dziesiąta pułapka: pominięcie nieudanego wywołania narzędzia zamiast odesłania wyniku z błędem.
+## Skille, czyli wiedza zespołu
 
-Jedenasta pułapka: dynamiczne dane na początku promptu, które rozbijają bufor.
+Każdy zespół ma swoje sposoby: listę kontrolną przed wydaniem, zasady marki, procedurę na wypadek awarii. Taką wiedzę zapisujesz jako skill. To katalog z plikiem instrukcji, do którego możesz dołączyć skrypty i szablony. Może leżeć u jednej osoby albo w repozytorium projektu, a wtedy korzysta z niego cały zespół.
 
-Jak rozpoznać typ pytania. Dużo niezależnych źródeł, przepełniony kontekst, praca równoległa kierują do subagentów. Mała zmiana, kroki zależne od siebie, te same pliki kierują do jednego agenta. Ustalona kolejność kroków kieruje do workflow. Subagent nie jest wywoływany kieruje do opisu. Subagent robi za dużo kieruje do narzędzi. Wyniki subagenta są bezużyteczne kieruje do kontraktu wyjścia i briefu. Koszt rośnie z każdą turą i jakość spada po wielu wywołaniach kieruje do higieny kontekstu. Długie zadania, piaskownica, brak własnej infrastruktury, sekrety kierują do agentów zarządzanych z vault. Powtarzalny proces i wiedza zespołu kierują do skilla. Dystrybucja do wielu programistów kieruje do pluginu w firmowym marketplace.
+Największą zaletą skilla jest to, że prawie nic nie kosztuje, dopóki nie jest potrzebny. Na początku model widzi tylko jego nazwę i krótki opis. Pełną instrukcję wczytuje dopiero wtedy, gdy zadanie do niej pasuje. Po angielsku nazywa się to progressive disclosure, czyli stopniowe ujawnianie.
 
-## Część trzecia. Scenariusze
+Porównaj to z plikiem CLAUDE, w którym Claude Code trzyma instrukcje projektu. Ten plik jest wczytywany w każdej sesji. Wklejenie do niego długiej procedury, używanej raz w miesiącu, zaśmieca kontekst wszystkim i na co dzień. Procedura powinna być skillem.
 
-### Scenariusz pierwszy. Autonomiczny agent w szpitalu
+O uruchomieniu skilla decyduje jego opis, dokładnie tak jak u subagenta. Skill, który nigdy się nie włącza, ma zwykle opis zbyt ogólny. Kroki, które muszą przebiegać zawsze tak samo, umieść w dołączonym skrypcie, a nie w opisie słownym.
 
-Sieć szpitali używa autonomicznego agenta do sprawdzania wypisów. Agent potwierdza obecność uzgodnienia leków, listy alergii, wizyt kontrolnych i instrukcji dla pacjenta, a potem porównuje kluczowe pola z dokumentacją medyczną. Polityka kliniczna wymaga tych samych kontroli w tej samej kolejności dla każdego pacjenta. Ślady działania pokazują, że agent wykonuje kontrole poprawnie, ale za każdym razem w innej kolejności, a około sześćdziesięciu procent jego tokenów idzie na decydowanie, którą kontrolę zrobić następną.
+Zanim udostępnisz skill innym, sprawdź go. Przygotuj prośby, które powinny go uruchomić, i takie, które nie powinny. Oceń wyniki na prawdziwych zadaniach i przejrzyj skrypty pod kątem bezpieczeństwa. Po zmianie modelu powtórz te próby.
 
-Poprawna odpowiedź: kod aplikacji wywołuje Claude dla każdej kontroli w wymaganej kolejności i waliduje wynik każdego kroku przed przejściem dalej. To klasyczny workflow. Kroki i kolejność są znane z góry, więc planowanie przez agenta nic nie wnosi, a kosztuje i wprowadza zmienność. Złe odpowiedzi proponują zwykle dopisanie kolejności do promptu agenta albo dodanie subagenta nadzorującego. Oba pomysły zostawiają planowanie tam, gdzie nie jest potrzebne.
+## Wtyczki, czyli paczka dla całego zespołu
 
-### Scenariusz drugi. Pięciu subagentów i jeden interfejs
+Skill rozwiązuje jeden problem. Gdy chcesz dać dwudziestu osobom cały zestaw, pakujesz go we wtyczkę, po angielsku plugin. Wtyczka do Claude Code może zawierać skille, subagentów, polecenia i połączenia z innymi systemami. Instaluje się ją z firmowego katalogu, po angielsku marketplace, a nowa wersja trafia do wszystkich.
 
-Zespół fintech chce zmienić wspólny interfejs płatności i jego dwunastu ściśle powiązanych wywołujących. Planuje uruchomić pięciu równoległych subagentów, z których każdy edytuje część plików. W pilocie subagenci przyjęli sprzeczne założenia co do nowego interfejsu, a agent główny spędził wiele tur na godzeniu ich zmian, które i tak nie przeszły sprawdzania typów. Koszt tokenów jest dla zespołu ważny.
+Wtyczka uruchamia kod z uprawnieniami użytkownika, więc nie może być dowolna. Administrator ustala centralnie, z których katalogów wolno instalować, a każda nowa wersja przechodzi przegląd.
 
-Poprawna odpowiedź: jeden agent, który robi powiązane zmiany po kolei. Układy wieloagentowe opłacają się przy szerokiej, niezależnej pracy. Tutaj każda edycja zależy od wspólnych decyzji. Równolegli wykonawcy się rozjeżdżają, a uzgadnianie zjada zysk. Jeden agent utrzymuje spójny obraz interfejsu i zużywa kilka razy mniej tokenów.
+## Na koniec rozdziału
 
-### Scenariusz trzeci. Wznawianie migracji
-
-Agent przez kilka dni migruje trzysta dashboardów do nowego narzędzia analitycznego i dla każdego tworzy zgłoszenie migracji. Gdy przebieg zostanie przerwany, wznowiony przebieg czyta swoją wcześniejszą rozmowę i stan narzędzia, żeby zdecydować, gdzie kontynuować. Po czterech przerwach jedenaście dashboardów ma po dwa zgłoszenia, a siedem nie ma żadnego.
-
-Poprawna odpowiedź: zewnętrzny rejestr, w którym agent oznacza każdy dashboard przed utworzeniem zgłoszenia i po nim. Przy wznowieniu wpisy przerwane w połowie są uzgadniane z faktycznym stanem zgłoszeń. Rozmowa nie jest wiarygodnym zapisem pracy w toku, a wnioskowanie o postępie prowadzi do duplikatów i luk. Rejestr zapisywany wokół każdego efektu ubocznego mówi dokładnie, co jest gotowe, co nietknięte, a co przerwane.
-
-### Scenariusz czwarty. Subagent, który wie za dużo
-
-Asystent onboardingu w platformie kadrowej rozmawia z nowymi pracownikami, a potem deleguje przegląd dokumentów do weryfikacji przeszłości subagentowi. Jako zadanie przekazuje mu całą historię rozmowy. W siedmiu procentach raportów subagent cytuje uwagi z niezwiązanej negocjacji wynagrodzenia jako ryzyko w dokumentach. Prompt systemowy subagenta już mówi, żeby oceniał tylko dokumenty.
-
-Poprawna odpowiedź: wąski brief z identyfikatorami dokumentów, zakresem oceny i oczekiwanym formatem wyniku, bez historii rozmowy. Kolejna instrukcja w prompcie nie pomoże, bo problemem jest to, co trafia do kontekstu. Subagent ocenia to, co widzi. Jeśli nie powinien czegoś brać pod uwagę, nie powinien tego dostać.
-
-## Część czwarta. Powtórka
-
-Zaczynasz od najprostszego rozwiązania. Ustalone kroki to workflow. Agent jest do zadań otwartych. Złożoność dodajesz na podstawie śladów działania i ewaluacji.
-
-Subagenci dają izolację kontekstu, równoległość, specjalizację i tańszy model do czytania. Kosztują kilka razy więcej tokenów i dodają koordynację. Nie używasz ich do ściśle powiązanych edycji tych samych plików.
-
-Dobry subagent ma opis mówiący, kiedy go użyć, minimalne narzędzia, kontrakt wyjścia i samowystarczalny, wąski brief.
-
-W pętli narzędzi wszystkie wyniki równoległych wywołań odsyłasz w jednej wiadomości, a błąd narzędzia odsyłasz jako wynik z błędem.
-
-Agenta zarządzanego tworzysz raz i wersjonujesz. Sekrety trzymasz w vault. Uprawnienia ustawiasz politykami, a koszt ograniczasz budżetem sesji.
-
-Kontekst to budżet. Przycinasz wyniki narzędzi, czyścisz stare, kompaktujesz historię, trwałe ustalenia trzymasz w plikach, a dynamiczne dane nie stoją na początku promptu. Postęp długich zadań zapisujesz w zewnętrznym rejestrze.
-
-Skill to wiedza instytucjonalna ładowana tylko wtedy, gdy pasuje. Opis jest wyzwalaczem. Plugin to sposób dystrybucji dla całego zespołu, pod kontrolą ustawień zarządzanych.
+Projektując agenta, zadawaj sobie po kolei trzy pytania. Czy w ogóle go potrzebuję, czy wystarczy kod z ustalonymi krokami? Czy jeden wykonawca da sobie radę? I czy widzi on dokładnie to, czego potrzebuje, ani mniej, ani więcej? Agent już działa, więc w następnym rozdziale sprawdzimy, skąd wiadomo, że działa dobrze.

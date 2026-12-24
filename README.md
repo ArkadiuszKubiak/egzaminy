@@ -43,7 +43,7 @@ The question bank and summaries work without a key.
 
 ## E-book and audiobook (Professional, Polish)
 
-A Polish study e-book for the Professional exam lives in `professional/ebook/`: an introduction, one chapter per exam domain (lecture, common traps, scenarios from the question bank, recap) and an exam-day strategy. It is written as plain prose so it reads well aloud; English terms are kept and explained.
+A Polish study e-book for the Professional exam lives in `professional/ebook/`: an introduction, one chapter per exam domain (each topic explained once, followed by cases from the question bank) and an exam-day strategy. It is written as plain prose so it reads well aloud; English terms are named once and explained.
 
 **Download the audiobook:** [Release `audiobook-v1`](https://github.com/ArkadiuszKubiak/egzaminy/releases/tag/audiobook-v1)
 
