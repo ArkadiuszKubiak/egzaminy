@@ -1,139 +1,139 @@
-Rozdział pierwszy. Integracja produkcyjna, niezawodność i ugruntowanie wiedzy.
+Rozdział pierwszy. Niezawodna integracja z Claude.
 
-Ten rozdział odpowiada na pytanie: jak sprawić, żeby integracja z Claude działała niezawodnie przy dużym ruchu, przy awariach, przy migracjach i przy zmianach modelu. Omówimy cztery tematy. Wyszukiwanie w sieci z zaufanych źródeł. Wdrażanie przez CI CD, czyli ciągłą integrację i ciągłe dostarczanie. Niezawodność przy dużym wolumenie. I wreszcie wyszukiwanie wiedzy oraz migracje między modelami.
-
-Część pierwsza. Wykład.
+Zaczynamy od połączenia między twoim systemem a Claude. W tym rozdziale dowiesz się, skąd model ma brać wiedzę, jak bezpiecznie wprowadzać zmiany i co robić, gdy żądania zaczynają się nie udawać.
 
 Wyszukiwanie w sieci z zaufanych źródeł.
 
-Web search, czyli wyszukiwanie w sieci, jest w Claude narzędziem serwerowym. To znaczy, że nie musisz go sam wykonywać. Deklarujesz narzędzie w żądaniu, a Claude sam decyduje, kiedy szukać. Wyszukiwanie wykonuje się po stronie Anthropic, a wyniki wracają w tej samej odpowiedzi. Nie piszesz pętli, która uruchamia wyszukiwarkę i odsyła wyniki do modelu. Obok wyszukiwania jest narzędzie web fetch, czyli pobieranie strony. Pobiera ono pełną treść strony, ale tylko dla adresów, które już pojawiły się w rozmowie.
+Zaczniemy od wiedzy. Model zna tylko to, na czym go wyuczono, ale potrafi też szukać informacji w internecie. Służy do tego narzędzie o angielskiej nazwie web search. Jest to narzędzie serwerowe, czyli działa po stronie Anthropic. Ty tylko dopisujesz je do żądania. Claude sam decyduje, kiedy szukać, a wyniki wracają w tej samej odpowiedzi. Obok niego istnieje narzędzie web fetch, które pobiera całą treść jednej strony. Pobierze ją jednak tylko wtedy, gdy adres tej strony już wcześniej pojawił się w rozmowie.
 
-Najważniejszy parametr na egzaminie to allowed domains, czyli dozwolone domeny. To lista serwisów, z których wolno brać wyniki, na przykład dokumentacja producenta i strona regulatora. Filtr działa po stronie serwera. Wyniki z innych domen w ogóle nie trafiają do modelu, więc model nie może ich użyć, nawet gdyby użytkownik albo treść jakiejś strony próbowały go do tego namówić. Odwrotnym parametrem jest blocked domains, czyli zablokowane domeny. Używasz jednego albo drugiego, nigdy obu naraz, bo API odrzuci takie żądanie. Subdomeny są objęte automatycznie.
+Claude szuka samodzielnie, więc musisz ustalić, gdzie mu wolno. Wyobraź sobie firmę, której regulator pozwala korzystać wyłącznie z dwóch serwisów. Kusi, żeby dopisać do promptu zdanie: korzystaj tylko z zaufanych stron. To jednak prośba. Narzędzie dalej zwracałoby wyniki z całego internetu. Mechanizmem jest lista dozwolonych domen, po angielsku allowed domains. Serwer odrzuca wtedy wszystkie inne strony, zanim model je zobaczy. Żadna sztuczka w treści strony ani w pytaniu użytkownika tego nie obejdzie. Wystarczy podać domenę główną, bo jej poddomeny są objęte automatycznie.
 
-Drugi ważny parametr to max uses, czyli maksymalna liczba wyszukiwań w jednym żądaniu. Każde wyszukiwanie jest płatne osobno, a do tego wyniki zwiększają liczbę tokenów wejściowych. Max uses chroni więc koszt i zapobiega pętlom wyszukiwania.
+Istnieje też lista odwrotna, czyli domeny zablokowane. Pasuje ona do sytuacji, w której wolno szukać wszędzie poza kilkoma serwisami. Nie zastąpi listy dozwolonych, bo wszystkich niegodnych zaufania stron nie da się wypisać. Obu list naraz użyć nie można, bo żądanie zostanie odrzucone.
 
-Odpowiedzi oparte na wyszukiwaniu zawierają cytaty: adres, tytuł i przytoczony fragment. Pokazuj je użytkownikom i zapisuj w logach. W odpowiedziach regulowanych wymagaj, żeby każde twierdzenie miało cytat z dozwolonej domeny.
+Druga rzecz do ustalenia to koszt. Każde wyszukiwanie jest płatne, a znalezione teksty dodatkowo powiększają prompt. Dlatego ustawiasz limit wyszukiwań w jednym żądaniu, po angielsku max uses. Jeśli pytanie dotyczy kosztu wyszukiwania albo wyszukiwania w pętli, chodzi właśnie o ten limit.
 
-Teraz rzecz, która często pojawia się w pytaniach o debugowanie. Nieudane wyszukiwanie nie rzuca wyjątku. Odpowiedź ma status HTTP dwieście, czyli sukces, ale w miejscu wyników jest obiekt błędu, na przykład informacja, że przekroczono limit wyszukiwań. Kod musi sprawdzić typ zawartości, zanim zacznie czytać wyniki jak listę.
+Zostaje pytanie, jak taką odpowiedź sprawdzić. Odpowiedzi oparte na wyszukiwaniu zawierają cytaty z adresem i tytułem strony. Pokazuj je użytkownikom i zapisuj w logach. Dzięki nim audytor może sprawdzić, skąd pochodzi każde twierdzenie.
 
-Jeszcze jeden sygnał: pause turn, czyli wstrzymana tura. Długa praca narzędzi serwerowych może się zatrzymać z takim powodem zakończenia. Wtedy odsyłasz rozmowę razem z wstrzymaną odpowiedzią asystenta, żeby Claude mógł kontynuować.
+Prompt wdrażasz tak samo jak kod.
 
-Wdrażanie przez CI CD.
+Wiesz już, skąd model bierze wiedzę. Teraz zajmiemy się instrukcjami, które mu dajesz, czyli promptem. Zmiana jednego zdania w prompcie potrafi zmienić zachowanie całego systemu. Dlatego na tym egzaminie zmiana promptu jest wdrożeniem. Prompt leży w repozytorium, ma numer wersji, przechodzi przegląd i można go wycofać. Tak samo traktujesz definicje narzędzi, ustawienia modelu i konfigurację agentów.
 
-Na poziomie Professional prompty traktujemy jak kod. Prompt systemowy, schematy narzędzi, identyfikator modelu, poziom wysiłku i konfiguracja agenta leżą w repozytorium, przechodzą przegląd jak każda zmiana w kodzie i są wdrażane tym samym potokiem. Zmiana promptu jest wdrożeniem. Ma swoją wersję, swój przegląd i swój rollback, czyli możliwość wycofania.
+Każda taka zmiana przechodzi przez automatyczne testy jakości, które mogą zablokować wdrożenie. Nazywają się ewaluacjami i poświęcimy im cały rozdział czwarty.
 
-Identyfikator modelu przypinasz dokładnie. Wpisujesz konkretny model, a nie alias typu najnowszy. Dzięki temu zachowanie systemu nie zmienia się pod tobą bez twojej wiedzy. Aktualizacja modelu to świadoma, przejrzana zmiana.
+Tak samo jak promptu pilnujesz nazwy modelu. Wpisujesz konkretną wersję, a nie nazwę zastępczą, która zawsze wskazuje najnowszy model. Nazwa zastępcza jest wygodna, ale któregoś dnia pokaże na inny model i system zacznie zachowywać się inaczej, choć nikt niczego nie wdrażał. Aktualizacja modelu ma być świadomą decyzją.
 
-Centralnym elementem jest bramka ewaluacyjna w CI. Każda zmiana, która dotyka promptów, narzędzi albo ustawień modelu, uruchamia zestaw ewaluacji. Jeśli wynik spadnie poniżej progu albo poniżej wyniku bazowego o więcej niż szum pomiarowy, scalenie albo wdrożenie jest zablokowane. Testy jednostkowe dla kodu deterministycznego, takiego jak parsery i obsługa narzędzi, uruchamiasz z zaślepionym API. Zachowanie modelu sprawdzają ewaluacje. Typowy układ to szybki zestaw przy każdej zmianie, pełny zestaw w nocy albo przed wydaniem, i twarde przypadki krytyczne, na przykład bezpieczeństwo albo zgodność z przepisami, gdzie jeden błąd zatrzymuje wydanie.
+Oprócz wersji rozdzielasz też środowiska. Deweloperskie, testowe i produkcyjne dostają osobne klucze i osobne obszary robocze, po angielsku workspaces. Obszar roboczy to wydzielona część konta z własnym zużyciem i własnymi limitami. Dzięki temu eksperyment programisty nie zje limitu produkcji. Klucze trzymasz w magazynie sekretów, nigdy w kodzie.
 
-Sekrety w CI pochodzą z sejfu sekretów. Każde środowisko ma osobny klucz i osobny workspace, czyli obszar roboczy: osobno deweloperskie, testowe i produkcyjne. Dzięki temu koszty, limity i uprawnienia są rozdzielone. Tam, gdzie się da, zamiast długowiecznych kluczy używasz krótkotrwałych poświadczeń, na przykład federacji tożsamości obciążeń.
+Przypadek. Prompt uwięziony w dużej aplikacji.
 
-Wdrożenie odbywa się stopniowo. Najpierw ruch cieniowy, czyli shadow traffic: nowa wersja przetwarza kopie prawdziwych żądań, ale jej odpowiedzi nikt nie widzi. Potem canary, czyli wdrożenie kanarkowe: niewielki procent użytkowników dostaje nową wersję. Do tego flagi funkcji i szybki rollback. Na każdym etapie porównujesz jakość, opóźnienie, koszt i odsetek błędów obu wersji, zanim poszerzysz zasięg.
+Ubezpieczyciel trzyma prompty asystenta wycen wewnątrz dużej aplikacji, którą wdraża raz w miesiącu. Ostatnia zmiana promptu sprawiła, że wyceny stały się zbyt ostrożne. Zespół ją wycofał, ale razem z nią cofnął niezwiązaną poprawkę w rozliczeniach, bo obie zmiany były w jednym wdrożeniu. Do tego regulator chce wiedzieć, jakie instrukcje stały za każdą wyceną. Jaka jedna zmiana rozwiąże oba kłopoty?
 
-Agentów zarządzanych, czyli Managed Agents, też trzymasz jako kod. Definicje agentów i środowisk są plikami, a sesje przypinają się do konkretnej wersji agenta. Wydanie to nowa wersja, a wycofanie to wskazanie sesjom poprzedniej wersji.
+Rozwiązanie.
 
-Niezawodność przy dużym wolumenie.
+Prompty trzeba wydawać osobno od aplikacji, jako artefakty z numerem wersji, które można wycofać jednym krokiem. Przy każdej wycenie system zapisuje numer wersji promptu. Zespół odzyskuje szybkość, a regulator dostaje dowód.
 
-Najpierw klasy błędów, bo egzamin uwielbia o nie pytać. Błąd czterysta dwadzieścia dziewięć to rate limit, czyli przekroczenie limitu szybkości. Czekasz tyle, ile mówi nagłówek retry after, i ponawiasz. Błąd pięćset dwadzieścia dziewięć oznacza przeciążenie, a błędy z serii pięćset to błędy serwera. Ponawiasz je z wykładniczym wycofaniem i jitterem, czyli losowym rozrzutem czasu oczekiwania. Błąd czterysta to złe żądanie. Nigdy go nie ponawiasz na ślepo, bo to samo żądanie zawsze da ten sam błąd. Trzeba je naprawić. Błędy czterysta jeden i czterysta trzy dotyczą poświadczeń i uprawnień. Tu też nie ponawiasz, tylko alarmujesz człowieka.
+Stopniowe wdrażanie.
 
-Jest tu ważna subtelność. Nie każdy błąd czterysta dwadzieścia dziewięć jest przejściowy. Jeśli organizacja wyczerpała limit wydatków, odpowiedź też ma kod czterysta dwadzieścia dziewięć, ale nie ma nagłówka retry after, a komunikat mówi o limicie wydatków. Taki błąd nie minie po kilku sekundach. Ponawianie go tylko marnuje czas. Trzeba przestać, powiadomić właściciela konta i wznowić po podniesieniu limitu.
+Załóżmy, że nowy prompt ma już numer wersji i przeszedł testy. Nawet taka zmiana może zaskoczyć na prawdziwym ruchu. Dlatego wprowadzasz ją etapami.
 
-Druga zasada: jedna warstwa ponowień. SDK, czyli oficjalna biblioteka, już ponawia błędy przejściowe, domyślnie dwa razy. Jeśli dodasz ponowienia we własnym kodzie, w kolejce i w bramce sieciowej, liczba prób się mnoży. Trzy warstwy po trzy próby to dwadzieścia siedem prób na jedno żądanie. Taka burza ponowień dobija przeciążony system. Wybierz jedną warstwę, która odpowiada za ponowienia, i ogranicz łączną liczbę prób.
+Pierwszy etap to ruch cieniowy, po angielsku shadow traffic. Nowa wersja dostaje kopie prawdziwych żądań, ale jej odpowiedzi nikt nie widzi. Możesz spokojnie porównać je ze starą wersją. Drugi etap to wdrożenie kanarkowe, po angielsku canary. Nową wersję dostaje kilka procent użytkowników. Dopiero gdy jakość, czas odpowiedzi, koszt i liczba błędów są w porządku, zwiększasz ten odsetek.
 
-Trzecia zasada: idempotencja. Narzędzia z efektami ubocznymi muszą być odporne na powtórzenie. Jeśli żądanie zostanie ponowione albo model wywoła to samo narzędzie drugi raz, klient nie może zostać obciążony dwa razy, a e-mail nie może wyjść dwa razy. Służy do tego klucz idempotencji albo sprawdzenie, czy operacja już została wykonana.
+Na każdym etapie potrzebujesz drogi odwrotu. Dlatego zmianę najlepiej ukryć za flagą funkcji, czyli przełącznikiem w konfiguracji. Wtedy powrót do poprzedniej wersji trwa sekundy i nie wymaga nowego wdrożenia. Taki powrót nazywa się po angielsku rollback, a po polsku po prostu wycofaniem.
 
-Czwarta zasada: bezpieczniki i tryb awaryjny. Gdy odsetek błędów gwałtownie rośnie, circuit breaker, czyli bezpiecznik, przestaje wysyłać żądania. System przechodzi w tryb zdegradowany: odpowiedź z pamięci podręcznej, prostszy model, zadanie odłożone do kolejki albo komunikat, żeby spróbować później. Potem stopniowo wraca do normalnej pracy. W systemach obsługujących wielu klientów budżet ponowień i stan bezpiecznika prowadzi się osobno dla każdego klienta. Wtedy problem jednego klienta nie odcina wszystkich pozostałych.
+Które błędy ponawiać.
 
-Piąta zasada: sprawdzaj powód zakończenia, zanim przeczytasz treść. Odmowa modelu, czyli refusal, przychodzi z kodem dwieście, a nie jako wyjątek. Odpowiedź ucięta przez limit tokenów też przychodzi z kodem dwieście. Kod, który traktuje każde dwieście jako sukces, pokaże użytkownikowi puste albo dziwne odpowiedzi. Dla odmów istnieje mechanizm fallbacks po stronie serwera, który ponawia odrzucone żądanie na innym modelu w ramach tego samego wywołania.
+Dotąd mówiliśmy o zmianach, które wprowadzasz świadomie. Teraz przechodzimy do awarii, na które nie masz wpływu. Gdy żądanie się nie uda, odpowiedź zawiera kod błędu. Od tego kodu zależy, co robisz dalej. Podziel błędy na trzy grupy.
 
-Szósta zasada dotyczy czasu. Długie odpowiedzi streamujesz, a biblioteki wręcz wymagają streamingu przy bardzo dużym limicie tokenów. Limity czasu ustawiasz świadomie. Pamiętaj, że timeout też jest ponawiany, więc łączny czas może wynieść limit czasu pomnożony przez liczbę prób.
+Pierwsza grupa to błędy przejściowe. Kod czterysta dwadzieścia dziewięć oznacza przekroczony limit szybkości. Kod pięćset dwadzieścia dziewięć oznacza, że usługa jest przeciążona. Pozostałe kody od pięciuset w górę to awarie po stronie serwera. Te żądania warto ponowić, bo za chwilę mogą się udać.
 
-Siódma zasada: nie wszystko musi być natychmiast. Pracę, która może poczekać, wysyłasz przez Message Batches API, czyli interfejs przetwarzania wsadowego. Jest mniej więcej o połowę tańszy. Wyniki wracają asynchronicznie i w dowolnej kolejności, więc łączysz je po identyfikatorze custom id, który sam nadajesz. Wyniki z błędem albo przeterminowane obsługujesz pojedynczo i ponawiasz tylko je, a nie całą paczkę. Wsady mają też osobną pulę limitów, więc nie zabierają przepustowości ruchowi na żywo.
+Druga grupa to błędy w samym żądaniu, czyli kod czterysta. Na przykład prompt jest za długi. Takie żądanie za każdym razem skończy się tak samo, więc ponawianie nic nie da. Trzeba je poprawić.
 
-Limity szybkości są liczone na organizację i na model. Osobno liczy się żądania na minutę, tokeny wejściowe na minutę i tokeny wyjściowe na minutę. Tokeny odczytane z bufora promptu zwykle nie liczą się do limitu tokenów wejściowych. Nagłe skoki ruchu wygładzasz limitem współbieżności po stronie klienta. Różne obciążenia możesz rozdzielić na osobne workspace'y z własnymi limitami.
+Trzecia grupa to kłopoty z kluczem albo uprawnieniami, czyli kody czterysta jeden i czterysta trzy. Tu też nie ponawiasz, tylko zawiadamiasz człowieka.
 
-Wyszukiwanie wiedzy i migracje.
+W pierwszej grupie jest jeden wyjątek i egzamin chętnie o niego pyta. Pokaże go następny przypadek.
 
-Ugruntowanie odpowiedzi, czyli grounding, polega na tym, że model odpowiada na podstawie dostarczonych dokumentów, a nie z pamięci. Dokumenty wkładasz do promptu, w znacznikach albo jako bloki dokumentów. Polecasz modelowi odpowiadać tylko na ich podstawie i mówić wprost, gdy odpowiedzi w nich nie ma. Możesz włączyć funkcję Citations, czyli cytowania, która daje weryfikowalne cytaty z dokumentów. Uwaga na pułapkę: cytowania nie działają razem z ustrukturyzowanym formatem wyjścia. Takie połączenie kończy się błędem czterysta.
+Przypadek. Nocne zadanie i limit wydatków.
 
-Kiedy system RAG, czyli generowanie wspomagane wyszukiwaniem, odpowiada źle, przyczyna najczęściej leży w wyszukiwaniu, a nie w generowaniu. Dlatego najpierw mierzysz wyszukiwanie osobno: czy właściwy fragment w ogóle znalazł się wśród zwróconych wyników. Ta miara to recall at k, czyli trafność wśród pierwszych k wyników. Dopiero gdy właściwy fragment był w kontekście, a odpowiedź dalej jest zła, zajmujesz się promptem albo modelem. Wyszukiwanie poprawiają wyszukiwanie hybrydowe, łączące wektory ze słowami kluczowymi, nagłówki kontekstowe dla fragmentów, reranking, czyli ponowne sortowanie wyników, oraz metadane z wersją i datą dokumentu.
+Firma marketingowa generuje w nocy tysiące tekstów. Jest ostatni dzień miesiąca, dziesięć minut po pierwszej. Każde żądanie zaczyna zwracać błąd czterysta dwadzieścia dziewięć. Program cierpliwie ponawia próby do siódmej rano i ani jedna się nie udaje. Tymczasem zużycie jest dużo niższe niż limity szybkości. Co się stało?
 
-Indeks starzeje się. Po zmianie źródła trzeba go przebudować. Dla faktów, które zmieniają się szybko, lepsze bywa wyszukiwanie w sieci ograniczone do zaufanych domen niż nieaktualny indeks.
+Rozwiązanie.
 
-Migracja na nowy model ma ustaloną kolejność. Czytasz notatki migracyjne i listę zmian łamiących zgodność. Na przykład na nowszych modelach niektóre parametry próbkowania zostały usunięte, prefill odpowiedzi zwraca błąd, a wymuszony wybór narzędzia też może zwracać błąd. Jeśli zmienił się tokenizer, ten sam tekst daje inną liczbę tokenów, więc przeliczasz koszty i limity funkcją count tokens. Ponownie stroisz poziom wysiłku, bo domyślne wartości różnią się między modelami. Uruchamiasz pełne ewaluacje. Potem ruch cieniowy, wdrożenie kanarkowe i pełne wdrożenie. Stary identyfikator modelu trzymasz w gotowości do wycofania.
+Podpowiedzią są dwa szczegóły. W odpowiedziach nie było nagłówka retry after, który zwykle mówi, ile sekund odczekać. Natomiast w treści błędu był limit wydatków organizacji. Skończył się więc miesięczny budżet, a on nie odnowi się po kilku minutach. Program powinien rozpoznać ten komunikat, od razu przestać ponawiać, powiadomić właściciela konta i wrócić do pracy dopiero po podniesieniu albo odnowieniu limitu. Dłuższe czekanie i większa liczba prób niczego tu nie zmienią.
 
-Modele są wycofywane według harmonogramu. Wycofany identyfikator zwraca błędy, więc migrację planuje się przed datą wycofania, a nie po niej.
+Jak ponawiać, żeby nie zaszkodzić.
 
-Część druga. Pułapki.
+Wiesz już, które błędy ponawiać. Trzeba jeszcze wiedzieć, jak to robić, bo źle zrobione ponawianie potrafi zamienić drobną awarię w dużą. Pomagają cztery zasady.
 
-Pierwsza pułapka: dopisanie do promptu zdania, żeby model korzystał tylko z zaufanych stron. To prośba, a nie mechanizm. Narzędzie dalej zwraca wyniki z całego internetu. Poprawna odpowiedź to allowed domains.
+Pierwsza zasada brzmi: czekaj coraz dłużej. Jeśli serwer podał czas w nagłówku retry after, trzymaj się go. Jeśli nie podał, podwajaj przerwę po każdej próbie i dodawaj do niej losowy ułamek sekundy. Ten losowy dodatek nazywa się po angielsku jitter. Bez niego wszyscy klienci wracają w tej samej sekundzie i znów przeciążają serwer.
 
-Druga pułapka: lista zablokowanych domen zamiast listy dozwolonych. Nie da się wypisać wszystkich niezaufanych stron. Blocked domains pasuje do sytuacji, w której wolno szukać wszędzie poza kilkoma konkretnymi serwisami.
+Druga zasada brzmi: ponawiaj tylko w jednym miejscu. Oficjalna biblioteka Anthropic sama ponawia błędy przejściowe, domyślnie dwa razy. Gdy dołożysz do tego ponawianie we własnym kodzie i w kolejce, próby zaczną się mnożyć. Trzy warstwy po trzy próby dają dwadzieścia siedem żądań zamiast jednego.
 
-Trzecia pułapka: ponowienia na każdej warstwie dla pewności. To mnoży liczbę prób i pogłębia awarię.
+Trzecia zasada brzmi: licz łączny czas. Żądanie, które przekroczyło limit czasu, też jest ponawiane. Użytkownik może więc czekać tyle, ile wynosi limit czasu pomnożony przez liczbę prób.
 
-Czwarta pułapka: ponawianie błędu czterysta, aż przejdzie. Nie przejdzie. Trzeba naprawić żądanie.
+Czwarta zasada brzmi: zadbaj o to, żeby powtórka była nieszkodliwa. Wyobraź sobie, że płatność przeszła, ale odpowiedź zginęła po drodze. Program ponawia żądanie i klient płaci drugi raz. Zapobiega temu klucz idempotencji, czyli unikalny numer operacji. Gdy system widzi ten sam numer po raz drugi, nie wykonuje operacji ponownie. Tak zabezpieczasz każde narzędzie, które coś zmienia: obciąża kartę, wysyła wiadomość albo tworzy zamówienie.
 
-Piąta pułapka: ponawianie natychmiast, bez opóźnienia i bez jittera. Wszyscy klienci wracają w tej samej sekundzie i przeciążenie się utrzymuje.
+Bezpiecznik.
 
-Szósta pułapka: przełączenie całego ruchu na nowy model od razu, bo jest mocniejszy. Mocniejszy w ogólnych testach nie znaczy lepszy w twoim zadaniu. Brakuje ewaluacji, ruchu cieniowego i wdrożenia kanarkowego.
+Te cztery zasady wystarczą przy krótkiej awarii. Gdy awaria trwa dłużej, nawet rozsądne ponawianie tylko dokłada ruchu. Wtedy przydaje się bezpiecznik, po angielsku circuit breaker. Gdy błędów jest za dużo, na jakiś czas przestaje wysyłać żądania. System przechodzi w tryb awaryjny. Może podać odpowiedź zapisaną wcześniej, użyć prostszego modelu, odłożyć zadanie do kolejki albo uczciwie poprosić o powrót za chwilę. Potem bezpiecznik przepuszcza kilka próbnych żądań i stopniowo wraca do normalnej pracy.
 
-Siódma pułapka: alias zawsze wskazujący najnowszy model. Zachowanie zmienia się bez kontroli, a gdy pojawi się regresja, nie wiadomo, co ją spowodowało.
+Przypadek. Jeden klient wyłącza wszystkich.
 
-Ósma pułapka: szukanie przyczyny złych odpowiedzi RAG w temperaturze albo w modelu, zanim zmierzy się, czy wyszukiwanie w ogóle zwróciło właściwy fragment.
+Platforma podpisów elektronicznych streszcza umowy dla trzystu firm. Wszystkie korzystają ze wspólnej puli ponowień i jednego bezpiecznika. Pewnego dnia jedna z firm zaczyna wgrywać skany po dziewięćset stron. Prompt jest za długi, więc żądania kończą się błędem czterysta. Program mimo to je ponawia, aż wyczerpie wspólną pulę. Bezpiecznik się otwiera i na kwadrans odcina wszystkich trzystu klientów. Scenariusz dodaje, że wcześniej ten bezpiecznik dobrze chronił platformę przy przeciążeniach dostawcy. Jakie dwie zmiany zapobiegną takiej awarii?
 
-Dziewiąta pułapka: założenie, że wyniki wsadu wrócą w kolejności wysłania. Łączysz je po custom id.
+Rozwiązanie.
 
-Dziesiąta pułapka: jeden klucz API do wszystkich środowisk, zapisany w zmiennej repozytorium albo w kodzie.
+Pierwsza zmiana dotyczy ponawiania. Błąd złego żądania ma kończyć się od razu, a ponawiać wolno tylko błędy przejściowe. Druga zmiana dotyczy zasięgu. Każdy klient dostaje własną pulę ponowień i własny bezpiecznik, a wspólny bezpiecznik reaguje tylko na awarie dostawcy. Zdanie o tym, że bezpiecznik się sprawdzał, nie jest ozdobą. Mówi, że usunięcie go będzie złą odpowiedzią.
 
-Jak rozpoznać typ pytania. Słowa tylko, wyłącznie, zaufane źródła, regulator kierują do allowed domains. Słowa koszt i skala przy wyszukiwaniu kierują do max uses. Słowa weryfikowalność i audyt kierują do cytatów. Słowa zmiana promptu zepsuła produkcję albo zapobiec regresji kierują do bramki ewaluacyjnej w CI. Słowa nowy model, aktualizacja, wycofanie modelu kierują do przypiętego identyfikatora, ewaluacji, wdrożenia cieniowego i kanarkowego oraz rollbacku. Kody czterysta dwadzieścia dziewięć i pięćset dwadzieścia dziewięć oraz duplikaty akcji po ponowieniu kierują do retry after, wycofania z jitterem, jednej warstwy ponowień i idempotencji.
+Sukces, który nie jest sukcesem.
 
-Część trzecia. Scenariusze.
+Do tej pory mówiliśmy o żądaniach, które się nie udały. Niektóre żądania tylko wyglądają na udane. Kod dwieście oznacza, że serwer przyjął i obsłużył żądanie. Nie oznacza, że masz użyteczną odpowiedź. Każda odpowiedź zawiera pole z powodem zakończenia, po angielsku stop reason. Sprawdzasz je, zanim zaczniesz czytać treść.
 
-Scenariusz pierwszy. Nocne zadanie i limit wydatków.
+Są trzy powody, które łatwo przeoczyć. Pierwszy powód to odmowa, po angielsku refusal. Model nie chciał odpowiedzieć, ale z punktu widzenia sieci wszystko się udało. Na taki przypadek możesz włączyć mechanizm o nazwie fallbacks, który w ramach tego samego wywołania przekaże żądanie innemu modelowi. Drugi powód to ucięcie, gdy odpowiedź dobiła do limitu tokenów i urwała się w połowie. Trzeci powód to wstrzymana tura, po angielsku pause turn. Oznacza, że długie wyszukiwanie zatrzymało się w trakcie. Trzeba wtedy odesłać całą rozmowę, żeby Claude mógł dokończyć.
 
-Firma tworząca treści marketingowe uruchamia w nocy duże zadanie generowania. Ostatniego dnia miesiąca, dziesięć minut po pierwszej, każde żądanie zaczyna zwracać błąd czterysta dwadzieścia dziewięć. Pętla z wykładniczym wycofaniem ponawia żądania do siódmej rano i nie osiąga ani jednego sukcesu. Zespół patrzy na zużycie i widzi, że liczba tokenów i żądań jest daleko poniżej opublikowanych limitów szybkości.
+Podobnie zachowuje się wyszukiwanie w sieci, od którego zaczęliśmy ten rozdział. Gdy się nie uda, nie zgłasza wyjątku. W miejscu listy wyników pojawia się opis błędu, na przykład o wyczerpanym limicie wyszukiwań. Kod musi więc sprawdzić, czy dostał listę, czy błąd.
 
-Kluczowe są szczegóły. Żadna odpowiedź nie miała nagłówka retry after, a komunikat błędu mówił o limicie wydatków organizacji. To nie jest chwilowe przeciążenie, tylko wyczerpany budżet, który nie odnowi się sam w ciągu minut. Właściwa zmiana to rozpoznawanie takiego błędu, natychmiastowe przerwanie ponowień, powiadomienie właściciela konta i wznowienie dopiero po podniesieniu albo zresetowaniu limitu.
+Odpowiedź w ustalonym formacie.
 
-Złe odpowiedzi w takim pytaniu zwykle proponują dłuższe wycofanie, więcej prób albo rozłożenie ruchu na więcej kluczy. Wszystkie one zakładają, że błąd jest przejściowy. Lekcja: nie każdy kod czterysta dwadzieścia dziewięć znaczy to samo. Czytaj nagłówki i treść błędu.
+Odpowiedź może być też kompletna, a mimo to bezużyteczna. Dzieje się tak, gdy czyta ją nie człowiek, tylko program, który oczekuje danych w formacie JSON. Możesz poprosić o ten format w prompcie i dodać kilka przykładów. To wystarczy prawie zawsze, ale prawie to za mało. Przy tysiącach żądań nawet dwa procent zepsutych odpowiedzi oznacza ciągłe ręczne poprawki i płatne powtórki.
 
-Scenariusz drugi. Jeden klient wyłącza wszystkich.
+Mechanizmem są tu ustrukturyzowane odpowiedzi, po angielsku structured outputs. Podajesz schemat, czyli opis wymaganych pól, a API pilnuje, żeby odpowiedź do niego pasowała. Schemat gwarantuje jednak kształt, a nie prawdę. Kwota będzie liczbą, ale może być błędną liczbą, więc ważne dane nadal sprawdzasz.
 
-Platforma podpisów elektronicznych streszcza umowy dla trzystu organizacji. Wszystkie żądania idą przez jedną pulę workerów ze wspólnym budżetem ponowień i jednym bezpiecznikiem. Pewnego dnia jeden klient zaczyna wgrywać skany umów liczące dziewięćset stron. Te żądania kończą się błędem czterysta, bo prompt jest za długi. Klient HTTP mimo to je ponawia, aż wyczerpie wspólny budżet. Bezpiecznik się otwiera i na kwadrans odcina wszystkich trzystu klientów. Co ciekawe, ten sam bezpiecznik wcześniej dobrze chronił platformę przy przeciążeniach po stronie dostawcy.
+Limity szybkości i praca, która może poczekać.
 
-To pytanie typu zaznacz dwie odpowiedzi. Pierwsza poprawna zmiana: błędy złego żądania kończą się natychmiast, bez ponawiania, a ograniczone wycofanie dotyczy tylko błędów przejściowych, takich jak czterysta dwadzieścia dziewięć, pięćset dwadzieścia dziewięć i błędy serwera. Druga poprawna zmiana: budżet ponowień i stan bezpiecznika prowadzi się osobno dla każdego klienta, a osobny bezpiecznik dla całej usługi reaguje tylko na awarie po stronie dostawcy.
+Wróćmy do błędu czterysta dwadzieścia dziewięć, czyli do limitów szybkości. Ponawianie pomaga, gdy już w nie trafisz. Lepiej tak ułożyć pracę, żeby trafiać w nie rzadko. Limity dotyczą całej organizacji i liczą się osobno dla każdego modelu. Osobno liczą się też żądania, tokeny wejściowe i tokeny wyjściowe na minutę. Gdy różne zadania korzystają z jednej puli, zaczynają sobie przeszkadzać. Możesz wtedy dać im osobne obszary robocze z własnymi limitami.
 
-Zwróć uwagę na zdanie, że bezpiecznik dobrze się sprawdzał. Egzamin w ten sposób mówi ci, żeby go nie wyłączać. Złą odpowiedzią byłoby więc usunięcie bezpiecznika albo podniesienie wspólnego budżetu.
+Najpierw jednak zapytaj, czy wszystko musi dziać się natychmiast. Dla pracy, która może poczekać, istnieje przetwarzanie wsadowe, po angielsku Message Batches. Wysyłasz całą paczkę żądań naraz, a wyniki odbierasz później, najdalej po dwudziestu czterech godzinach. Kosztuje to o połowę mniej i korzysta z osobnych limitów, więc nie zabiera miejsca ruchowi na żywo.
 
-Scenariusz trzeci. Trzy obciążenia w jednym workspace.
+Trzeba tylko pamiętać, że wyniki takiej paczki wracają w dowolnej kolejności. Nadajesz więc każdemu żądaniu własny identyfikator, po angielsku custom id, i po nim dopasowujesz odpowiedź. Jeśli część żądań się nie uda, ponawiasz tylko te, a nie całą paczkę.
 
-Sklep internetowy wysyła przez jeden workspace trzy rodzaje ruchu. Asystent kupujących działa na żywo. Wzbogacanie katalogu ma wyniki potrzebne w ciągu trzydziestu sześciu godzin. Kontrole antyfraudowe przy kasie muszą wrócić w trzydzieści sekund. Podczas wyprzedaży asystent dostaje błędy limitu szybkości. Dane pokazują, że wzbogacanie katalogu zabiera około połowy tokenów wejściowych na minutę, a kontrole antyfraudowe przychodzą w kilkusekundowych falach, które na chwilę zabierają większość reszty.
+Przypadek. Trzy zadania w jednym obszarze roboczym.
 
-Rozwiązanie wynika z dopasowania każdego obciążenia do jego wymagań czasowych. Wzbogacanie katalogu może czekać, więc idzie przez Message Batches API, które przetwarza pracę asynchronicznie i z osobną pulą limitów. Kontrole antyfraudowe nie mogą długo czekać, ale ich skoki są krótkie. Dostają więc własny workspace z własnym limitem, a nadmiar czeka w krótkiej kolejce, która rozładowuje falę w kilka sekund. Asystent na żywo przestaje walczyć o wspólną pulę.
+Sklep internetowy ma trzy rodzaje ruchu w jednym obszarze roboczym. Pierwszy to asystent, który rozmawia z kupującymi. Drugi to uzupełnianie opisów w katalogu, a jego wyniki są potrzebne w ciągu trzydziestu sześciu godzin. Trzeci to kontrola oszustw przy kasie, która musi odpowiedzieć w trzydzieści sekund. Podczas wyprzedaży asystent zaczyna dostawać błędy limitu szybkości. Okazuje się, że katalog zużywa połowę tokenów, a kontrole oszustw przychodzą krótkimi falami i zabierają prawie całą resztę. Jakie dwie zmiany pomogą?
 
-Lekcja: zanim podniesiesz limity albo kupisz więcej przepustowości, zapytaj, które obciążenie naprawdę musi być natychmiastowe.
+Rozwiązanie.
 
-Scenariusz czwarty. Prompt w monolicie.
+Katalog może czekać, więc przechodzi na przetwarzanie wsadowe. Kontrole oszustw czekać długo nie mogą, ale ich fale są krótkie. Dostają własny obszar roboczy z limitem, a nadmiar trafia do kolejki, która opróżnia się w kilka sekund. Asystent odzyskuje swoją przepustowość i nie trzeba było niczego dokupować.
 
-Asystent wyceny ubezpieczeń trzyma prompty w dużej aplikacji wdrażanej raz w miesiącu. Zmiana promptu dała zbyt ostrożne wyceny. Jej wycofanie przy okazji cofnęło niezwiązaną poprawkę w rozliczeniach, bo obie zmiany były w tym samym wdrożeniu. Regulator wymaga teraz wykazania, które instrukcje dały każdą wycenę, a zespół chce móc wydać albo wycofać prompt w ciągu doby.
+Odpowiedzi oparte na dokumentach.
 
-Właściwa zmiana: prompty stają się wersjonowanymi artefaktami, wydawanymi niezależnie od aplikacji, z wycofaniem jednym krokiem. Przy każdej wycenie zapisuje się wersję promptu, która ją wytworzyła. To jednocześnie rozwiązuje problem szybkości wydań i wymóg regulatora.
+Umiesz już wysłać żądanie i bezpiecznie odebrać odpowiedź. Teraz zadbamy o to, żeby była prawdziwa. Na początku rozdziału źródłem wiedzy był internet, ale częściej są nim dokumenty firmy. Dajesz je modelowi i prosisz, żeby odpowiadał tylko na ich podstawie, a gdy czegoś w nich nie ma, powiedział to wprost. Nazywa się to ugruntowaniem, po angielsku grounding. Możesz też włączyć cytowania, po angielsku citations. Odpowiedź wskazuje wtedy konkretne miejsca w dokumencie, na których się opiera. Cytowań nie połączysz z ustrukturyzowanymi odpowiedziami, bo takie żądanie kończy się błędem.
 
-Część czwarta. Powtórka.
+Kilka dokumentów zmieści się w prompcie. Gdy jest ich dużo, system najpierw wyszukuje pasujące fragmenty, a potem przekazuje je modelowi. Ten układ nazywa się w skrócie RAG. Jeśli odpowiada źle, winne jest najczęściej wyszukiwanie, a nie model. Zacznij więc od pytania, czy właściwy fragment w ogóle znalazł się wśród zwróconych wyników. Miara, która na nie odpowiada, nazywa się recall at k. Mówi, jak często właściwy fragment trafia do pierwszych wyników. Dopiero gdy fragment tam był, a odpowiedź i tak jest zła, poprawiasz prompt albo model.
 
-Zapamiętaj z tego rozdziału kilka zdań.
+A jeśli winne jest wyszukiwanie, możesz je ulepszyć na kilka sposobów. Możesz połączyć szukanie po znaczeniu z szukaniem po słowach kluczowych. Możesz dodać do każdego fragmentu krótki opis, skąd pochodzi. Możesz też drugi raz posortować wyniki dokładniejszą metodą, co po angielsku nazywa się reranking.
 
-Zaufane źródła w wyszukiwaniu to allowed domains, filtr po stronie serwera, a nie prośba w prompcie. Max uses kontroluje koszt wyszukiwania. Cytaty dają weryfikowalność.
+Pamiętaj też, że starzeje się indeks, czyli spis przeszukiwanych fragmentów. Po zmianie dokumentów trzeba go przebudować. Jeśli fakty zmieniają się co kilka dni, lepsze bywa wyszukiwanie na żywo ograniczone do zaufanych domen.
 
-Prompty, narzędzia i konfiguracja modelu są wersjonowane jak kod. Każda ich zmiana przechodzi przez bramkę ewaluacyjną w CI, która blokuje wdrożenie przy spadku wyniku poniżej bazowego.
+Przejście na nowy model.
 
-Identyfikator modelu przypinasz dokładnie. Migracja to notatki migracyjne, przeliczenie tokenów, ponowne strojenie wysiłku, pełne ewaluacje, ruch cieniowy, wdrożenie kanarkowe i gotowy rollback.
+Na koniec została zmiana, która dotyka wszystkiego naraz, czyli wymiana modelu. Nowy model jest zwykle lepszy w ogólnych testach, ale to nie znaczy, że będzie lepszy w twoim zadaniu. Dlatego migracja ma stałą kolejność.
 
-Ponawiasz tylko błędy przejściowe, z retry after, wykładniczym wycofaniem i jitterem, w jednej warstwie. Błędów złego żądania i błędów uprawnień nie ponawiasz. Limit wydatków to nie limit szybkości.
+Zaczynasz od przeczytania listy zmian, bo część starych ustawień mogła przestać działać. Na nowszych modelach nie można na przykład zacząć odpowiedzi za model, co po angielsku nazywało się prefill. Nie można też ustawić temperatury ani zmusić modelu do użycia konkretnego narzędzia. Takie żądania kończą się błędem.
 
-Narzędzia z efektami ubocznymi są idempotentne. Bezpieczniki i budżety ponowień rozdzielasz per klient, gdy system obsługuje wielu klientów.
+Potem przeliczasz tokeny za pomocą funkcji count tokens, bo nowy model może inaczej dzielić ten sam tekst, a od tego zależą koszty i limity. Następnie na nowo dobierasz poziom wysiłku, czyli ustawienie, które omówimy w rozdziale ósmym. Na końcu uruchamiasz pełne ewaluacje i wdrażasz model etapami, jak każdą inną zmianę. Stary model trzymasz w gotowości, żeby dało się do niego wrócić.
 
-Kod dwieście to nie zawsze sukces. Zawsze sprawdzasz powód zakończenia.
+Nie odkładaj tej migracji w nieskończoność. Stare modele są wyłączane w ogłoszonym terminie, a po nim żądania po prostu przestają działać.
 
-Złe odpowiedzi RAG diagnozujesz od wyszukiwania. Pracę, która może poczekać, wysyłasz wsadem i łączysz wyniki po custom id.
+Na koniec rozdziału.
+
+Jeśli z tego rozdziału zostanie ci jedno pytanie, niech brzmi tak: czy ten błąd minie sam? Jeśli minie, ponawiasz, ale z umiarem i w jednym miejscu. Jeśli nie minie, zatrzymujesz się i naprawiasz przyczynę. W następnym rozdziale dajemy modelowi narzędzia i pozwalamy mu działać samodzielnie.

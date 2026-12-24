@@ -41,32 +41,38 @@ LEVEL = "Professional"
 CODE = "CCDV-P"
 
 # Pauzy (sekundy) po bloku danego typu – nadają rytm jak u lektora.
-PAUSE = {"h1": 1.6, "h2": 1.2, "h3": 0.9, "p": 0.55}
+# Cisza po bloku i cisza przed nagłówkiem. Przed nagłówkiem jest dłuższa niż po nim, żeby
+# nagłówek otwierał nowy temat, a nie brzmiał jak koniec poprzedniego akapitu.
+PAUSE = {"h1": 1.6, "h2": 0.9, "h3": 0.8, "p": 0.6}
+PAUSE_BEFORE = {"h2": 2.2, "h3": 1.8}
 HEAD, TAIL = 0.8, 2.5
 
 # Wymowa angielskich terminów dla polskich głosów (pl-PL-*). Głosy wielojęzyczne i XTTS
 # z językiem "pl" też z tego korzystają; wyłącz przez --no-lexicon. Klucz to regex.
+# Kolejność haseł nie ma znaczenia (dłuższe działają pierwsze), a wielkość liter liczy się
+# tylko w skrótach pisanych wersalikami, bo "ci" to zwykłe polskie słowo.
 LEXICON_PL = {
-    r"\bClaude Code\b": "Klod Koud",
+    r"\bClaude Code\b": "Klod Kołd",
     r"\bCLAUDE\b": "Klod",
     r"\bClaude\b": "Klod",
     r"\bAnthropic\b": "Antropik",
     r"\bprompt caching\b": "prompt keszing",
     r"\bcache\b": "kesz",
     r"\bworkspace'?(\w*)": r"łorkspejs\1",
-    r"\bworkflow(\w*)": r"łorkflow\1",
+    r"\bworkflow\b": "łorkfloł",
+    r"\bworkflow(\w+)": r"łorkflow\1",
+    r"\bworkspaces\b": "łorkspejsys",
     r"\bworktree\b": "łorktri",
     r"\brate limit\b": "rejt limit",
-    r"\bretry after\b": "retraj after",
+    r"\bretry after\b": "ritraj after",
     r"\beffort\b": "efort",
-    r"\bThinking\b": "Tinking",
     r"\bthinking\b": "tinking",
     r"\bhook(\w*)": r"huk\1",
     r"\bskill(\w*)": r"skil\1",
     r"\bstreaming(\w*)": r"striming\1",
     r"\bstreamuj(\w*)": r"strimuj\1",
     r"\bshadow traffic\b": "szadoł trafik",
-    r"\bMessage Batches API\b": "Mesydż Baczys A P I",
+    r"\bMessage Batches API\b": "Mesydż Baczys ej pi aj",
     r"\bcustom id\b": "kastom aj di",
     r"\btool use\b": "tul jus",
     r"\btool result\b": "tul rizalt",
@@ -74,13 +80,13 @@ LEXICON_PL = {
     r"\bTool Runner\b": "Tul Raner",
     r"\btool choice\b": "tul czojs",
     r"\bfallbacks\b": "folbeks",
-    r"\brefusal\b": "rifiuzal",
+    r"\brefusal\b": "rifjuzal",
     r"\ballowed domains\b": "alałd domejns",
     r"\bblocked domains\b": "blokt domejns",
-    r"\bmax uses\b": "maks juzys",
+    r"\bmax uses\b": "maks jusys",
     r"\bpause turn\b": "poz tern",
     r"\bstop reason\b": "stop rizon",
-    r"\busage\b": "juzydż",
+    r"\busage\b": "jusydż",
     r"\btrace\b": "trejs",
     r"\bManaged Agents\b": "Menedżd Ejdżents",
     r"\bmanaged settings\b": "menedżd setings",
@@ -89,7 +95,7 @@ LEXICON_PL = {
     r"\bbypass permissions\b": "bajpas permiszyns",
     r"\baccept edits\b": "aksept edits",
     r"\bpre tool use\b": "pri tul jus",
-    r"\bpost tool use\b": "post tul jus",
+    r"\bpost tool use\b": "połst tul jus",
     r"\buser prompt submit\b": "juzer prompt sabmit",
     r"\bsession start\b": "sesszyn start",
     r"\bsubagent stop\b": "subagent stop",
@@ -99,11 +105,10 @@ LEXICON_PL = {
     r"\bgrounding\b": "graunding",
     r"\brecall at k\b": "rikol at kej",
     r"\brecall\b": "rikol",
-    r"\bOpenTelemetry\b": "Open Telemetri",
+    r"\bOpenTelemetry\b": "ołpen telemetri",
     r"\bGitHub(\w*)": r"Githab\1",
     r"\bActions\b": "Akszyns",
-    r"\bweb search\b": "łeb serczu",
-    r"\bWeb search\b": "Łeb serczu",
+    r"\bweb search\b": "łeb sercz",
     r"\bweb fetch\b": "łeb fecz",
     r"\bharness\b": "harnes",
     r"\bheld out\b": "held aut",
@@ -120,22 +125,21 @@ LEXICON_PL = {
     r"\bvault\b": "wolt",
     r"\bcircuit breaker\b": "serkit brejker",
     r"\bjitter(\w*)": r"dżiter\1",
-    r"\bmultiplayer\b": "multiplejer",
+    r"\bmultiplayer\b": "maltiplejer",
     r"\bblameless\b": "blejmles",
     r"\breplay\b": "riplej",
-    r"\bFast mode\b": "Fast moud",
+    r"\bFast mode\b": "fast mołd",
     r"\bfeature flag": "ficzer flag",
     r"\bfine tuning\b": "fajn tjuning",
     r"\bon call\b": "on kol",
-    r"\bsmoke\b": "smouk",
+    r"\bsmoke\b": "smołk",
     r"\bEscape\b": "Eskejp",
     r"\brewind\b": "riłajnd",
     r"\bclear\b": "klir",
     r"\bcompact\b": "kompakt",
-    r"\bcanary\b": "kanari",
+    r"\bcanary\b": "kaneri",
     r"\bplugin(\w*)": r"plagin\1",
     r"\bsandbox(\w*)": r"sendboks\1",
-    r"\bUsage\b": "Juzydż",
     r"\bstrict\b": "strikt",
     r"\bschema\b": "skima",
     r"\beager input streaming\b": "iger input striming",
@@ -147,12 +151,59 @@ LEXICON_PL = {
     r"\bCI\b": "ce i",
     r"\bRAG\b": "rag",
     r"\bTDD\b": "te de de",
+    # skróty
+    r"\bAPI\b": "ej pi aj",
+    r"\bSDK\b": "es di kej",
+    r"\bMCP\b": "em si pi",
+    r"\bJSON\b": "dżejson",
+    r"\bHTTP\b": "ha te te pe",
+    r"\bAI\b": "ej aj",
+    # nazwy własne
+    r"\bClaude Certified Developer\b": "Klod Sertifajd Diweloper",
+    r"\bProfessional\b": "Profeszynal",
+    r"\bAgent SDK\b": "Ejdżent es di kej",
+    r"\bModel Context Protocol\b": "Model Kontekst Protokol",
+    r"\bMessage Batches\b": "Mesydż Baczys",
+    r"\bCode Review\b": "Kołd Riwju",
+    r"\bHaiku\b": "Hajku",
+    r"\bCohena\b": "Kołena",
+    # terminy
+    r"\bselect two\b": "selekt tu",
+    r"\brollback(\w*)": r"rolbek\1",
+    r"\bcitations\b": "sajtejszyns",
+    r"\bstructured outputs\b": "strakczerd autputs",
+    r"\btail based sampling\b": "tejl bejst sampling",
+    r"\breranking(\w*)": r"rirenking\1",
+    r"\bprefill\b": "prifil",
+    r"\bcount tokens\b": "kaunt tołkens",
+    r"\borchestrator\b": "orkiestrejtor",
+    r"\bspans\b": "spens",
+    r"\bburn rate\b": "bern rejt",
+    r"\bzero data retention\b": "ziro dejta ritenszyn",
+    r"\bcost\b": "kost",
+    r"\brubric\b": "rubrik",
+    r"\ballow\b": "alał",
+    r"\bdeny\b": "dinaj",
+    r"\bworkload identity federation\b": "łorklołd ajdentiti federejszyn",
+    r"\bprompt injection\b": "prompt indżekszyn",
+    r"\btriage\b": "triaż",
+    r"\bfeedback loop\b": "fidbek lup",
+    r"\brouting(\w*)": r"ruting\1",
+    r"\bprogrammatic tool calling\b": "programatik tul koling",
+    r"\be-mail(\w*)": r"imejl\1",
+    r"\bmail(\w*)": r"mejl\1",
 }
 
 
+def _literal(pat: str) -> str:
+    """Sam tekst hasła, bez składni regexa."""
+    return re.sub(r"\(\?i\)|\\[bw]|[^A-Za-z0-9 ]", "", pat).strip()
+
+
 def apply_lexicon(text: str) -> str:
-    for pat, rep in LEXICON_PL.items():
-        text = re.sub(pat, rep, text)
+    # Najpierw dłuższe hasła, żeby "tool use" nie rozbiło "pre tool use".
+    for pat, rep in sorted(LEXICON_PL.items(), key=lambda kv: -len(_literal(kv[0]))):
+        text = re.sub(pat, rep, text, flags=0 if _literal(pat).isupper() else re.IGNORECASE)
     return text
 
 
@@ -235,7 +286,12 @@ def xtts_synth(jobs: list[tuple[str, Path]], speaker: str, speed: float) -> None
 
 # ------------------------------------------------------------------ składanie
 
-def silence(path: Path, seconds: float) -> Path:
+def pause_between(kind: str, following: str | None) -> float:
+    return max(PAUSE[kind], PAUSE_BEFORE.get(following, 0.0))
+
+
+def silence(seconds: float) -> Path:
+    path = CACHE / f"sil_{seconds:.2f}.wav"
     if not path.exists():
         run(["-f", "lavfi", "-i", f"anullsrc=r={SR}:cl=mono", "-t", f"{seconds:.2f}", str(path)])
     return path
@@ -331,14 +387,14 @@ def main() -> None:
             xtts_synth(jobs, a.speaker, a.speed)
 
     # 2) rozdziały: pauzy + mastering (filtr dolnoprzepustowy szumu, kompresja, -18 LUFS)
-    sil = {k: silence(CACHE / f"sil_{k}.wav", v) for k, v in {**PAUSE, "head": HEAD, "tail": TAIL}.items()}
     mp3s = []
     for n, (stem, blocks) in enumerate(chapters, 1):
         lst = outdir / f"{stem}.list.txt"
-        lines = [sil["head"]]
-        for kind, _, wav in blocks:
-            lines += [wav, sil[kind]]
-        lines.append(sil["tail"])
+        lines = [silence(HEAD)]
+        for i, (kind, _, wav) in enumerate(blocks):
+            following = blocks[i + 1][0] if i + 1 < len(blocks) else None
+            lines += [wav, silence(pause_between(kind, following))]
+        lines.append(silence(TAIL))
         lst.write_text("".join(f"file '{p.resolve().as_posix()}'\n" for p in lines), encoding="utf-8")
         mp3 = outdir / f"{stem}.mp3"
         run(["-f", "concat", "-safe", "0", "-i", str(lst),

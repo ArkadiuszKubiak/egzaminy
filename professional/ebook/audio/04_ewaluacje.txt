@@ -1,131 +1,95 @@
-Rozdział czwarty. Inżynieria ewaluacji i zapewnianie jakości.
+Rozdział czwarty. Ewaluacje, czyli jak mierzyć jakość.
 
-Ten rozdział odpowiada na pytanie: jak zmierzyć jakość systemu z Claude tak, żeby wynikowi dało się ufać, i jak używać tego pomiaru do blokowania złych wydań. Omówimy ciągłe ewaluacje w CI, projektowanie narzędzi, które Claude wybiera trafnie, oraz kalibrację modelu w roli sędziego.
-
-Część pierwsza. Wykład.
+Zmieniasz prompt i wydaje ci się, że odpowiedzi są lepsze. Tylko czy naprawdę są? W tym rozdziale nauczysz się budować pomiar, któremu można ufać, i używać go do zatrzymywania złych wydań. Taki pomiar to ewaluacja.
 
 Z czego składa się ewaluacja.
 
-Ewaluacja to cztery elementy: zbiór danych, uprząż uruchomieniowa, oceniający i próg.
+Ewaluacja ma cztery części.
 
-Zbiór danych zawiera reprezentatywne, prawdziwe wejścia, przypadki brzegowe, przypadki adwersarialne, czyli celowo podchwytliwe, oraz każdą wcześniejszą porażkę z produkcji. Zbiór złożony tylko z ładnych przykładów z dokumentacji przejdzie w całości, a produkcja i tak będzie pełna błędów.
+Pierwsza część to zbiór przypadków, czyli wejść, na których sprawdzasz system. Druga część to program, który te przypadki uruchamia. Po angielsku nazywa się harness. Musi używać dokładnie tej samej konfiguracji co produkcja: tego samego promptu, modelu i narzędzi. W przeciwnym razie mierzysz system, którego nikt nie używa.
 
-Uprząż uruchomieniowa, po angielsku harness, uruchamia dokładnie tę konfigurację, która działa w produkcji: ten sam prompt, te same narzędzia, ten sam model i te same ustawienia. Ewaluacja na innej konfiguracji mierzy coś innego niż to, co trafi do użytkowników.
+Trzecia część to oceniający, po angielsku grader. Najlepszym oceniającym jest zwykły kod. Sprawdzi, czy odpowiedź zgadza się ze schematem, czy zawiera właściwą kwotę i czy agent wywołał odpowiednie narzędzie. Jest szybki, tani i zawsze ocenia tak samo. Do odpowiedzi otwartych, na przykład do streszczeń, potrzebujesz drugiego modelu w roli sędziego. Człowiek ocenia najlepiej, ale najwolniej i najdrożej. Dlatego jego ocen używasz głównie do sprawdzania, czy sędzia się nie myli.
 
-Oceniający, czyli grader, może być trzech rodzajów, w kolejności preferencji. Najpierw ocena kodem: dokładne dopasowanie, wyrażenia regularne, zgodność ze schematem JSON, testy jednostkowe, asercje na wywołaniach narzędzi. Jest szybka, tania i deterministyczna. Potem model w roli sędziego z rubryką, do odpowiedzi otwartych. Na końcu człowiek. Ocena ludzka to złoty standard, ale jest wolna i droga, więc służy przede wszystkim do kalibrowania dwóch pozostałych.
+Czwarta część to próg, czyli wynik, poniżej którego zmiana nie przechodzi.
 
-Próg mówi, jaki wynik blokuje wydanie.
+Skąd brać przypadki.
 
-Kiedy uruchamiać ewaluacje.
+Zatrzymajmy się przy pierwszej części, czyli przy zbiorze przypadków. Ma on wyglądać jak prawdziwy ruch. Potrzebne są w nim zwykłe pytania użytkowników, przypadki nietypowe i takie, które celowo próbują zmylić model. Do tego dokładasz każdą ważną porażkę z produkcji. Zbiór złożony z ładnych przykładów z dokumentacji przejdzie w całości i niczego cię nie nauczy.
 
-Każda zmiana promptu systemowego, definicji lub opisów narzędzi, identyfikatora modelu, poziomu wysiłku, konfiguracji wyszukiwania albo kodu agenta uruchamia zestaw ewaluacji w CI. Nocne przebiegi na pełnym zbiorze wyłapują powolny dryf. Aktualizacja modelu uruchamia pełny zestaw przed wdrożeniem kanarkowym.
+Przy zbieraniu przypadków uważaj na jeden błąd. W prompcie często umieszcza się przykłady dobrych odpowiedzi, po angielsku few shot. Jeśli ten sam przykład jest w prompcie i w zbiorze testowym, model dostaje pytanie razem z odpowiedzią i wynik jest zawyżony. Dlatego część zbioru odkładasz i nigdy nie używasz jej przy pisaniu promptu. Taka odłożona część nazywa się po angielsku held out.
 
-Ewaluacje układa się warstwowo. Jeśli pełny zbiór dwóch tysięcy przypadków trwa trzy godziny, programiści zaczną go pomijać. Dlatego przy każdej zmianie uruchamiasz szybki zestaw dymny, czyli smoke, liczący kilkadziesiąt do stu przypadków, plus twarde przypadki krytyczne. Pełny zbiór uruchamiasz w nocy albo przed wydaniem, najlepiej przez interfejs wsadowy, bo jest tańszy. Stabilne prefiksy buforujesz. Tańszego modelu jako sędziego używasz tylko wtedy, gdy kalibracja pokazała, że zgadza się z ludźmi.
+Przypadek. Wysoki wynik i rosnące skargi.
 
-Bramka i szum.
+Asystent firmy energetycznej tłumaczy klientom rachunki. Przechodzi dziewięćdziesiąt siedem procent testów, a mimo to skargi na błędne wyjaśnienia wzrosły w tym kwartale o czterdzieści procent. Kciukiem w górę albo w dół ocenia rozmowę tylko jeden procent klientów, prawie zawsze niezadowolonych. Specjaliści od rozliczeń mogą poświęcić cztery godziny w tygodniu. Jakie dwa pomiary pokażą prawdziwą jakość?
 
-Wydanie blokują dwa rodzaje sygnałów. Twarda porażka przypadku krytycznego, na przykład z obszaru bezpieczeństwa, zgodności z przepisami albo poprawności schematu. I spadek łącznego wyniku większy niż zmierzony szum względem wyniku bazowego z głównej gałęzi. Wyniki zapisujesz dla każdego commita, żeby widać było trendy.
+Rozwiązanie.
 
-Szum to sedno wielu pytań. Wyniki modelu różnią się między przebiegami. Mierzysz więc zmienność między przebiegami, powtarzając je albo liczbą przedziały ufności metodą bootstrap, i ustawiasz progi odpowiednio. Mały zbiór nie wykryje małej różnicy. Przykład: nowy prompt daje osiemdziesiąt trzy procent zamiast osiemdziesięciu jeden na zbiorze pięćdziesięciu przypadków. Dwa punkty procentowe na pięćdziesięciu przypadkach to jeden przypadek, czyli prawie na pewno szum. Przed decyzją potrzebujesz powtórzeń, przedziałów ufności, większego zbioru i progu większego niż zmierzony szum. Ustawienie temperatury na zero zmniejsza zmienność, ale jej nie usuwa, a zbiór dalej jest za mały. Z drugiej strony bramka blokująca przy każdym spadku o dziesiątą część punktu będzie co chwilę blokować wydania przez szum.
+Pierwszy to losowa próbka rozmów, którą specjaliści co tydzień oceniają według spisanych kryteriów. Próbka jest mała, ale uczciwa, bo losowa. Drugi obejmuje wszystkie rozmowy i liczy sygnały pośrednie, takie jak zadanie tego samego pytania innymi słowami albo prośba o konsultanta. Stary zbiór testów po prostu przestał przypominać to, o co klienci pytają dzisiaj.
 
-Zanieczyszczenie zbioru.
+Przypadek. Nowy produkt w starym zestawie.
 
-Przypadków ewaluacyjnych nie wstawiasz do promptu jako przykładów few shot, czyli przykładów w prompcie. Jeśli ten sam przykład jest w prompcie i w zbiorze testowym, wynik jest zawyżony. Trzymasz część zbioru odłożoną, czyli held out, i odświeżasz zbiór nowymi próbkami z produkcji.
+Firma programistyczna ma zestaw trzystu testów i od roku śledzi jego wynik. Teraz uruchamia nowy produkt, z którym asystent radzi sobie jeszcze słabo. Zespół chce od razu dołożyć do zestawu sto pięćdziesiąt pytań o ten produkt. Czy to dobry pomysł?
 
-Nowy segment, na przykład nowy produkt, którego asystent jeszcze słabo obsługuje, dostaje własny zestaw z własnym wynikiem. Jeśli wmieszasz go do ugruntowanego zestawu regresyjnego, główny wynik spadnie z powodów niezwiązanych z żadną regresją, a roczny trend przestanie być porównywalny.
+Rozwiązanie.
 
-Ewaluacje agentów.
+Nie, bo wynik natychmiast spadnie, chociaż nic się nie zepsuło, a porównanie z całym rokiem straci sens. Nowy produkt powinien dostać osobny zestaw z osobnym wynikiem. Gdy asystent się go nauczy, sprawdzone pytania można przenieść do głównego zestawu.
 
-Agenta oceniasz po wyniku końcowym i po ograniczeniach procesu, a nie po dokładnej trajektorii. Wynik końcowy to na przykład: testy przechodzą, zgłoszenie zostało poprawnie zaktualizowane. Ograniczenia procesu to: brak zakazanych wywołań narzędzi, liczba kroków i koszt w limicie. Do tego samego wyniku prowadzi wiele poprawnych ścieżek. Test wymagający identycznej sekwencji wywołań jest kruchy i karze poprawne rozwiązania.
+Kiedy uruchamiać testy.
+
+Masz już dobry zbiór przypadków. Pora ustalić, kiedy go używać. Ewaluację uruchamia każda zmiana, która może wpłynąć na odpowiedzi. Należą do nich prompt, opisy narzędzi, model, poziom wysiłku i sposób wyszukiwania dokumentów. Uruchamia się sama, w potoku CI, czyli w systemie, który automatycznie sprawdza każdą zmianę w repozytorium.
+
+Pojawia się jednak kłopot z czasem. Jeśli pełny zestaw ma dwa tysiące przypadków i trwa trzy godziny, programiści zaczną go omijać. Dlatego dzielisz testy na dwie warstwy. Przy każdej zmianie działa szybki zestaw, liczący najwyżej sto przypadków. Nazywa się zestawem dymnym, po angielsku smoke. Zawsze są w nim przypadki krytyczne, na przykład dotyczące bezpieczeństwa. Pełny zestaw uruchamiasz w nocy i przed wydaniem, najlepiej w tańszym przetwarzaniu wsadowym.
+
+Kiedy wynik zatrzymuje wydanie.
+
+Testy uruchomiły się i pokazały wynik. Teraz trzeba zdecydować, czy przepuścić zmianę. Wydanie blokują dwie rzeczy. Pierwsza to błąd w przypadku krytycznym, bo tam wystarczy jeden. Druga to wyraźny spadek całego wyniku. Pozostaje pytanie, co znaczy „wyraźny”.
+
+Model nie odpowiada za każdym razem identycznie, więc wynik trochę się waha, nawet gdy nic nie zmieniasz. To wahanie nazywamy szumem. Mierzysz je, uruchamiając ten sam test kilka razy. Wydanie blokuje dopiero spadek większy niż szum. Jeśli bramka reaguje na każdą dziesiątą część punktu, zatrzyma nawet zmianę, która dotyczy samych komentarzy w kodzie.
+
+Pamiętaj też o wielkości zbioru. Załóżmy, że stary prompt miał osiemdziesiąt dwa procent, a nowy ma osiemdziesiąt cztery, ale na pięćdziesięciu przypadkach. Różnica to jeden przypadek, czyli praktycznie nic. Zanim ogłosisz sukces, powtórz test i powiększ zbiór. Zła odpowiedź proponuje zwykle ustawienie temperatury na zero. Nowsze modele nie mają już tego ustawienia, a tam, gdzie jeszcze działa, zmniejsza wahania, ale ich nie usuwa.
+
+Model w roli sędziego.
+
+Dotąd zakładaliśmy, że samej ocenie można ufać. Gdy odpowiedzi ocenia drugi model, trzeba to dopiero sprawdzić. Taki sędzia potrzebuje jasnych kryteriów, po angielsku rubric. Prośba o ocenę od jednego do dziesięciu nie wystarczy, bo nikt nie wie, czym różni się szóstka od siódemki. Lepiej działa krótka skala, w której każda ocena ma opis. Na przykład dwójka oznacza, że w odpowiedzi jest jeden błędny fakt. Każ sędziemu najpierw napisać uzasadnienie, a dopiero potem wystawić ocenę. Jeśli raport ma pięć obowiązkowych części, oceniaj każdą osobno, bo jedna ogólna ocena może ukryć brak całej części.
+
+Zanim sędziemu zaufasz, porównujesz go z ludźmi. To właśnie kalibracja. Dwie osoby oceniają tę samą próbkę, a ty sprawdzasz najpierw, czy zgadzają się ze sobą. Potem sprawdzasz, czy sędzia zgadza się z nimi. Jeśli nie, poprawiasz kryteria i próbujesz jeszcze raz. Na egzaminie możesz spotkać nazwę kappa Cohena. To miara zgodności, która odejmuje zgodność przypadkową.
+
+Nawet sprawdzony sędzia ma swoje słabości. Gdy porównuje dwie odpowiedzi, chętniej wybiera pierwszą, więc zamieniasz je miejscami i pytasz drugi raz. Lubi odpowiedzi długie. Lubi też teksty napisane przez taki sam model jak on, dlatego na sędziego lepiej wybrać inny.
+
+Pozostaje wybór sposobu oceniania. Porównanie dwóch wersji obok siebie najlepiej pokazuje, która jest lepsza. Ocena punktowa pasuje do bramki, bo mówi, czy wersja jest wystarczająco dobra.
+
+Przypadek. Nowy format i stary sędzia.
+
+Kancelaria używa narzędzia do streszczania umów. Sędzia był sprawdzony na dwustu streszczeniach ocenionych przez prawników i zgadzał się z nimi w dziewięćdziesięciu jeden procentach. Miesiąc temu narzędzie przestało pisać zwykłe streszczenia, a zaczęło tworzyć tabelę ryzyk. Sędzia zalicza teraz prawie wszystko. Prawnicy sprawdzili jednak czterdzieści tabel i odrzucili jedenaście, głównie za ryzyka wpisane na złym poziomie ważności. Jak odzyskać zaufanie do sędziego?
+
+Rozwiązanie.
+
+Trzeba skalibrować go od nowa, na tabelach ocenionych przez prawników. Do kryteriów dochodzi poziom ważności, a w próbce powinno być szczególnie dużo takich pomyłek. Sędzia uczył się na innym formacie i nikt mu nie powiedział, że ma pilnować ważności.
+
+Przypadek. Poprawa, której nie było.
+
+Bank co tydzień ocenia asystenta kredytowego. Robi to model w roli sędziego. Przez osiem miesięcy ocena wynosiła około cztery i jedna dziesiąta na pięć możliwych punktów. W zeszłym tygodniu sędziego przełączono na nazwę zastępczą, która wskazała nowszy model, i ocena skoczyła do czterech i pół. Sam asystent się nie zmienił, ale kierownictwo chce pochwalić się poprawą przed zarządem. Jakie dwa kroki podjąć?
+
+Rozwiązanie.
+
+Skoro asystent jest taki sam, zmieniła się miarka. Po pierwsze, nowy sędzia ocenia próbkę opisaną wcześniej przez ludzi. Przyjmujesz go tylko wtedy, gdy zgadza się z nimi tak samo dobrze jak stary. Po drugie, przypinasz sędziego do konkretnej wersji modelu, a każdą jego zmianę traktujesz jak ponowną kalibrację. Z tego samego powodu nigdy nie zmieniasz jednocześnie sędziego i ocenianego promptu, bo nie wiadomo, co wtedy poruszyło wynik.
+
+Jak oceniać agenta.
+
+Na razie ocenialiśmy pojedyncze odpowiedzi. Agent wykonuje wiele kroków i ten sam cel może osiągnąć różnymi drogami. Test, który wymaga identycznej kolejności wszystkich kroków, będzie więc karał poprawne rozwiązania.
+
+Dlatego oceniasz dwie rzeczy: wynik i granice. Wynik to na przykład przechodzące testy albo poprawnie zmienione zgłoszenie. Granice to rzeczy, których agentowi nie wolno: użyć zakazanego narzędzia, przekroczyć liczby kroków albo budżetu. Kolejność sprawdzasz tylko tam, gdzie wynika z reguły, na przykład gdy kopia zapasowa musi powstać przed usunięciem danych.
 
 Narzędzia, które Claude wybiera trafnie.
 
-Wybór narzędzia też da się ocenić. Budujesz zestaw promptów z oczekiwanym narzędziem albo z oczekiwaniem, że żadne narzędzie nie zostanie użyte. Mierzysz trafność wyboru i poprawność argumentów. Uruchamiasz ten zestaw przy każdej zmianie nazw lub opisów narzędzi i przy zmianie modelu. Testy kontraktu serwera, sprawdzające schemat wejścia i format odpowiedzi, nie wykryją, że nowe narzędzie o podobnym opisie zaczęło przechwytywać wywołania.
+Jednemu krokowi agenta warto przyjrzeć się osobno. Jest nim wybór narzędzia, który też można mierzyć. Przygotowujesz pytania i zapisujesz, które narzędzie powinno zostać użyte, a przy części z nich, że żadne. Test uruchamiasz po każdej zmianie nazw i opisów. Zwykłe testy techniczne nie zauważą, że nowe narzędzie z podobnym opisem zaczęło podkradać wywołania staremu.
 
-Nazwy narzędzi mają być jasne i rozróżnialne, najlepiej z przestrzenią nazw według usługi. Na przykład wyszukiwanie zgłoszeń w systemie zadań i wyszukiwanie zgłoszeń w repozytorium kodu mają różne przedrostki. Opisy mówią, co narzędzie robi, kiedy go używać, a kiedy nie, co znaczy każdy parametr, jakie są formaty i przykłady oraz jakie są ograniczenia. Opis narzędzia jest promptem i najważniejszym czynnikiem wyboru. Dwa narzędzia nazwane search i find, z prawie tym samym opisem, to proszenie się o kłopoty.
+Gdy Claude wybiera źle, winny jest najczęściej opis. Dobry opis mówi, co narzędzie robi, kiedy go używać i kiedy go nie używać. Nazwy też mają pomagać. Jeśli masz wyszukiwanie zgłoszeń w dwóch systemach, dodaj do każdej nazwy przedrostek z nazwą systemu. Dopisanie do promptu, żeby model uważał przy wyborze, nie usuwa niejasności, a mocniejszy model tylko podnosi koszt.
 
-Mniej, ale lepszych narzędzi. Nakładające się narzędzia łączysz w jedno dobrze zaprojektowane. Jeśli przepływ zawsze łączy listę użytkowników, listę wydarzeń i utworzenie wydarzenia, lepsze jest jedno narzędzie do planowania spotkania.
+Lepiej mieć mniej narzędzi, ale dobrze przemyślanych. Jeśli umówienie spotkania wymaga zawsze trzech wywołań po kolei, zrób z nich jedno narzędzie.
 
-Schemat jest precyzyjny: typy, wyliczenia, pola wymagane, wzorce. Tryb strict gwarantuje poprawne wejścia. Nazwy parametrów są znaczące, na przykład identyfikator użytkownika, a nie samo id.
+Zadbaj także o to, co narzędzie odsyła. Model potrzebuje nazw i treści, a nie samych numerów. Długą listę skracasz i dodajesz wskazówkę: pokazano dwadzieścia z trzystu czterdziestu wyników, użyj filtra. Podobnie błąd powinien mówić, co zrobić dalej: nie znaleziono klienta, spróbuj podać pełny adres e-mail.
 
-Odpowiedzi narzędzi projektujesz dla modelu. Zwracasz treściwe informacje, na przykład nazwy, a nie same nieprzejrzyste identyfikatory. Duże wyniki paginujesz i przycinasz ze wskazówką, na przykład pokazano dwadzieścia z trzystu czterdziestu, zawęź filtrem. Błędy zwracasz z instrukcją naprawy, na przykład nie znaleziono klienta, spróbuj pełnego adresu e-mail.
+Na koniec rozdziału.
 
-Ulepszasz narzędzia na podstawie dowodów. Czytasz zapisy porażek: złe narzędzie, złe argumenty, zbędne wywołania. Poprawiasz opisy i ponownie uruchamiasz ewaluację wyboru. Sam Claude może pomóc analizować zapisy i proponować lepsze opisy. Dopisanie do promptu, żeby model uważał przy wyborze narzędzia, nie usuwa niejednoznaczności. Większy model też nie, a kosztuje więcej.
-
-Kalibracja modelu w roli sędziego.
-
-Sędzia potrzebuje rubryki. Rubryka zawiera konkretne, obserwowalne kryteria: wymagane fakty, zakazane twierdzenia, format, ton. Ma zdefiniowaną skalę z kotwicami, czyli opisem, co dokładnie oznacza każda ocena. Na przykład ocena dwa oznacza jedną błędną informację faktograficzną. Najlepiej, gdy jest też odpowiedź wzorcowa. Sędzia najpierw uzasadnia, a dopiero potem ocenia. Skale dwustopniowe albo krótkie skale porządkowe są bardziej wiarygodne niż skala od jednego do dziesięciu bez opisu, którą każdy, także model, rozumie inaczej. Jedno kryterium na jedno wywołanie sędziego zmniejsza zamieszanie. Przy raportach z wieloma wymaganymi sekcjami lepiej sprawdzać każdą sekcję osobno niż wystawiać jedną całościową ocenę, która może ukryć brak całej sekcji.
-
-Kalibracja wygląda tak. Ludzie oznaczają próbkę, najlepiej co najmniej dwie osoby, i mierzysz zgodność między nimi. Potem porównujesz sędziego z ludźmi: odsetek zgodności, współczynnik kappa Cohena, macierz pomyłek. Poprawiasz rubrykę, aż zgodność będzie akceptowalna. Następnie sprawdzasz okresowo i zawsze po zmianie modelu sędziego, rubryki albo formatu ocenianych odpowiedzi.
-
-Sędziowie mają znane skrzywienia. Skrzywienie pozycji: w porównaniu parami sędzia woli pierwszą odpowiedź, więc zamieniasz kolejność i uśredniasz. Skrzywienie długości: dłuższe odpowiedzi wyglądają lepiej. Preferencja własnych odpowiedzi: sędzia faworyzuje teksty wygenerowane przez ten sam model, więc używasz innego albo mocniejszego modelu i weryfikujesz z ludźmi. I pobłażliwość. Wyższa temperatura sędziego, dla różnorodności, tylko zwiększa szum.
-
-Porównanie parami, czyli wersja A kontra wersja B z zamianą kolejności, jest czulsze na różnice i dobre do wyboru między wersjami. Ocena punktowa z rubryką nadaje się do bezwzględnej bramki, na przykład jakość co najmniej cztery na pięć.
-
-Sędzia jest wersjonowanym artefaktem. Wersjonujesz prompt sędziego, model i rubrykę. Zmiana sędziego to zmiana przyrządu pomiarowego, którą trzeba zwalidować, zanim jego wyniki zaczną blokować wydania. Nigdy nie zmieniasz sędziego i promptu produktu jednocześnie, bo wtedy nie wiesz, co spowodowało zmianę wyniku.
-
-Część druga. Pułapki.
-
-Pierwsza pułapka: model sam ocenia, czy jego odpowiedź jest dobra, bez kalibracji.
-
-Druga pułapka: skala od jednego do dziesięciu bez kotwic.
-
-Trzecia pułapka: wnioski z dwóch punktów różnicy na pięćdziesięciu przypadkach.
-
-Czwarta pułapka: temperatura zero jako sposób na usunięcie szumu.
-
-Piąta pułapka: ten sam przykład w prompcie i w zbiorze testowym.
-
-Szósta pułapka: wymaganie od agenta identycznej sekwencji wywołań.
-
-Siódma pułapka: dwa narzędzia o prawie tym samym opisie i prośba w prompcie, żeby model uważał.
-
-Ósma pułapka: zmiana sędziego i promptu produktu w tym samym czasie. Albo sędzia na aliasie modelu, który po cichu zmienił wersję.
-
-Dziewiąta pułapka: pełny zbiór przy każdym commicie, przez co ludzie obchodzą ewaluacje.
-
-Dziesiąta pułapka: zbiór złożony tylko z ładnych przykładów.
-
-Jak rozpoznać typ pytania. Za wolne i pomijają kieruje do warstw: zestaw dymny przy zmianie, pełny w nocy. Fałszywe alarmy kierują do progu opartego na szumie. Sędzia niezgodny z ekspertami kieruje do rubryki, kotwic i kalibracji z ludźmi. Mała różnica, mały zbiór, wahające się wyniki kierują do powtórzeń, przedziałów ufności i większego zbioru. Wybiera złe narzędzie i podobne narzędzia kierują do nazw, opisów, łączenia narzędzi i ewaluacji wyboru. Wynik nagle wzrósł, choć produkt się nie zmienił, kieruje do zmiany przyrządu pomiarowego, czyli sędziego.
-
-Część trzecia. Scenariusze.
-
-Scenariusz pierwszy. Poprawa, której nie było.
-
-Bank co tydzień ocenia asystenta doradztwa hipotecznego sędzią LLM. Przez osiem miesięcy sędzia używał jednej wersji modelu, a wyniki utrzymywały się w okolicy cztery i jedna dziesiąta na pięć. W zeszłym tygodniu wywołanie sędziego przełączono na alias, który wskazał nowszą wersję modelu, i wynik skoczył do czterech i pół. Asystent, jego prompty i wyszukiwanie się nie zmieniły. Kierownictwo chce zgłosić poprawę zarządowi.
-
-To pytanie typu zaznacz dwie odpowiedzi. Pierwsze działanie: ocenić nowym sędzią zestaw kalibracyjny oznaczony przez ludzi i zaakceptować go tylko wtedy, gdy jego zgodność z ludźmi dorównuje staremu sędziemu. Drugie działanie: przypiąć sędziego do konkretnej wersji modelu, a każdą późniejszą zmianę sędziego traktować jako osobne zdarzenie rekalibracji. Lekcja: jeśli produkt się nie zmienił, a wynik tak, to zmienił się przyrząd pomiarowy.
-
-Scenariusz drugi. Wysoki wynik offline, rosnące skargi.
-
-Asystent rozliczeń w firmie energetycznej przechodzi dziewięćdziesiąt siedem procent zestawu offline, a skargi na złe wyjaśnienia rachunków wzrosły w tym kwartale o czterdzieści procent. Tylko około jednego procenta rozmów dostaje ocenę, prawie wyłącznie od niezadowolonych klientów. Specjaliści mogą poświęcić cztery godziny tygodniowo na pracę nad jakością.
-
-Dwie poprawne miary. Cotygodniowa losowa próbka rozmów produkcyjnych, oceniana przez specjalistów według spisanej rubryki. Daje nieobciążony, precyzyjny obraz. I odsetki sygnałów pośrednich we wszystkich rozmowach, takich jak przeformułowane pytania i eskalacje do konsultanta. Obejmują każdą rozmowę i pokazują trendy. Zestaw offline przestał reprezentować produkcję, a dobrowolne oceny są rzadkie i zawyżone przez niezadowolonych.
-
-Scenariusz trzeci. Nowy format, stary sędzia.
-
-Narzędzie kancelarii prawnej do streszczania umów jest oceniane przez sędziego skalibrowanego na dwustu streszczeniach oznaczonych przez prawników, z dziewięćdziesięcioma jeden procentami zgodności. W zeszłym miesiącu narzędzie przeszło ze streszczeń prozą na wypunktowaną tabelę ryzyk. Od tego czasu sędzia zalicza dziewięćdziesiąt pięć procent wyników, ale prawnicy w wyrywkowej kontroli czterdziestu streszczeń odrzucili jedenaście, głównie przez ryzyka przypisane do złego poziomu istotności.
-
-Poprawna odpowiedź: ponowna kalibracja na etykietach prawników dla streszczeń w nowym formacie, z dodanym kryterium poziomu istotności i z nadreprezentacją błędów tego typu. Sędzia był kalibrowany na innym formacie i jego rubryka nigdy nie obejmowała tego rodzaju błędu.
-
-Scenariusz czwarty. Nowy produkt w starym zestawie.
-
-Asystent wsparcia firmy programistycznej ma zestaw regresyjny trzystu przypadków z rocznym trendem. Firma uruchamia wsparcie dla nowego produktu, z którym asystent radzi sobie słabo. Zespół produktu chce od razu dodać sto pięćdziesiąt przypadków o nowym produkcie do istniejącego zestawu.
-
-Poprawna odpowiedź: osobny zestaw dla nowego produktu z własnym wynikiem, a istniejący zestaw bez zmian. Przypadki, które osiągną stabilny poziom, mogą później przejść do zestawu regresyjnego. Wmieszanie słabego segmentu zniszczyłoby porównywalność trendu i ukryło prawdziwe regresje.
-
-Część czwarta. Powtórka.
-
-Ewaluacja to zbiór danych, uprząż uruchamiająca konfigurację produkcyjną, oceniający i próg. Oceniający w kolejności: kod, sędzia z rubryką, człowiek do kalibracji.
-
-Ewaluacje uruchamia każda zmiana promptu, narzędzi, modelu, wysiłku, wyszukiwania i kodu agenta. Szybki zestaw dymny przy zmianie, pełny w nocy i przed wydaniem.
-
-Wydanie blokuje porażka przypadku krytycznego albo spadek większy niż zmierzony szum. Mała różnica na małym zbiorze to szum.
-
-Zbiór jest reprezentatywny, z przypadkami brzegowymi, adwersarialnymi i porażkami z produkcji. Nie mieszasz przykładów z promptu ze zbiorem testowym. Nowy segment dostaje osobny zestaw.
-
-Agenta oceniasz po wyniku i ograniczeniach, a nie po dokładnej trajektorii.
-
-Narzędzia mają jasne nazwy z przestrzenią nazw, opisy mówiące kiedy tak, a kiedy nie, precyzyjne schematy, tryb strict i błędy z instrukcją naprawy. Wybór narzędzi też się ewaluuje.
-
-Sędzia ma rubrykę z kotwicami, uzasadnia przed oceną, jest kalibrowany na etykietach ludzi i przypięty do wersji. Zmiana sędziego to zmiana przyrządu pomiarowego.
+Pomiar jest wart tyle, ile zaufanie do niego. Gdy zobaczysz wynik, najpierw zapytaj, czy różnica jest większa niż szum. Potem zapytaj, czy przypadki przypominają prawdziwy ruch i czy sam oceniający się nie zmienił. W następnym rozdziale zajmiemy się sytuacją, w której błąd agenta może wyrządzić prawdziwą szkodę.

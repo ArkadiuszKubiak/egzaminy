@@ -1,63 +1,37 @@
-# Zakończenie. Strategia na dzień egzaminu
+# Zakończenie. Jak czytać pytania egzaminacyjne
 
-Przeszliśmy przez osiem domen. Ten ostatni rozdział zbiera wszystko w jedną metodę, której możesz używać przy każdym pytaniu, i kilka praktycznych rad na sam dzień egzaminu.
+Znasz już materiał. Teraz potrzebujesz metody, która pomoże użyć go w sto sekund. Pytania na poziomie Professional są długie, ale prawie każdy szczegół ma w nich zadanie: wyklucza którąś z odpowiedzi.
 
-## Metoda na jedno pytanie
+## Najpierw pytanie, potem historia
 
-Pytania na egzaminie Professional są długie i pełne szczegółów. Większość tych szczegółów nie jest ozdobnikiem. Autor pytania umieszcza je po to, żeby wykluczyć część odpowiedzi. Dlatego czytaj w określonej kolejności.
+Metoda zaczyna się od końca, czyli od ostatniego zdania pytania. Mówi ono, czego szukasz. Inaczej czyta się historię, gdy pytają o pierwszy krok, a inaczej, gdy pytają o przyczynę albo o dwie zmiany naraz.
 
-Krok pierwszy. Przeczytaj najpierw ostatnie zdanie, czyli samo pytanie. Dowiesz się, czego szukasz: pierwszego kroku, najlepszej zmiany, dwóch zmian, które razem rozwiążą problem, albo przyczyny.
+Potem przeczytaj historię i znajdź ograniczenie. To zdanie, które mówi, czego nie wolno ruszyć albo co jest najważniejsze. W naszych przypadkach brzmiało na przykład tak: notatek nie można skrócić, bezpiecznik dobrze się sprawdzał, rodzaj formularza jest znany z góry. Każde z nich wskazywało odpowiedź albo skreślało inne.
 
-Krok drugi. Przeczytaj scenariusz i znajdź ograniczenie. To zdanie, które mówi, czego nie wolno zmienić albo co jest najważniejsze. Na przykład: koszt jest kluczowy, wyniki są potrzebne rano, długości i jakości nie można zmniejszyć, model jest ustalony, bezpiecznik dobrze się sprawdzał, kategoria jest znana z góry, wszystkie awarie zmieszczą się w budżecie. Takie zdanie prawie zawsze wskazuje odpowiedź albo wyklucza dwie inne.
+Sprawdź też, czego już próbowano. Jeśli prompt zawiera regułę wielkimi literami i ona nie działa, to odpowiedź, która każe napisać ją jeszcze wyraźniej, możesz od razu odrzucić.
 
-Krok trzeci. Znajdź, co już próbowano. Scenariusze często mówią: prompt już podaje tę zasadę wielkimi literami, testy kontraktu przechodzą, zespół już dodał ponowienia. To sygnał, że odpowiedź polegająca na mocniejszym sformułowaniu tego samego jest zła.
+## Co skreślać
 
-Krok czwarty. Odrzuć odpowiedzi, które są prośbą zamiast mechanizmu. Dopisz do promptu, poproś zespół, ustaw stronę na wiki, przypomnij programistom. Jeśli scenariusz wymaga gwarancji, prośba nie wystarczy.
+Kiedy znasz już pytanie i ograniczenie, przechodzisz do odpowiedzi. Zwykle wszystkie cztery wyglądają rozsądnie, więc szukaj w nich trzech wad.
 
-Krok piąty. Odrzuć odpowiedzi, które zgadują przyczynę. Zmień model na mocniejszy, podnieś temperaturę, przepisz prompt, zanim zmierzono, gdzie jest problem. Lepsza odpowiedź najpierw mierzy albo lokalizuje.
+Pierwsza wada to prośba tam, gdzie scenariusz wymaga gwarancji. Odpowiedź dopisuje zdanie do promptu, wysyła przypomnienie do zespołu albo tworzy stronę z zasadami.
 
-Krok szósty. Odrzuć skrajności. Zbanuj wszystko i pozwól na wszystko. Wyłącz cały system i nie rób nic. Dobra odpowiedź zwykle daje kontrolę i zostawia drogę dla uzasadnionych potrzeb.
+Druga wada to zgadywanie. Odpowiedź zmienia model albo przepisuje prompt, chociaż nikt jeszcze nie ustalił, skąd bierze się błąd.
 
-Krok siódmy. Z tego, co zostało, wybierz odpowiedź, która rozwiązuje przyczynę w warstwie, w której ona leży, i nie łamie żadnego ograniczenia ze scenariusza.
+Trzecia wada to przesada. Odpowiedź wyłącza cały system z powodu dwóch tras albo zakazuje wszystkiego, choć zespoły mają uzasadnione potrzeby.
 
-## Pytania typu zaznacz dwie odpowiedzi
+Z tego, co zostanie, wybierz odpowiedź, która naprawia przyczynę w miejscu jej powstania i nie łamie ograniczenia z historii. Długością się nie sugeruj. Błędne odpowiedzi są napisane równie starannie jak poprawne.
 
-W pytaniach, w których trzeba zaznaczyć dwie odpowiedzi, dwie poprawne odpowiedzi zwykle rozwiązują dwie różne części problemu. Jedna usuwa jedną przyczynę, druga drugą. Albo jedna zapobiega problemowi, a druga go wykrywa. Jeśli dwie odpowiedzi, które ci się podobają, robią to samo, prawdopodobnie jedna z nich jest zła. Zaznaczasz dokładnie dwie, a punkt dostajesz tylko za obie poprawne.
+## Gdy trzeba zaznaczyć dwie odpowiedzi
 
-## O długości odpowiedzi
+Ta sama metoda działa, gdy poprawne są dwie odpowiedzi. Zwykle rozwiązują one dwie różne części problemu. Tak było z platformą sprzedającą raporty: jedna zmiana naprawiała licznik, a druga rozliczenia. Jeśli dwie wybrane odpowiedzi robią to samo, jedna z nich jest prawdopodobnie zła. Wróć wtedy do historii i sprawdź, czy jakiś kłopot nie został bez rozwiązania.
 
-Nie zgaduj po długości. W tym egzaminie odpowiedzi mają podobną długość, a błędne są napisane tak samo starannie jak poprawne. Długa, szczegółowa odpowiedź może być zła, bo ignoruje ograniczenie ze scenariusza.
+## W dniu egzaminu
 
-## Wzorce, które wracają w każdej domenie
+Metoda nie pomoże, jeśli zabraknie czasu, więc pilnuj tempa. Jeśli po dwóch minutach nadal się wahasz, zaznacz najlepszą odpowiedź, oznacz pytanie do przeglądu i idź dalej. Żadnego pytania nie zostawiaj pustego, bo pusta odpowiedź na pewno nie da punktu.
 
-Zbierzmy na koniec wzorce, które przewijały się przez całą książkę. Jeśli zapamiętasz tylko ten fragment, i tak będziesz miał solidną podstawę.
+Gdy wrócisz do oznaczonych pytań, zmieniaj odpowiedź tylko z konkretnego powodu, na przykład gdy zauważysz pominięte wcześniej ograniczenie. Samo przeczucie to za mało.
 
-Mechanizm wygrywa z prośbą. Reguła odmowy, hook, ustawienia zarządzane, allowed domains, kod narzędzia sprawdzający uprawnienie, limit wydatków.
-
-Decyzje opierasz na pomiarze. Ewaluacje, ślady, metryki z segmentacją i etykietami wersji, koszt udanego zadania, tryb cienia przed wdrożeniem.
-
-Najprostsze rozwiązanie, które działa. Pojedyncze wywołanie przed workflow, workflow przed agentem, jeden agent przed wieloma.
-
-Zmiany wdrażasz stopniowo i odwracalnie. Przypięte wersje, ruch cieniowy, wdrożenie kanarkowe, flagi, szybki rollback.
-
-Najpierw zatrzymujesz szkodę, potem szukasz przyczyny. A przyczynę szukasz od pierwszego kroku, który odbiegł od oczekiwań, jedną zmianą naraz.
-
-Najmniejsze uprawnienia wszędzie. Dla subagentów, narzędzi, tokenów MCP, workflow w CI, agentów we wspólnych kanałach i przebiegów bez nadzoru.
-
-Treść z zewnątrz to dane, nie instrukcje. Dokumenty, wyniki narzędzi, opisy narzędzi MCP, wiadomości w kanałach, pamięć.
-
-Kod dwieście to nie zawsze sukces. Sprawdzasz powód zakończenia: odmowa, ucięcie, wstrzymanie, wywołanie narzędzia.
-
-Człowiek zostaje przy decyzjach o wysokiej stawce. Scalenie zmian, działania naprawcze w produkcji, publikacja postmortemu, nieodwracalne akcje.
-
-## Na dzień egzaminu
-
-Masz około półtorej minuty na pytanie. Nie utknij na jednym. Jeśli po dwóch minutach dalej się wahasz, wybierz najlepszą odpowiedź, oznacz pytanie do przeglądu i idź dalej. Na końcu wrócisz do oznaczonych z zapasem czasu.
-
-Nie zostawiaj pustych odpowiedzi. Brak odpowiedzi to pewny błąd.
-
-Przy powrocie do oznaczonego pytania zmieniaj odpowiedź tylko wtedy, gdy znalazłeś konkretny powód w treści scenariusza, na przykład ograniczenie, które wcześniej przeoczyłeś. Samo przeczucie to za mało.
-
-Przed egzaminem zrób przynajmniej jeden pełny egzamin próbny w aplikacji, w trybie egzaminu, z zegarem. To uczy tempa lepiej niż jakakolwiek lektura.
+Zanim przyjdzie ten dzień, zrób w aplikacji przynajmniej jeden pełny egzamin próbny, z zegarem i bez przerw. Nic lepiej nie uczy tempa.
 
 Powodzenia.
