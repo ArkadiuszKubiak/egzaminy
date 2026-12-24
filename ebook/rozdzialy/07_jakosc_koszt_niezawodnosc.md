@@ -1,141 +1,105 @@
 # Rozdział siódmy. Jakość, koszt i niezawodność
 
-Ten rozdział odpowiada na pytanie: skąd wiadomo, że aplikacja jest gotowa na prawdziwy ruch? Omówimy ewaluacje, śledzenie, obniżanie kosztu i opóźnienia oraz zachowanie podczas awarii. Same ewaluacje, testy i debugowanie to niecałe trzy procent egzaminu, ale optymalizacja modelu i obsługa błędów należą do dużych domen.
+Aplikacja działa na twoim komputerze. Skąd jednak wiadomo, że jest gotowa na prawdziwych użytkowników? W tym rozdziale zmierzymy jej jakość, obniżymy koszt, skrócimy czekanie i przygotujemy ją na awarie.
 
-## Część pierwsza. Wykład
+## Najpierw kryterium
 
-### Najpierw kryteria sukcesu
+Mierzenie zaczyna się od ustalenia, co znaczy dobrze. Zdanie, że odpowiedzi mają być pomocne, niczego nie rozstrzyga. Dobre kryterium jest konkretne. Na przykład: co najmniej dziewięćdziesiąt pięć procent poprawnych kategorii na pięciuset prawdziwych zgłoszeniach. Z takim zdaniem od razu wiadomo, czy można wdrażać.
 
-Zanim zaczniesz poprawiać prompt, ustal, co znaczy dobrze. Kryterium ma być konkretne i mierzalne. Na przykład co najmniej dziewięćdziesiąt pięć procent poprawnych kategorii na oznaczonym zbiorze. Albo dziewięćdziesiąty percentyl czasu odpowiedzi poniżej trzech sekund. Zdanie odpowiedzi mają być pomocne nie jest kryterium.
+## Zbiór testowy
 
-### Zbiór testowy
+Kryterium potrzebuje przykładów, na których je sprawdzisz. Zestaw przypadków razem ze sposobem oceny nazywa się ewaluacją, po angielsku eval. Przypadki powinny przypominać prawdziwy ruch. Dodajesz do nich sytuacje nietypowe i próby nadużyć.
 
-Ewaluacja, w skrócie eval, to zestaw przypadków z określonym sposobem oceny. Zbiór powinien przypominać prawdziwy ruch, a do tego zawierać przypadki brzegowe i próby nadużyć. Część przypadków odkładasz jako held out, czyli zbiór, którego nie używasz podczas poprawek. Dzięki temu widać, czy prompt naprawdę się poprawił, czy tylko dopasował się do znanych przykładów.
+Część przypadków odkładasz na bok i nie zaglądasz do nich podczas poprawek. Po angielsku to zbiór held out. Dopiero on pokazuje, czy prompt naprawdę jest lepszy, czy tylko dopasował się do znanych przykładów.
 
-Przypadków testowych nie wstawia się do promptu jako przykładów. To zanieczyszczenie ewaluacji i zawyżony wynik.
+Zbiór nie może być za mały. Przy pięćdziesięciu przypadkach dwa punkty procentowe to jedna odpowiedź, czyli zwykły szum. Lepiej mieć wiele przypadków ocenianych automatycznie niż garść sprawdzonych ręcznie.
 
-Lepiej mieć wiele przypadków z oceną automatyczną niż kilka sprawdzonych ręcznie. Mała różnica na małym zbiorze niczego nie dowodzi. Dwa punkty procentowe na pięćdziesięciu przypadkach to jeden przypadek, czyli szum.
+### Przypadek. Skok o siedemnaście punktów
 
-### Jak oceniać
+Zespół skopiował dziesięć przypadków testowych do promptu jako przykłady. Trafność skoczyła z siedemdziesięciu ośmiu do dziewięćdziesięciu pięciu procent. Zespół chce ogłosić sukces. Czy słusznie?
 
-Są trzy metody i mają swoją kolejność.
+### Rozwiązanie
 
-Pierwsza to ocena kodem: dokładne dopasowanie, sprawdzenie schematu, testy jednostkowe. Jest szybka, tania i powtarzalna. Używasz jej wszędzie, gdzie się da.
+Nie. Model zobaczył część odpowiedzi, więc wynik jest zawyżony. Przykłady w prompcie i przypadki testowe trzeba rozdzielić. Potem należy powtórzyć pomiar na przypadkach, których w prompcie nie ma.
 
-Druga to model jako sędzia, czyli LLM as judge. Pasuje do odpowiedzi otwartych, na przykład streszczeń. Sędzia potrzebuje jasnej rubryki i powinien najpierw uzasadnić, a potem ocenić. Trzeba go skalibrować, czyli porównać z ocenami ludzi. Sędziowie miewają uprzedzenia: wolą dłuższe odpowiedzi, pierwszą z dwóch pokazanych albo styl własnego modelu.
+## Kto ocenia odpowiedzi
 
-Trzecia to ocena człowieka. Jest najbardziej wiarygodna, ale wolna i droga. Służy głównie do kalibracji pozostałych.
+Masz przypadki, więc potrzebujesz oceny. Pierwszy sposób to ocena kodem, na przykład dokładne porównanie albo zgodność ze schematem. Jest szybka, tania i za każdym razem taka sama, więc używaj jej wszędzie, gdzie się da.
 
-W przypadku agentów oceniasz przede wszystkim skutek, a nie kolejność kroków. Jeśli rezerwacja jest poprawna i zasady nie zostały złamane, inna droga do celu nie jest błędem.
+Drugi sposób to model w roli sędziego, po angielsku LLM as judge. Pasuje do odpowiedzi otwartych, takich jak streszczenia. Sędzia potrzebuje spisanych zasad oceny, czyli rubryki, i powinien uzasadnić ocenę, zanim ją wystawi. Pomaga mu też wzorcowa odpowiedź do porównania. Ma jednak słabości. Woli dłuższe teksty, pierwszą z dwóch pokazanych odpowiedzi i styl podobny do własnego. Dlatego każdą parę pokazujesz mu w obu kolejnościach.
 
-Rozróżnij też dwie miary przy wielu próbach tego samego zadania. Pass at k oznacza, że udała się przynajmniej jedna próba z k. Pass do potęgi k oznacza, że udały się wszystkie. Gdy klient oczekuje niezawodności za każdym razem, liczy się ta druga.
+Trzeci sposób to ocena człowieka. Jest najbardziej wiarygodna, ale wolna i droga. Dlatego służy głównie do sprawdzania sędziego.
 
-### Testy regresji
+### Przypadek. Sędzia, który lubi wszystko
 
-Ewaluację uruchamiasz przy każdej zmianie promptu, modelu, narzędzi i poziomu wysiłku. Wynik porównujesz z baseline, czyli punktem odniesienia. Testy jednostkowe sprawdzają zwykły kod wokół modelu, na przykład parsery, i mogą używać podstawionych odpowiedzi API. Zachowanie modelu sprawdza ewaluacja. Potrzebne są oba rodzaje.
+Sędzia ocenia streszczenia w skali od jednego do pięciu. Od trzech miesięcy średnia wynosi cztery i sześć dziesiątych. Audyt klienta pokazał jednak, że wiele najwyżej ocenionych streszczeń pomija najważniejsze fakty. Co zrobić?
 
-### Śledzenie
+### Rozwiązanie
 
-Tracing, czyli śledzenie, zapisuje każdy krok: wejście, wyjście, wywołania narzędzi, powód zakończenia, tokeny, czas i identyfikator żądania. Przy agencie to jedyny sposób, żeby zobaczyć, w którym kroku zaczął się błąd.
+Dać próbkę streszczeń ludziom i porównać ich oceny z ocenami sędziego. Jeśli się różnią, trzeba poprawić rubrykę. Powinna wprost pytać, czy są w streszczeniu najważniejsze fakty. Podniesienie progu nic nie da, bo skala mierzy nie to, co trzeba.
 
-Podczas debugowania najpierw ustalasz warstwę. Czy zawiodła integracja, na przykład narzędzie zwróciło pusty wynik? Czy model dostał dobre dane i źle odpowiedział? To dwie różne naprawy. Zmiana promptu nie pomoże, gdy wyszukiwarka zwraca zły dokument.
+## Jak oceniać agenta
 
-### Obniżanie kosztu
+Agent wymaga innego podejścia, bo do tego samego celu może dojść różnymi drogami. Oceniasz więc skutek, a nie kolejność kroków. Jeśli rezerwacja jest poprawna i żadna zasada nie została złamana, inna droga nie jest błędem. Skutek sprawdzasz w samym systemie. Nie wystarczy, że agent napisze: rezerwacja gotowa.
 
-Kolejność ma znaczenie. Najpierw rzeczy, które nie zmieniają jakości. Buforowanie stałego prefiksu. Usunięcie zbędnego kontekstu. Przetwarzanie wsadowe dla pracy niepilnej.
+Agentowi raz się uda, a raz nie, dlatego to samo zadanie powtarzasz kilka razy. Masz wtedy do wyboru dwie miary. Miara pass at k mówi, że udała się przynajmniej jedna próba. Miara pass do potęgi k mówi, że udały się wszystkie. Gdy klient oczekuje, że agent zadziała za każdym razem, liczy się ta druga.
 
-Potem kompromisy, które trzeba sprawdzić ewaluacją. Niższy wysiłek. Tańszy model dla prostych podzadań. Routing, czyli kierowanie łatwych pytań do mniejszego modelu, a trudnych do większego.
+## Pomiar przy każdej zmianie
 
-Zanim zbudujesz kaskadę kilku modeli, sprawdź mocny model na niższym wysiłku. Bywa równie tani, a system pozostaje prosty i korzysta z jednego bufora.
+Ewaluacji nie robi się raz. Uruchamiasz ją po każdej zmianie promptu, modelu, narzędzi i poziomu wysiłku. Zmieniaj jedną rzecz naraz, żeby wiedzieć, co zadziałało. Wynik porównujesz z poprzednią wersją, czyli z punktem odniesienia, po angielsku baseline. Patrz też na wyniki poszczególnych kategorii. Średnia potrafi wzrosnąć, choć jedna ważna kategoria się pogorszyła.
 
-Równolegli subagenci skracają czas, ale zwiększają liczbę tokenów. To narzędzie do przyspieszania, a nie do oszczędzania.
+## Śledzenie
 
-Koszt przypisujesz do klienta i funkcji. W logu każdego żądania zapisujesz zużycie razem z identyfikatorem klienta. Twarde limity wydatków ustawiasz na poziomie workspace.
+Ewaluacja mówi, że coś jest źle. Śledzenie, po angielsku tracing, mówi, gdzie. Zapisujesz każdy krok: co weszło, co wyszło, jakich narzędzi użyto, powód zakończenia, tokeny i czas. Dołączasz też identyfikator żądania, bo zapyta o niego pomoc techniczna.
 
-### Opóźnienie
+Gdy szukasz przyczyny błędu, ustal najpierw, która część zawiodła. Może wyszukiwarka zwróciła zły dokument, a może model dostał dobry dokument i źle odpowiedział. To dwie różne naprawy. Zmiana promptu nie pomoże, gdy zawodzi wyszukiwarka.
 
-Są dwie różne miary. Czas do pierwszego tokenu mówi, jak długo użytkownik patrzy na pusty ekran. Czas całkowity mówi, kiedy odpowiedź jest gotowa. Strumieniowanie poprawia pierwszą, a drugiej nie zmienia. Zadanie w tle, które czeka na całość, nic na nim nie zyska.
+## Obniżanie kosztu
 
-Czas całkowity skracają krótsza odpowiedź, niższy wysiłek, szybszy model, mniej kroków i równoległe narzędzia. Fast mode, czyli tryb szybki, przyspiesza generowanie tym samym modelem za wyższą cenę i jest dostępny tylko na wybranych modelach.
+Jakość już mierzysz, więc możesz bezpiecznie obniżać koszt. Zacznij od zmian, które nie pogarszają odpowiedzi. Są to buforowanie promptu, usunięcie zbędnego kontekstu i przetwarzanie wsadowe. Dopiero potem sięgaj po zmiany, które trzeba sprawdzić ewaluacją. Są to niższy poziom wysiłku, tańszy model i kierowanie łatwych pytań do mniejszego modelu.
 
-Średnia ukrywa problemy. Patrzysz na wysokie percentyle, bo to tam są najbardziej niezadowoleni użytkownicy.
+Żeby wiedzieć, kto ile kosztuje, przy każdym żądaniu zapisuj zużycie razem z identyfikatorem klienta. Twardy limit wydatków ustawiasz dla obszaru roboczego, po angielsku workspace. To wydzielona część konta, na przykład osobna dla testów i osobna dla produkcji.
 
-### Odporność na awarie
+### Przypadek. Kaskada na papierze
 
-Ponowienia już znasz: rosnący odstęp i jitter, czyli losowy rozrzut, żeby wszyscy klienci nie wrócili w tej samej sekundzie. Dochodzą trzy zasady.
+Zespół chce obniżyć koszt i proponuje kaskadę. Każde pytanie trafia najpierw do małego modelu, a gdy ten nie jest pewny odpowiedzi, do dużego. Co warto sprawdzić, zanim ktoś ją zbuduje?
 
-Ponawiasz w jednej warstwie. Jeśli brama próbuje trzy razy, usługa trzy razy, a SDK też trzy, jedno żądanie użytkownika może stać się dwudziestoma siedmioma wywołaniami. Podczas awarii to dodatkowo pogarsza sytuację.
+### Rozwiązanie
 
-Operacje ze skutkiem ubocznym muszą być idempotentne. To znaczy, że powtórzenie tej samej operacji nie wykonuje jej drugi raz. Służy do tego klucz idempotencji, sprawdzany po stronie serwera.
+Prostszą możliwość, czyli sam duży model na niższym poziomie wysiłku. Jeśli osiąga wymaganą jakość i mieści się w budżecie, kaskada jest zbędna. Jeden model korzysta też z jednego bufora promptu, a dwa modele nie mogą go dzielić.
 
-Gdy usługa ciągle zawodzi, circuit breaker, czyli bezpiecznik, na chwilę przestaje ją wywoływać. Aplikacja przechodzi w tryb ograniczony: model zapasowy, zapisana odpowiedź, kolejka albo przekazanie człowiekowi.
+## Skracanie czekania
 
-Każdą odpowiedź sprawdzasz, zanim jej użyjesz. Powód zakończenia, schemat, reguły biznesowe.
+Po koszcie czas na szybkość. Mierzysz ją dwiema miarami. Czas do pierwszego tokenu mówi, jak długo użytkownik patrzy na pusty ekran. Czas całkowity mówi, kiedy odpowiedź jest gotowa. Strumieniowanie poprawia tylko pierwszą miarę. Zadanie w tle, które czeka na całość, nic na nim nie zyska.
 
-## Część druga. Pułapki
+Czas całkowity skracają krótsze odpowiedzi, niższy wysiłek, szybszy model, mniej kroków i narzędzia wywoływane równolegle. Niektóre modele mają też tryb szybki, po angielsku fast mode. Ten sam model pisze wtedy szybciej, ale za wyższą cenę.
 
-Pierwsza pułapka: wdrożenie na podstawie kilku ręcznie sprawdzonych odpowiedzi.
+Nie patrz na średnią, bo ukrywa najgorsze przypadki. Lepszy jest dziewięćdziesiąty percentyl. To czas, w którym mieści się dziewięć na dziesięć żądań. Jeśli jest wysoki, co dziesiąty użytkownik czeka za długo.
 
-Druga pułapka: zaufanie do sędziego, którego nikt nie porównał z ludźmi.
+## Odporność na awarie
 
-Trzecia pułapka: ogłoszenie sukcesu po zmianie w granicach szumu.
+Nawet szybka i tania aplikacja czasem trafi na awarię. O ponawianiu z rosnącą przerwą wiesz już z drugiego rozdziału. Są jednak sytuacje, w których samo ponawianie szkodzi.
 
-Czwarta pułapka: przypadki testowe skopiowane do promptu.
+Pierwsza sytuacja to działanie ze skutkiem, takie jak przelew. Musi być idempotentne, czyli takie, że powtórzenie nie wykona go drugi raz.
 
-Piąta pułapka: karanie agenta za inną, ale poprawną drogę.
+Druga sytuacja to długa awaria. Pomaga wtedy bezpiecznik, po angielsku circuit breaker. Po serii błędów przestaje na chwilę wysyłać żądania. Aplikacja przechodzi w tryb ograniczony. Może użyć sprawdzonego modelu zapasowego, odłożyć sprawę do kolejki albo przekazać ją człowiekowi.
 
-Szósta pułapka: tańszy model jako pierwszy krok, zanim włączono buforowanie.
+### Przypadek. Podwójny zwrot pieniędzy
 
-Siódma pułapka: strumieniowanie dla szybszego zadania w tle.
+Agent wywołał narzędzie do zwrotów, ale nie doczekał się odpowiedzi. Ponowił więc próbę i klient dostał pieniądze dwa razy. Pierwszy zwrot się udał, tylko odpowiedź nie dotarła. Jak temu zapobiec?
 
-Ósma pułapka: ponowienia w każdej warstwie.
+### Rozwiązanie
 
-Dziewiąta pułapka: ponawianie przelewu bez klucza idempotencji.
+Każda operacja powinna mieć unikalny numer, czyli klucz idempotencji, który sprawdza system płatności. Drugie wywołanie z tym samym numerem zwraca wtedy informację, że zwrot już wykonano. Prośba w prompcie, żeby uważać na duplikaty, nie jest zabezpieczeniem.
 
-## Część trzecia. Scenariusze
+### Przypadek. Awaria pomnożona przez dwadzieścia siedem
 
-### Scenariusz pierwszy. Sędzia, który lubi wszystko
+Podczas awarii liczba wywołań rośnie lawinowo. Bramka na wejściu próbuje trzy razy. Usługa za nią też próbuje trzy razy, a w niej biblioteka robi to samo. Jedno kliknięcie użytkownika zamienia się w dwadzieścia siedem wywołań. Co zmienić?
 
-Sędzia ocenia streszczenia w skali od jednego do pięciu. Od trzech miesięcy średnia wynosi cztery i sześć dziesiątych. Audyt klienta wykazał jednak, że wiele streszczeń z najwyższą oceną pomija kluczowe fakty.
+### Rozwiązanie
 
-Co zrobić? Zmierzyć zgodność sędziego z ocenami ludzi na reprezentatywnej próbce i poprawić rubrykę, jeśli zgodność jest niska. Rubryka powinna wprost pytać o obecność kluczowych faktów. Podniesienie progu nic nie da, jeśli skala nie mierzy tego, co trzeba.
+Próby mnożą się między warstwami, więc ponawiać powinna tylko jedna. W pozostałych ponawianie trzeba wyłączyć albo mocno ograniczyć. Na dłuższą awarię przyda się bezpiecznik.
 
-### Scenariusz drugi. Skok o siedemnaście punktów
+## Na koniec rozdziału
 
-Zespół skopiował dziesięć przypadków testowych do promptu jako przykłady. Trafność skoczyła z siedemdziesięciu ośmiu do dziewięćdziesięciu pięciu procent.
-
-Wynik jest nieważny, bo model zobaczył część odpowiedzi. Przykłady i testy trzeba rozdzielić i zmierzyć ponownie na przypadkach, których w prompcie nie ma.
-
-### Scenariusz trzeci. Podwójny zwrot pieniędzy
-
-Narzędzie do zwrotów przekroczyło limit czasu. Agent ponowił wywołanie i klient dostał pieniądze dwa razy. Pierwsza operacja się udała, tylko odpowiedź nie dotarła.
-
-Rozwiązanie: klucz idempotencji dla każdej operacji, sprawdzany w systemie płatności. Drugie wywołanie zwraca wtedy informację, że zwrot już wykonano. Prośba w prompcie, żeby uważać na duplikaty, nie jest zabezpieczeniem.
-
-### Scenariusz czwarty. Kaskada na papierze
-
-Ktoś proponuje kaskadę: najpierw mały model, a przy niskiej pewności duży. Celem jest niższy koszt.
-
-Najpierw trzeba zmierzyć prostszą możliwość, czyli duży model na niższym wysiłku i na tych samych zadaniach. Jeśli spełnia próg jakości i budżet, kaskada jest zbędna.
-
-### Scenariusz piąty. Awaria pomnożona przez dwadzieścia siedem
-
-Podczas awarii liczba wywołań rośnie lawinowo. Brama, usługa i SDK ponawiają niezależnie od siebie.
-
-Próby mnożą się między warstwami. Trzeba zostawić ponowienia w jednej, a w pozostałych je wyłączyć albo mocno ograniczyć. Do tego bezpiecznik i tryb ograniczony.
-
-## Część czwarta. Powtórka
-
-Najpierw mierzalne kryteria, potem zbiór testowy z częścią odłożoną, potem poprawki.
-
-Oceniasz kodem, gdzie się da. Sędzia potrzebuje rubryki i kalibracji. Człowiek jest wzorcem.
-
-Ewaluacja przy każdej zmianie. Mała różnica na małym zbiorze to szum.
-
-Śledzenie pokazuje, czy zawiodła integracja, czy model.
-
-Koszt: najpierw buforowanie, mniejszy kontekst i wsady, potem wysiłek i tańszy model.
-
-Strumieniowanie poprawia czas do pierwszego tokenu, a nie czas całkowity.
-
-Ponowienia w jednej warstwie, z losowym rozrzutem. Skutki uboczne z kluczem idempotencji. Na dłuższą awarię bezpiecznik i tryb ograniczony.
+Zanim cokolwiek poprawisz, zmierz, jak jest teraz. Bez punktu odniesienia nie wiesz, czy zmiana pomogła, nawet jeśli wygląda na oczywistą. Twoja aplikacja jest już sprawdzona, tańsza i odporna na awarie. W następnym rozdziale zobaczymy, czy jest odporna także na ludzi, którzy chcą jej zaszkodzić.

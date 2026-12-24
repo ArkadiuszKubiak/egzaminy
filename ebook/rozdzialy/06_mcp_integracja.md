@@ -1,149 +1,87 @@
 # Rozdział szósty. MCP i integracja z systemami firmy
 
-Ten rozdział odpowiada na pytanie: jak połączyć Claude z istniejącymi systemami tak, żeby połączenie dało się używać wielokrotnie i bezpiecznie? Narzędzia i MCP to prawie jedenaście procent egzaminu. Wybór sposobu rozszerzenia był tematem oficjalnego pytania przykładowego.
+Najważniejsze dane firmy rzadko leżą w plikach projektu. Są w bazie zgłoszeń, w magazynie albo w archiwum umów. W tym rozdziale połączymy z nimi Claude tak, żeby z jednego połączenia mogło korzystać wiele aplikacji.
 
-## Część pierwsza. Wykład
+## Po co powstał MCP
 
-### Czym jest MCP
+Zacznijmy od problemu. Załóżmy, że masz pięć aplikacji i pięć systemów, a każda para potrzebuje osobnej integracji. To dwadzieścia pięć połączeń do napisania i utrzymania. Rozwiązuje to otwarty standard o nazwie Model Context Protocol, w skrócie MCP. Dla każdego systemu piszesz jeden serwer, a korzysta z niego każda aplikacja, która zna ten standard.
 
-Model Context Protocol, w skrócie MCP, to otwarty standard łączenia aplikacji AI z systemami zewnętrznymi. Bez niego każda aplikacja potrzebuje osobnej integracji z każdym systemem. Z nim piszesz jeden serwer, a korzysta z niego wiele aplikacji.
+W pytaniach spotkasz trzy role. Host to aplikacja, na przykład Claude Code. Klient to jej część, która utrzymuje połączenie. Serwer udostępnia jakiś system, na przykład bazę zgłoszeń.
 
-Host to aplikacja, na przykład Claude Code. Klient działa wewnątrz hosta i utrzymuje połączenie. Serwer udostępnia możliwości jakiegoś systemu, na przykład bazy zgłoszeń.
+## Co udostępnia serwer
 
-### Trzy rodzaje możliwości
+Serwer może dać aplikacji trzy rodzaje rzeczy. Najłatwiej odróżnić je po tym, kto o nich decyduje. Narzędzia, po angielsku tools, wywołuje model. To działania, na przykład utworzenie zgłoszenia. Zasoby, po angielsku resources, wybiera użytkownik albo aplikacja. To dane do odczytu, które mają własne adresy. Szablony, po angielsku prompts, uruchamia użytkownik. W Claude Code widać je jako komendy z ukośnikiem.
 
-Serwer MCP może udostępnić trzy rodzaje elementów. Najłatwiej odróżnić je po tym, kto o nich decyduje.
+Przy budowie serwera obowiązują zasady, które znasz ze zwykłych narzędzi: dobre opisy i krótkie wyniki. Dane wejściowe sprawdza sam serwer, bo argumenty podaje model.
 
-Tools, czyli narzędzia, wywołuje model. To akcje, na przykład utwórz zgłoszenie albo wyszukaj klienta.
+### Przypadek. Dwa tysiące wzorów umów
 
-Resources, czyli zasoby, kontroluje aplikacja albo użytkownik. To dane do odczytu pod określonym adresem, na przykład wzór umowy dołączony do rozmowy.
+Firma prawnicza chce udostępnić przez MCP dwa tysiące dokumentów tylko do odczytu. Użytkownicy mają je przeglądać i dołączać do rozmowy. Model nie powinien przy tym wykonywać żadnych działań. Który rodzaj wybrać?
 
-Prompts, czyli szablony promptów, uruchamia użytkownik. W Claude Code pojawiają się jako komendy.
+### Rozwiązanie
 
-### Transport
+Zasoby. Dokumenty mają adresy, a o ich dołączeniu decyduje użytkownik. Narzędzie byłoby błędną odpowiedzią, bo wtedy decydowałby model.
 
-Stdio to transport lokalny. Host uruchamia serwer jako proces na tym samym komputerze i rozmawia z nim przez standardowe wejście i wyjście. Wynika z tego ważna pułapka. Standardowe wyjście należy do protokołu, więc każda dodatkowa linia, na przykład komunikat diagnostyczny, psuje komunikację. Logi kierujesz na standardowe wyjście błędów.
+## Gdzie działa serwer
 
-Streamable HTTP to transport zdalny. Pasuje do serwera, z którego korzysta wiele osób, i współpracuje z autoryzacją OAuth. Zastąpił starszy transport oparty na zdarzeniach wysyłanych przez serwer.
+Wiesz już, co serwer udostępnia. Może działać na twoim komputerze albo zdalnie. Serwer lokalny rozmawia z aplikacją przez standardowe wejście i wyjście programu. Ten sposób nazywa się w skrócie stdio. Serwer zdalny używa sposobu o nazwie streamable HTTP. Pasuje on wtedy, gdy z serwera korzysta wiele osób. Każda loguje się własnym kontem, a służy do tego standard OAuth.
 
-### Jaki sposób rozszerzenia wybrać
+### Przypadek. Serwer, który znika
 
-To jedno z najważniejszych rozróżnień na egzaminie. Są cztery możliwości.
+Własny serwer lokalny działa w testach, ale w Claude Code losowo się rozłącza. W jego kodzie są zwykłe polecenia, które wypisują na ekran komunikaty pomocnicze. Co psuje połączenie?
 
-Wbudowane narzędzia, gdy wystarcza to, co już jest: czytanie plików, powłoka, wyszukiwanie w sieci. Same z siebie nie znają jednak wewnętrznych systemów firmy.
+### Rozwiązanie
 
-Własne narzędzie w kodzie aplikacji, gdy logika jest potrzebna w jednej aplikacji i mocno z nią związana.
+Komunikaty trafiają na standardowe wyjście, a tym samym kanałem serwer rozmawia z aplikacją. Każda dodatkowa linia psuje tę rozmowę. Komunikaty trzeba wysyłać na wyjście błędów. Dłuższy czas oczekiwania nie pomoże.
 
-Skill, gdy modelowi brakuje wiedzy, jak coś zrobić: procedury, zasad, kolejności kroków, gotowych skryptów.
+## MCP, skill czy własne narzędzie
 
-Serwer MCP, gdy potrzebne jest połączenie z systemem, z którego ma korzystać wiele aplikacji, a integracja ma być utrzymywana niezależnie.
+Serwer MCP to nie jedyny sposób, żeby dać Claude nowe możliwości. Egzamin często pyta, który sposób wybrać. Pierwszy sposób to wbudowane narzędzia, takie jak czytanie plików i wyszukiwanie w sieci. Jeśli wystarczą, nie dodawaj nic więcej. Drugi sposób to własne narzędzie w kodzie. Pasuje, gdy potrzebuje go tylko jedna aplikacja. Trzeci sposób to serwer MCP, gdy z tego samego systemu ma korzystać wiele aplikacji. Czwarty sposób to skill, gdy modelowi nie brakuje dostępu, tylko wiedzy, jak coś zrobić.
 
-Krótko mówiąc, MCP daje dostęp, a skill daje umiejętność. Często działają razem: serwer łączy z systemem zgłoszeń, a skill opisuje, jak w tej firmie zamyka się zgłoszenie.
+Najczęściej myli się dwa ostatnie. MCP daje dostęp, a skill daje umiejętność. Mogą też działać razem. Serwer łączy z bazą zgłoszeń, a skill opisuje, jak w tej firmie zamyka się zgłoszenie.
 
-### Budowa serwera
+### Przypadek. Wewnętrzne API dla wielu aplikacji
 
-Serwer najłatwiej napisać oficjalnym SDK, na przykład w Pythonie albo TypeScripcie. Obowiązują te same zasady co przy zwykłych narzędziach: dobre opisy, jasne schematy, mało narzędzi, zwięzłe wyniki i błędy, które mówią, co poprawić. Wejście walidujesz w serwerze, bo argumenty pochodzą od modelu.
+Firma ma wewnętrzne API ze stanami magazynowymi. Mają z niego korzystać trzy różne aplikacje z Claude. Zespół magazynu chce rozwijać to połączenie we własnym tempie. Co powinien zbudować?
 
-### Zakresy konfiguracji
+### Rozwiązanie
 
-W Claude Code serwer dodaje się w jednym z trzech zakresów. Local, czyli lokalny, to ustawienie domyślne: tylko ty i tylko ten projekt. Project, czyli projektowy, zapisuje konfigurację w pliku punkt mcp punkt json w repozytorium, więc dostaje ją cały zespół. Każda osoba musi taki serwer najpierw zatwierdzić. User, czyli użytkownika, to twoje serwery we wszystkich projektach.
+Serwer MCP. Wskazują na niego dwie informacje: wiele aplikacji i niezależne utrzymanie. Własne narzędzie trzeba by powielić trzy razy. Skill opisałby procedurę, ale nie dałby dostępu do systemu.
 
-W pliku projektowym nie ma sekretów. Wpisujesz tam odwołanie do zmiennej środowiskowej, a wartość każdy ma u siebie.
+## Konfiguracja w Claude Code
 
-### Uprawnienia i dużo narzędzi
+Załóżmy, że serwer jest gotowy i chcesz dodać go do Claude Code. Wybierasz wtedy jeden z trzech zakresów. Zakres lokalny, po angielsku local, jest domyślny. Serwer masz tylko ty i tylko w tym projekcie. Zakres projektu, po angielsku project, zapisuje konfigurację w repozytorium, w pliku punkt MCP punkt JSON. Dostaje ją więc cały zespół. Taki serwer każda osoba musi najpierw zatwierdzić, bo uruchamia on kod na jej komputerze. Zakres użytkownika, po angielsku user, obejmuje wszystkie twoje projekty.
 
-Reguły uprawnień mogą dotyczyć pojedynczego narzędzia konkretnego serwera. Dzięki temu zezwalasz na odczyt zgłoszeń, pytasz o zgodę przy tworzeniu i zabraniasz usuwania. To lepsze niż zgoda na cały serwer albo jego całkowita blokada.
+W pliku zespołu nie ma haseł ani kluczy. Wpisujesz tam tylko nazwę zmiennej środowiskowej, a wartość każdy trzyma u siebie.
 
-Każde narzędzie zajmuje miejsce w kontekście. Dwanaście serwerów i trzysta narzędzi to duży koszt i gorszy wybór narzędzi. Włączasz tylko potrzebne serwery, a przy dużej liczbie używasz tool search, czyli wyszukiwania narzędzi z ładowaniem dopiero w razie potrzeby.
+## Gdy narzędzi jest za dużo
 
-Definicje narzędzi stoją na samym początku żądania. Dlatego dodanie serwera w środku sesji albo zmiana kolejności narzędzi unieważnia bufor promptu.
+Serwery dodaje się łatwo, więc szybko robi się ich za dużo. Dwanaście serwerów może wnieść trzysta narzędzi. Ich opisy zajmują kontekst i utrudniają modelowi wybór. Włączaj tylko te serwery, których potrzebujesz. Jeśli narzędzi nadal jest dużo, użyj wyszukiwania narzędzi, po angielsku tool search. Pełny opis ładuje się wtedy dopiero w razie potrzeby.
 
-### Zaufanie do cudzych serwerów
+Pamiętaj też o buforze promptu. Narzędzia stoją na samym początku żądania. Dodanie serwera w środku sesji albo zmiana kolejności narzędzi unieważnia więc cały bufor.
 
-Serwer MCP to kod, który działa z twoimi uprawnieniami, i źródło treści, która trafia do modelu. Ryzyka są więc dwa. Kod może robić coś, czego nie chcesz. A treść może zawierać ukryte polecenia. Popularność nie jest dowodem bezpieczeństwa. Sprawdzasz źródło, przypinasz wersję, dajesz najmniejsze uprawnienia i wymagasz zgody przy wrażliwych akcjach. Organizacja może prowadzić centralną listę dozwolonych serwerów.
+Uprawnienia ustawiasz dla pojedynczych narzędzi serwera. Możesz zezwolić na czytanie zgłoszeń, pytać o zgodę przy tworzeniu i zabronić usuwania. To lepsze niż zgoda na cały serwer.
 
-### RAG w dwóch odmianach
+## Zaufanie do cudzych serwerów
 
-RAG, czyli generowanie wspomagane wyszukiwaniem, pozwala odpowiadać na podstawie dokumentów firmy. W odmianie klasycznej kod najpierw wyszukuje pasujące fragmenty, a potem dołącza je do promptu. W odmianie agentowej model dostaje narzędzia wyszukiwania i sam decyduje, czego szukać i czy szukać dalej.
+Nie każdy serwer piszesz samodzielnie. Cudzy serwer MCP to kod, który działa z twoimi uprawnieniami, więc może zrobić coś, czego nie chcesz. Jest też źródłem tekstu, a w tekście mogą być ukryte polecenia dla modelu. Zajmiemy się nimi w rozdziale ósmym.
 
-Klasyczna jest prosta, szybka i przewidywalna. Agentowa lepiej radzi sobie z pytaniami wymagającymi kilku kroków, ale kosztuje więcej czasu i tokenów.
+Popularność serwera nie dowodzi, że jest bezpieczny. Przejrzyj jego kod, przypnij konkretną wersję i daj mu jak najmniej uprawnień. Tak samo traktuj cudze skille, bo one też zawierają skrypty. Firma może dodatkowo dopuścić tylko serwery z własnej listy, zapisanej w ustawieniach zarządzanych.
 
-Jakość wyszukiwania poprawiają trzy rzeczy. Wyszukiwanie hybrydowe łączy podobieństwo znaczeń z dopasowaniem dokładnych słów. Kontekst dodany do fragmentu mówi, z jakiego dokumentu i rozdziału pochodzi. Reranking, czyli ponowne uszeregowanie, wybiera najlepsze z wielu kandydatów.
+## Odpowiedzi z dokumentów firmy
 
-### Tożsamość i sekrety
+Oprócz systemów firma ma też dokumenty. Odpowiadanie na ich podstawie nazywa się w skrócie RAG. Ma dwie odmiany. W odmianie klasycznej kod najpierw wyszukuje pasujące fragmenty, a potem dołącza je do promptu. Jest to szybkie i przewidywalne. W odmianie agentowej model dostaje narzędzia do wyszukiwania i sam decyduje, czego szukać. Lepiej radzi sobie z pytaniami, które wymagają kilku kroków, ale zużywa więcej czasu i tokenów.
 
-Każde połączenie ma działać z najmniejszymi uprawnieniami. Dla serwera GitHub oznacza to token ograniczony do wybranych repozytoriów i akcji albo logowanie OAuth, a nie token z pełnym dostępem.
+Samo wyszukiwanie zwykle porównuje znaczenie pytania ze znaczeniem fragmentów. Możesz poprawić je na dwa sposoby. Pierwszy sposób to dopisanie do fragmentu, z jakiego dokumentu i rozdziału pochodzi. Po angielsku nazywa się to contextual retrieval. Drugi sposób to ponowne uszeregowanie wyników, po angielsku reranking. Wybiera ono najlepsze fragmenty spośród wielu kandydatów.
 
-Ludzie logują się przez firmowe logowanie jednokrotne. Maszyny, na przykład zadania w systemie ciągłej integracji, powinny używać workload identity federation, czyli federacji tożsamości. Zadanie potwierdza, kim jest, i dostaje krótkotrwałe poświadczenie. Nie ma wtedy długowiecznego klucza, który mógłby wyciec.
+### Przypadek. Kod błędu, którego nie widać
 
-Środowiska rozdzielasz: osobne klucze i osobne workspace dla rozwoju, testów i produkcji. Dzięki temu wyciek albo błąd w jednym nie dotyka drugiego.
+Wyszukiwarka w bazie pomocy porównuje tylko znaczenie tekstów. Klient pyta o konkretny kod błędu, a dostaje artykuły na podobny temat, ale o innym kodzie. Czego brakuje?
 
-### Wymagania regulowane
+### Rozwiązanie
 
-W branżach regulowanych pojawiają się dodatkowe pytania. Gdzie dane są przetwarzane, czyli rezydencja danych. Jak długo są przechowywane, w tym zero data retention, czyli brak przechowywania. Czy istnieje odpowiednia umowa, na przykład dla danych medycznych. Czy jest ślad audytowy. Tych rzeczy nie zapewnia prompt. Zapewniają je umowa, region, platforma i konfiguracja.
+Dopasowania dokładnych słów. Dla porównywania znaczeń dwa różne kody wyglądają prawie tak samo. Wyszukiwanie hybrydowe łączy obie metody: słowa znajdują dokładny kod, a znaczenie znajduje opis problemu. To samo dotyczy numerów części i nazw produktów.
 
-## Część druga. Pułapki
+## Na koniec rozdziału
 
-Pierwsza pułapka: skill zamiast MCP, gdy potrzebny jest dostęp do systemu, albo MCP zamiast skilla, gdy brakuje tylko procedury.
-
-Druga pułapka: kopiowanie tego samego narzędzia do pięciu aplikacji.
-
-Trzecia pułapka: logi na standardowym wyjściu w serwerze stdio.
-
-Czwarta pułapka: token wpisany do pliku konfiguracji w repozytorium.
-
-Piąta pułapka: narzędzie zamiast zasobu dla dokumentów, które użytkownik tylko dołącza.
-
-Szósta pułapka: wszystkie serwery włączone na wszelki wypadek.
-
-Siódma pułapka: serwer uznany za bezpieczny, bo ma wiele gwiazdek.
-
-Ósma pułapka: samo wyszukiwanie semantyczne dla kodów błędów i numerów części.
-
-## Część trzecia. Scenariusze
-
-### Scenariusz pierwszy. Wewnętrzne API dla wielu aplikacji
-
-Firma ma wewnętrzne REST API ze stanami magazynowymi. Mają z niego korzystać trzy różne aplikacje z Claude, a zespół magazynu chce rozwijać integrację we własnym tempie.
-
-Właściwy wybór to serwer MCP. Kluczowe słowa to wiele aplikacji i niezależne utrzymanie. Własne narzędzie trzeba by powielić trzy razy. Skill opisałby procedurę, ale nie dałby dostępu. Wbudowane narzędzia nie sięgają same do dowolnych wewnętrznych systemów.
-
-### Scenariusz drugi. Dwa tysiące wzorów umów
-
-Firma prawnicza chce udostępnić dwa tysiące dokumentów tylko do odczytu. Użytkownicy mają je przeglądać i dołączać do rozmowy, a model nie powinien przy tym wywoływać żadnych akcji.
-
-To opis zasobów, czyli resources. Dane mają adresy, a decyduje użytkownik albo aplikacja.
-
-### Scenariusz trzeci. Serwer, który znika
-
-Własny serwer stdio działa w testach, ale losowo rozłącza się w Claude Code. W kodzie są zwykłe polecenia print.
-
-Komunikaty trafiają na standardowe wyjście i mieszają się z protokołem. Trzeba je przenieść na wyjście błędów. Zwiększanie limitów czasu nie pomoże.
-
-### Scenariusz czwarty. Kod błędu, którego nie widać
-
-Wyszukiwarka w bazie pomocy używa tylko podobieństwa znaczeń. Pytanie o konkretny kod błędu zwraca artykuły na podobny temat, ale o innym kodzie.
-
-Rozwiązanie: wyszukiwanie hybrydowe. Dopasowanie słów kluczowych znajduje dokładny kod, podobieństwo znaczeń znajduje opis, a reranking porządkuje wyniki.
-
-### Scenariusz piąty. Klucz, który był ważny tygodniami
-
-W logach zadania ciągłej integracji wyciekł długowieczny klucz API. Był ważny przez wiele tygodni, zanim ktoś to zauważył. Dział bezpieczeństwa chce całkiem usunąć takie klucze z tego systemu.
-
-Odpowiedź: workload identity federation. Zadanie dostaje krótkotrwałe poświadczenie w chwili uruchomienia. Częstsza rotacja klucza zmniejszyłaby ryzyko, ale klucz nadal by istniał.
-
-## Część czwarta. Powtórka
-
-MCP to standard połączeń. Narzędzia wywołuje model, zasoby kontroluje aplikacja, prompty uruchamia użytkownik.
-
-Stdio lokalnie, z logami na wyjściu błędów. Streamable HTTP zdalnie, z OAuth.
-
-MCP daje dostęp, skill daje umiejętność. Własne narzędzie służy jednej aplikacji.
-
-Zakresy to lokalny, projektowy i użytkownika. Sekrety zostają w zmiennych środowiskowych.
-
-Uprawnienia ustawiasz dla pojedynczych narzędzi. Włączasz tylko potrzebne serwery.
-
-RAG klasyczny wyszukuje przed wywołaniem, agentowy w trakcie. Hybryda pomaga przy dokładnych kodach.
-
-Maszyny używają krótkotrwałych poświadczeń, a środowiska są rozdzielone.
+Przy pytaniu o integrację ustal najpierw, czego brakuje: dostępu do systemu czy wiedzy, jak działać. Potem sprawdź, ile aplikacji ma z tego korzystać. Te dwie odpowiedzi zwykle wskazują rozwiązanie. Aplikacja ma już narzędzia i dane, więc w następnym rozdziale sprawdzimy, czy działa dobrze.

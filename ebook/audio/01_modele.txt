@@ -1,131 +1,91 @@
 Rozdział pierwszy. Jak działa model i jak go wybrać.
 
-Ten rozdział odpowiada na dwa pytania. Jak zachowuje się model językowy i co z tego wynika dla programisty? Oraz jak dobrać model i ilość rozumowania do zadania? Podstawy modeli, podstawy techniczne, wybór modelu i zarządzanie tokenami to razem prawie siedemnaście procent egzaminu.
-
-Część pierwsza. Wykład.
+Zaczynamy od samego modelu. W tym rozdziale dowiesz się, jak model czyta tekst, dlaczego nie pamięta rozmowy i skąd biorą się jego pomyłki. Potem wybierzemy model do zadania i ustalimy, ile ma się nad nim zastanawiać.
 
 Tokeny.
 
-Model nie czyta liter ani słów. Czyta i pisze tokeny, czyli kawałki tekstu. W języku angielskim jeden token to średnio trzy lub cztery znaki. Polski tekst, kod i dane w formacie JSON zużywają więcej tokenów na słowo niż zwykła angielska proza.
+Najpierw zobaczmy, jak model widzi tekst. Nie czyta liter ani słów, tylko tokeny, czyli krótkie kawałki tekstu. Po angielsku jeden token to średnio trzy lub cztery znaki. Polski tekst dzieli się na drobniejsze kawałki, więc zużywa więcej tokenów. Tak samo jest z kodem i z danymi w formacie JSON, w którym programy wymieniają się informacjami.
 
-Tokeny są ważne, bo liczy się w nich niemal wszystko: cenę, limity szybkości, rozmiar okna kontekstu i w dużej mierze czas odpowiedzi. Budżet policzony na podstawie liczby angielskich słów będzie za niski, jeśli prawdziwy ruch jest po polsku i zawiera JSON.
+W tokenach liczy się prawie wszystko: cena, limity szybkości i w dużej mierze czas odpowiedzi. Dlatego dobrze jest policzyć je przed wysłaniem żądania. Nie dziel w tym celu liczby znaków przez cztery i nie używaj narzędzia innego dostawcy, bo każdy model dzieli tekst inaczej. Służy do tego osobna funkcja API o nazwie count tokens. API to interfejs, przez który twój program rozmawia z modelem. Podajesz tej funkcji nazwę modelu i całe żądanie, razem z instrukcjami, narzędziami i obrazami. W odpowiedzi dostajesz liczbę tokenów wejściowych.
 
-Jak policzyć tokeny? Nie przez dzielenie liczby znaków przez cztery i nie tokenizerem innego dostawcy. Służy do tego osobny punkt końcowy API, który nazywa się count tokens. Podajesz mu ten sam model i całe żądanie, czyli prompt systemowy, narzędzia, wiadomości i obrazy. Dostajesz liczbę tokenów wejściowych, zanim wyślesz właściwe zapytanie.
+Przypadek. Budżet, który nie wytrzymał polskiego.
+
+Polska firma handlowa planuje asystenta do pisania opisów produktów. Ktoś policzył słowa w dwustu angielskich przykładach i założył jeden token na słowo. W pilotażu siedemdziesiąt procent ruchu było po polsku, a żądania zawierały dane produktów w formacie JSON. Wydatki okazały się o sześćdziesiąt procent wyższe, chociaż cennik i liczba żądań zgadzały się z planem. Skąd ta różnica?
+
+Rozwiązanie.
+
+Płaci się za tokeny, a nie za słowa. Polski tekst i JSON potrzebują ich więcej niż angielskie przykłady, na których oparto budżet. Trzeba go policzyć jeszcze raz na prawdziwych żądaniach. Błędne odpowiedzi mówią o stałej opłacie za każde żądanie albo o opłacie za samo wyjście. Żadna z nich nie jest prawdziwa.
 
 Okno kontekstu.
 
-Context window, czyli okno kontekstu, to stały budżet na jedno żądanie. Mieści się w nim wszystko: prompt systemowy, definicje narzędzi, cała historia rozmowy, dokumenty, obrazy, a także odpowiedź modelu i jego myślenie. Obecne modele mają okno o wielkości miliona tokenów.
+Tokeny mają nie tylko cenę, ale też górną granicę. Model ma pamięć roboczą, która nazywa się oknem kontekstu, po angielsku context window. W jednym żądaniu musi się w niej zmieścić wszystko: instrukcje, opisy narzędzi, historia rozmowy, dokumenty i obrazy. Mieszczą się w niej także odpowiedź modelu i jego myślenie. Obecne modele mają okno o wielkości miliona tokenów.
 
-Milion to dużo, ale duże okno nie jest zaproszeniem, żeby wrzucać wszystko. Każdy dodatkowy token kosztuje i wydłuża odpowiedź. Co ważniejsze, nieistotna treść rozprasza model. To zjawisko nazywa się context rot, czyli psucie się kontekstu. Dlatego kontekst się dobiera, a nie gromadzi.
+To dużo, ale nie jest to zaproszenie, żeby wysyłać wszystko. Każdy dodatkowy token kosztuje i wydłuża odpowiedź. Zbędna treść szkodzi też jakości, bo odciąga uwagę modelu od tego, co ważne. To zjawisko nazywa się po angielsku context rot, czyli psucie się kontekstu.
 
-Bezstanowość.
+Przypadek. Cała baza wiedzy w każdym pytaniu.
 
-Messages API, czyli podstawowe API do rozmowy z modelem, jest bezstanowe. Model nie pamięta poprzedniego żądania. Wrażenie rozmowy bierze się stąd, że aplikacja za każdym razem odsyła całą dotychczasową historię. Jeśli na egzaminie asystent zapomina, co użytkownik powiedział minutę wcześniej, przyczyną jest zwykle to, że aplikacja nie odesłała historii.
+Zespół ubezpieczeniowy chciał, żeby asystent niczego nie przeoczył. Do każdego pytania dołączał więc całą bazę wiedzy, czyli pięćset tysięcy tokenów. Robił to nawet wtedy, gdy klient pytał o jedną kwotę. Koszt wzrósł pięciokrotnie, a czas odpowiedzi trzykrotnie. Trafność spadła z dziewięćdziesięciu dwóch do osiemdziesięciu pięciu procent. Co trzeba zmienić?
 
-Z bezstanowości wynika też koszt. W długiej rozmowie każda tura wysyła ponownie wszystko, co było wcześniej. Dlatego późniejsze tury są coraz droższe i dlatego tak przydatne jest buforowanie promptu, o którym powiem w następnym rozdziale.
+Rozwiązanie.
 
-Niedeterministyczność i halucynacje.
+Asystent powinien najpierw znaleźć właściwy fragment polisy i wysłać modelowi tylko ten fragment. Większe okno ani mocniejszy model nie pomogą, bo przyczyną jest nadmiar treści.
 
-Model generuje tekst token po tokenie. Dwa identyczne żądania mogą dać dwie różne odpowiedzi. Nie projektuje się więc systemów, które wymagają odpowiedzi identycznej co do znaku. Niezawodność bierze się z jasnego promptu, wymuszonej struktury odpowiedzi, walidacji i ewaluacji.
+Model nie pamięta rozmowy.
 
-Kiedyś losowością sterowały parametry temperature, top p i top k. W obecnych modelach i wersjach API zostały usunięte. Żądanie, które je zawiera, kończy się błędem czterysta. Zachowaniem modelu sterujesz teraz przez prompt i poziom wysiłku. Odpowiedź w rodzaju ustaw temperaturę na zero, żeby uzyskać determinizm, jest więc na egzaminie zła.
+Okno kontekstu dotyczy jednego żądania. Co dzieje się między żądaniami? Nic, bo API jest bezstanowe. To znaczy, że model nie pamięta poprzedniego żądania. Wrażenie rozmowy bierze się stąd, że twoja aplikacja za każdym razem odsyła całą dotychczasową historię.
 
-Halucynacja to zdanie płynne, pewne i nieprawdziwe. Ogranicza się ją na kilka sposobów. Dajesz modelowi dokumenty źródłowe i każesz odpowiadać na ich podstawie. Wyraźnie pozwalasz powiedzieć nie wiem. Prosisz o cytaty albo włączasz funkcję Citations, która wiąże zdania z miejscem w dokumencie. Ważne wyniki sprawdzasz niezależnie. Pewny ton odpowiedzi nie jest dowodem jej poprawności.
+Wynikają z tego dwie rzeczy. Pierwsza rzecz dotyczy błędów. Jeśli asystent zapomina, co użytkownik napisał minutę wcześniej, najpewniej aplikacja nie odesłała historii. Druga rzecz dotyczy kosztu. Każda kolejna tura wysyła ponownie wszystko, co było przed nią, więc długa rozmowa staje się coraz droższa. W następnym rozdziale poznasz sposób, który mocno obniża ten koszt.
 
-Rodzina modeli.
+Dlaczego odpowiedzi się różnią.
 
-Modele tworzą cztery poziomy. Haiku jest najszybszy i najtańszy. Nadaje się do prostych zadań w dużej liczbie, takich jak klasyfikacja, prosta ekstrakcja czy praca pomocniczych agentów. Sonnet równoważy szybkość, cenę i inteligencję. Nadaje się do codziennej pracy z kodem i agentami. Opus to najlepszy punkt startowy dla złożonej pracy. Fable jest najbardziej zaawansowany i droższy od Opusa. Służy do najtrudniejszych, długich zadań.
+Brak pamięci to jedna niespodzianka. Druga niespodzianka jest taka, że to samo żądanie wysłane dwa razy może dać dwie różne odpowiedzi. Model tworzy tekst token po tokenie i za każdym razem wybiera spośród wielu możliwych. Nie projektuj więc systemu, który wymaga odpowiedzi identycznej co do znaku. W testach sprawdzaj własności wyniku, na przykład czy kategoria jest właściwa i czy są wszystkie potrzebne pola.
 
-Orientacyjne ceny za milion tokenów pokazują proporcje. Haiku kosztuje dziesięć centów za wejście i pięćdziesiąt za wyjście. Sonnet dwa dolary i dziesięć dolarów. Opus cztery dolary i dwadzieścia dolarów. Fable osiem i czterdzieści. Zapamiętaj regułę, a nie liczby: tokeny wyjściowe są pięć razy droższe od wejściowych.
+Dawniej losowością sterowały parametry o nazwach temperature, top p i top k. W obecnych modelach ich nie ma, a żądanie, które je zawiera, kończy się błędem. Odpowiedź, która każe ustawić temperaturę na zero, żeby wyniki były powtarzalne, jest więc na egzaminie błędna. Teraz zachowanie modelu kształtujesz jasnymi instrukcjami i poziomem wysiłku, o którym za chwilę.
+
+Halucynacje.
+
+Zmienność łatwo zauważyć. Groźniejsza jest halucynacja, czyli zdanie płynne, pewne i nieprawdziwe. Pewny ton odpowiedzi nie dowodzi, że jest ona poprawna.
+
+Halucynacje ograniczasz na trzy sposoby. Pierwszy sposób to dokumenty. Dajesz modelowi źródło i każesz odpowiadać na jego podstawie. Drugi sposób to zgoda na niewiedzę. Piszesz wprost, że gdy w źródle nie ma odpowiedzi, model ma to powiedzieć albo przekazać sprawę człowiekowi. Trzeci sposób to cytaty. Służy do nich funkcja o nazwie Citations, która łączy zdania odpowiedzi z miejscem w dokumencie. Dzięki niej łatwo sprawdzisz, skąd pochodzi każda informacja.
+
+Cztery modele.
+
+Wiesz już, czego spodziewać się po każdym modelu. Teraz zobaczmy, czym się między sobą różnią. Modele Claude tworzą cztery poziomy. Haiku jest najszybszy i najtańszy, więc nadaje się do prostych zadań w dużej liczbie, na przykład do sortowania zgłoszeń. Sonnet łączy szybkość z jakością i pasuje do codziennej pracy z kodem. Opus radzi sobie ze złożoną pracą. Fable jest najmocniejszy i najdroższy, przeznaczony do najtrudniejszych, długich zadań.
+
+Cen nie musisz znać na pamięć, ale zapamiętaj proporcje. Opus kosztuje dwa razy więcej niż Sonnet, a Fable dwa razy więcej niż Opus. Haiku jest wielokrotnie tańszy od pozostałych. W każdym modelu token wyjściowy, czyli napisany przez model, jest pięć razy droższy od wejściowego.
 
 Jak wybrać model.
 
-Kolejność jest taka. Zaczynasz od mocnego modelu, żeby sprawdzić, czy zadanie w ogóle da się dobrze wykonać. Mierzysz jakość na zestawie testowym i ustalasz poprzeczkę. Potem sprawdzasz, czy tańszy model albo niższy wysiłek tę poprzeczkę utrzymuje. Zostawiasz najtańszą konfigurację, która przechodzi.
+Skoro ceny tak się różnią, kusi, żeby zacząć od najtańszego. To błąd, bo nie wiesz wtedy, ile jakości tracisz. Zacznij od mocnego modelu i sprawdź, czy zadanie w ogóle da się dobrze wykonać. Zmierz jakość na zestawie testowym i ustal, jaki wynik jest wystarczający. Dopiero potem sprawdzaj, czy tańszy model też go osiąga. Zostaje najtańszy, który zdaje ten test.
 
-Porównujesz koszt ukończonego zadania, a nie koszt jednego żądania. Model dwa razy tańszy za żądanie, który potrzebuje trzy razy więcej kroków i częściej zawodzi, wcale nie jest tańszy.
+Liczy się też czas. Czat na stronie sklepu musi odpowiadać szybko, a nocna analiza umów może trwać dłużej, byle była dokładna.
 
-Liczy się też opóźnienie. Prosty czat na stronie sklepu potrzebuje szybkiej odpowiedzi. Nocna analiza umów może trwać dłużej, za to musi być dokładna.
+Rozmiaru okna i najdłuższej możliwej odpowiedzi nie wpisuj w kodzie na sztywno. Te liczby różnią się między modelami, a podaje je na bieżąco Models API.
 
-W konfiguracji podajesz dokładny identyfikator modelu i trzymasz go w jednym miejscu. O możliwości modelu, na przykład rozmiar okna i maksymalną długość odpowiedzi, pytasz Models API, zamiast wpisywać je na sztywno.
+Przypadek. Tańszy model, który nie był tańszy.
 
-Myślenie.
+Zespół porównuje dwa modele w asystencie do raportów wydatków. Pierwszy model kosztuje o połowę mniej za żądanie, ale potrzebuje średnio trzy razy więcej kroków. Dwa razy częściej ponawia próby i poprawnie kończy osiemdziesiąt dwa procent zadań. Drugi model poprawnie kończy dziewięćdziesiąt pięć procent. Dział finansów uważa, że pierwszy jest tańszy. Czy ma rację?
 
-Model może rozumować, zanim odpowie. Nazywa się to extended thinking, czyli rozszerzone myślenie. W obecnych modelach działa ono adaptacyjnie: model sam decyduje, ile myśleć w danym przypadku. Parametr thinking ustawia się na typ adaptive. Dawny sposób, czyli stały budżet tokenów na myślenie, pole budget tokens, jest usunięty w nowych modelach i zwraca błąd czterysta.
+Rozwiązanie.
 
-Myślenie pomaga w matematyce, planowaniu wielu kroków i trudnym kodzie. Przy prostym pytaniu o godziny otwarcia sklepu tylko wydłuża czekanie.
+Nie ma. Trzy razy więcej kroków za pół ceny to już półtora raza drożej. Do tego dochodzą ponowienia i obsługa nieudanych zadań. Porównywać trzeba koszt jednego zadania zakończonego sukcesem, a nie koszt jednego żądania.
 
-Tokeny myślenia są płatne jak tokeny wyjściowe. Domyślnie treść myślenia jest pomijana w odpowiedzi, a na życzenie można dostać streszczenie. To ustawienie zmienia tylko to, co widzisz. Nie zmienia tego, za co płacisz.
+Myślenie i poziom wysiłku.
 
-Poziom wysiłku.
+Wybór modelu to nie koniec, bo ten sam model może odpowiedzieć od razu albo najpierw rozważyć problem. To drugie nazywa się myśleniem, po angielsku extended thinking. Pomaga w matematyce, planowaniu i trudnym kodzie. Przy pytaniu o godziny otwarcia sklepu tylko wydłuża czekanie. W obecnych modelach myślenie jest adaptacyjne, po angielsku adaptive, czyli Claude sam decyduje, ile go potrzeba. Dawniej programista ustawiał stały budżet tokenów na myślenie, po angielsku budget tokens. Nowe modele odrzucają takie żądanie. Treści myślenia domyślnie nie widać, ale możesz poprosić o jej streszczenie.
 
-Effort, czyli poziom wysiłku, to główne pokrętło nowych modeli. Ma pięć poziomów: niski, średni, wysoki, bardzo wysoki i maksymalny. Wyższy oznacza dokładniejszą pracę, więcej tokenów i dłuższy czas. Niższy oznacza szybciej i taniej.
+Twoim pokrętłem jest poziom wysiłku, po angielsku effort. Ma pięć stopni, od niskiego do maksymalnego. Niski stopień daje szybszą i tańszą odpowiedź, więc pasuje do klasyfikacji i prostego czatu. Wysoki stopień oznacza dokładniejszą pracę, więcej tokenów i dłuższy czas, więc pasuje do trudnego kodu. W najnowszych modelach Opus domyślny jest stopień średni, a myślenia nie da się wyłączyć. Jeśli zadanie wymaga innego stopnia, ustaw go jawnie.
 
-Niski pasuje do klasyfikacji, prostego czatu i zadań pomocniczych. Wysoki i bardzo wysoki pasują do trudnego kodu i długiej pracy agenta. Na Opusie pięć i pięć domyślny poziom to średni, a myślenia nie da się tam wyłączyć, więc wysiłek jest jedyną kontrolą.
+Nie kopiuj tego ustawienia z jednej aplikacji do drugiej. Program do przeglądu kodu i asystent odpowiadający na częste pytania potrzebują różnych stopni. Właściwy znajdziesz pomiarem.
 
-Ustawienia nie kopiuje się z jednej aplikacji do drugiej. Agent do przeglądu kodu i asystent odpowiadający na częste pytania potrzebują różnych poziomów, a właściwy znajdujesz pomiarem.
+Przypadek. Ukryte myślenie i ten sam rachunek.
 
-Odmowy.
+W asystencie badawczym większość rachunku to tokeny wyjściowe. Zespół chciał oszczędzić, więc ukrył treść myślenia w odpowiedziach. Po miesiącu rachunek się nie zmienił. Dlaczego, i co naprawdę go obniży?
 
-Klasyfikator bezpieczeństwa może zatrzymać odpowiedź. API zwraca wtedy status dwieście, czyli formalnie sukces, ale powód zakończenia to refusal, czyli odmowa. Kod, który od razu czyta pierwszy blok tekstu, pokaże pusty wynik albo zakończy się wyjątkiem. Dlatego zawsze najpierw sprawdzasz powód zakończenia. Dla odmów możesz przygotować model zapasowy albo uprzejmy komunikat.
+Rozwiązanie.
 
-Część druga. Pułapki.
+Ukrycie myślenia zmienia tylko to, co widać. Model myśli tak samo długo, a tokeny myślenia są płatne jak wyjściowe. Rachunek obniży niższy poziom wysiłku dla łatwych pytań. Przed taką zmianą trzeba sprawdzić na zestawie testowym, że jakość się utrzymuje.
 
-Pierwsza pułapka: liczenie słów albo znaków zamiast tokenów.
+Na koniec rozdziału.
 
-Druga pułapka: przekonanie, że skoro okno ma milion tokenów, warto wysyłać całą bazę wiedzy przy każdym pytaniu.
-
-Trzecia pułapka: temperatura jako sposób na determinizm, jakość albo bezpieczeństwo. Tego parametru w obecnych modelach nie ma, a z bezpieczeństwem nigdy nie miał związku.
-
-Czwarta pułapka: ukrycie myślenia jako sposób na niższy rachunek. Rachunek obniża niższy wysiłek.
-
-Piąta pułapka: najmniejszy model na start, bo jest najtańszy. Bez poprzeczki jakości nie wiesz, co tracisz.
-
-Szósta pułapka: porównywanie ceny za żądanie, gdy modele różnią się liczbą kroków i skutecznością.
-
-Siódma pułapka: zdanie, że model zapamiętał coś z poprzedniego wywołania.
-
-Ósma pułapka: mylenie limitu odpowiedzi, czyli max tokens, z rozmiarem okna kontekstu. To dwie różne rzeczy.
-
-Część trzecia. Scenariusze.
-
-Scenariusz pierwszy. Budżet, który nie wytrzymał polskiego.
-
-Polska firma handlowa planuje asystenta do pisania opisów produktów. Menedżer produktu policzył słowa w dwustu angielskich przykładach i założył jeden token na słowo. W pilotażu siedemdziesiąt procent ruchu było po polsku, a żądania zawierały specyfikacje w formacie JSON. Wydatki okazały się o sześćdziesiąt procent wyższe, chociaż cennik i liczba żądań zgadzały się z planem.
-
-Wyjaśnienie: rozliczenie jest w tokenach, a polski tekst i JSON potrzebują więcej tokenów na słowo. Nie ma ukrytej opłaty za żądanie i nie jest prawdą, że płaci się tylko za wyjście. Budżet trzeba policzyć ponownie na prawdziwych próbkach, narzędziem do liczenia tokenów.
-
-Scenariusz drugi. Cała baza wiedzy w każdym pytaniu.
-
-Zespół ubezpieczeniowy chciał, żeby asystent niczego nie przeoczył. Dołączył więc całą bazę wiedzy, pięćset tysięcy tokenów, do każdego pytania, nawet o jedną kwotę udziału własnego. Koszt wzrósł pięciokrotnie, opóźnienie trzykrotnie, a trafność spadła z dziewięćdziesięciu dwóch do osiemdziesięciu pięciu procent.
-
-Właściwa zasada: kontekst się dobiera. Zbędne tokeny kosztują, spowalniają i odciągają uwagę modelu od tego, co istotne. Poprawny projekt wyszukuje potrzebny fragment polisy i wysyła tylko jego. Większe okno ani mocniejszy model nie naprawią przyczyny.
-
-Scenariusz trzeci. Tańszy model, który nie był tańszy.
-
-Zespół porównuje dwa modele w agencie do raportów wydatków. Pierwszy kosztuje o połowę mniej za żądanie, ale potrzebuje średnio trzy razy więcej kroków, dwa razy częściej ponawia i kończy poprawnie osiemdziesiąt dwa procent zadań. Drugi kończy dziewięćdziesiąt pięć procent. Dział finansów uznaje pierwszy za tańszy.
-
-Właściwe porównanie to koszt jednego zadania ukończonego z sukcesem, razem z dodatkowymi krokami, ponowieniami i obsługą porażek. Połowa ceny przy trzykrotnie większej liczbie kroków to już półtora raza drożej, a porażki dokładają jeszcze więcej.
-
-Scenariusz czwarty. Ukryte myślenie i ten sam rachunek.
-
-W asystencie badawczym większość rachunku to tokeny wyjściowe. Zespół ukrył treść myślenia, żeby oszczędzić. Po miesiącu rachunek się nie zmienił.
-
-Powód: ustawienie wyświetlania dotyczy widoczności. Model myśli tak samo i te tokeny są płatne. Właściwy ruch to obniżyć wysiłek dla łatwych pytań i potwierdzić na ewaluacji, że jakość się trzyma.
-
-Część czwarta. Powtórka.
-
-Wszystko liczy się w tokenach: koszt, limity i okno kontekstu. Do liczenia służy count tokens.
-
-API jest bezstanowe. Historię odsyła aplikacja.
-
-Kontekst ma być mały i trafny. Nadmiar kosztuje i obniża jakość.
-
-Odpowiedzi nie są deterministyczne, a parametry próbkowania zniknęły. Niezawodność dają struktura, walidacja i ewaluacje.
-
-Haiku do prostych i masowych zadań, Sonnet do codziennej pracy, Opus do złożonej, Fable do najtrudniejszej.
-
-Zaczynasz od mocnego modelu i ewaluacji, a potem schodzisz z kosztem. Liczysz koszt ukończonego zadania.
-
-Myślenie jest adaptacyjne i płatne jak wyjście, nawet ukryte. Steruje nim wysiłek.
-
-Zanim przeczytasz odpowiedź, sprawdzasz powód zakończenia.
+Zapamiętaj z tego rozdziału jedno zdanie: model wie tylko to, co mu wyślesz, a ty płacisz za wszystko, co przeczyta i napisze. Warto więc dobrze zaplanować każde żądanie. W następnym rozdziale zobaczymy, jak ono wygląda i co może pójść nie tak po jego wysłaniu.

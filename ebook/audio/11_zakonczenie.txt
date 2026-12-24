@@ -1,83 +1,43 @@
-Zakończenie. Strategia na dzień egzaminu.
+Zakończenie. Jak odpowiadać na pytania.
 
-Za nami dziesięć rozdziałów. Ten ostatni zbiera je w metodę odpowiadania na pytania i kilka rad na sam dzień egzaminu.
+Znasz już materiał. Teraz potrzebujesz metody, która pomoże użyć go na egzaminie. Jest krótka i warto przećwiczyć ją na pytaniach w aplikacji.
 
-Metoda na jedno pytanie.
+Najpierw pytanie, potem historia.
 
-Krok pierwszy. Przeczytaj ostatnie zdanie, czyli samo pytanie. Dowiesz się, czego szukasz: najlepszego podejścia, przyczyny, pierwszego kroku czy dwóch działań.
+Metoda zaczyna się od końca, czyli od ostatniego zdania. Mówi ono, czego szukasz: najlepszego podejścia, przyczyny, pierwszego kroku czy dwóch działań naraz.
 
-Krok drugi. Przeczytaj scenariusz i znajdź ograniczenie. Koszt, czas, bezpieczeństwo, wielokrotne użycie, utrzymanie, brak wyjątków. Zwykle jedno zdanie rozstrzyga całe pytanie.
+Potem przeczytaj historię i znajdź ograniczenie. Zwykle to jedno zdanie, które rozstrzyga całe pytanie. W naszych przypadkach brzmiało na przykład tak: raport jest potrzebny dopiero rano, z systemu korzystają trzy aplikacje, użytkownicy nie mogą zauważyć zmiany.
 
-Krok trzeci. Spróbuj odpowiedzieć we własnych słowach, zanim przeczytasz propozycje. Dobrze napisana zła odpowiedź trudniej cię wtedy przekona.
+Zanim spojrzysz na odpowiedzi, spróbuj odpowiedzieć własnymi słowami. Dobrze napisana zła odpowiedź trudniej cię wtedy przekona.
 
-Krok czwarty. Odrzuć odpowiedzi, które nie dotyczą ograniczenia. Mogą być prawdziwe i mimo to nie pasować.
+Co skreślać.
 
-Krok piąty. Odrzuć prośby tam, gdzie potrzebna jest gwarancja. Oraz skrajności, które używają słów zawsze, nigdy, dowolny albo niezależnie od.
+Teraz możesz przejść do odpowiedzi i skreślać te, które mają jedną z czterech wad.
 
-Krok szósty. Z tego, co zostało, wybierz rozwiązanie najprostsze, które usuwa przyczynę.
+Pierwsza wada to pominięte ograniczenie. Odpowiedź może być prawdziwa, a mimo to nie rozwiązywać problemu z historii.
 
-W pytaniach z kilkoma odpowiedziami zaznaczasz dokładnie tyle, ile podano. Dwie poprawne zwykle rozwiązują dwie różne części problemu.
+Druga wada to prośba tam, gdzie potrzebna jest gwarancja. Taka odpowiedź dopisuje zdanie do promptu albo prosi użytkowników, żeby czegoś nie robili.
 
-Nie zgaduj po długości odpowiedzi. To nie jest wiarygodna wskazówka.
+Trzecia wada to przesada. Zdradzają ją słowa takie jak zawsze, nigdy, dowolny albo niezależnie od jakości.
 
-Szybkie skojarzenia.
+Czwarta wada to pomylone pojęcia. Odpowiedź proponuje na przykład temperaturę jako obronę przed atakiem albo strumieniowanie jako sposób na niższą cenę.
 
-Teraz seria skojarzeń. Możesz po pierwszej części zdania zatrzymać nagranie i spróbować dokończyć samodzielnie.
+Z tego, co zostanie, wybierz najprostsze rozwiązanie, które usuwa przyczynę. Długością odpowiedzi się nie sugeruj, bo niczego nie dowodzi.
 
-Praca masowa, niepilna, liczy się koszt: Message Batches API.
+Gdy trzeba zaznaczyć kilka odpowiedzi.
 
-Użytkownik patrzy na pusty ekran: strumieniowanie.
-
-Ten sam długi początek w każdym żądaniu: buforowanie promptu.
-
-Odpowiedź musi mieć dokładną strukturę: structured outputs.
-
-Odpowiedź urwana, status dwieście: powód zakończenia max tokens.
-
-Limit szybkości: odstęp, losowy rozrzut i nagłówek retry after.
-
-Proste pytania są zbyt drogie i wolne: niższy wysiłek.
-
-Kroki są znane i stałe: workflow sterowany kodem. Zadanie jest otwarte: agent z limitami.
-
-Agent wybiera złe narzędzie: lepsze opisy i mniej duplikatów.
-
-Kilka narzędzi naraz: wszystkie wyniki w jednej wiadomości.
-
-Stare wyniki narzędzi zapychają kontekst: edycja kontekstu. Długa rozmowa zbliża się do limitu: kompakcja. Fakty na przyszły tydzień: pamięć zewnętrzna.
-
-Coś ma się dziać zawsze: hook. Coś ma się nigdy nie wydarzyć: reguła zakazu albo hook przed użyciem narzędzia.
-
-Dostęp do systemu dla wielu aplikacji: serwer MCP. Wiedza, jak coś zrobić: skill. Paczka dla wielu zespołów: plugin.
-
-Niezaufana treść i ważne narzędzia: oddzielenie danych, najmniejsze uprawnienia, zgoda człowieka.
-
-Zasada dotycząca kwoty: kod narzędzia.
-
-Powtórzona płatność: klucz idempotencji.
-
-Nowy model: ewaluacja, stopniowe wdrożenie i szybki powrót.
-
-Istniejąca umowa z chmurą: Bedrock, Vertex AI albo Foundry.
-
-Dokładne obliczenia: zwykły kod, a model wyjaśnia.
-
-Klucz w historii repozytorium: najpierw unieważnienie.
+Ta sama metoda działa, gdy poprawnych odpowiedzi jest więcej. Zaznacz dokładnie tyle, ile podano w pytaniu. Dwie poprawne odpowiedzi zwykle rozwiązują dwie różne części problemu. Tak było z agentem pocztowym: jedna zmiana zmniejszała szansę ataku, a druga jego skutki. Jeśli obie wybrane robią to samo, jedna jest prawdopodobnie zła.
 
 Ostatni tydzień.
 
-Zrób przynajmniej jeden pełny egzamin próbny w aplikacji, z zegarem. Potem przejrzyj wyniki według domen i wróć do rozdziałów, w których wynik był najniższy. Przy błędnej odpowiedzi nie poprzestawaj na zapamiętaniu właściwej litery. Powiedz na głos, dlaczego każda z pozostałych jest zła. To najszybszy sposób nauki.
+Metodę najlepiej przećwiczyć przed egzaminem. Zrób w aplikacji przynajmniej jeden pełny egzamin próbny, z zegarem. Potem sprawdź, w których dziedzinach wynik był najniższy, i wróć do tych rozdziałów.
 
-Priorytet mają trzy największe domeny: aplikacje i integracja, wybór modelu i optymalizacja, agenci i przepływy pracy. Małych domen nie pomijaj, ale nie poświęcaj im połowy czasu.
-
-Dzień przed egzaminem wystarczy przesłuchać powtórki z końca rozdziałów i to zakończenie.
+Przy błędnej odpowiedzi nie zapamiętuj samej litery. Powiedz na głos, dlaczego każda z pozostałych jest zła. To uczy więcej niż kolejne dziesięć pytań.
 
 Na egzaminie.
 
-Masz ponad dwie minuty na pytanie. Jeśli utkniesz, zaznacz najlepszą odpowiedź, oznacz pytanie do przeglądu, o ile system na to pozwala, i idź dalej. Nie zostawiaj pustych miejsc, bo puste pytanie nie da punktów.
+W dniu egzaminu pilnuj tempa. Jeśli po dwóch minutach nadal się wahasz, zaznacz najlepszą odpowiedź, oznacz pytanie do przeglądu i idź dalej. Żadnego pytania nie zostawiaj pustego, bo pusta odpowiedź na pewno nie da punktu.
 
-Gdy wracasz do pytania, zmieniaj odpowiedź tylko z konkretnego powodu, na przykład gdy zauważysz pominięte ograniczenie. Sam niepokój to za mało.
-
-I na koniec trzy myśli z początku książki. Mechanizm wygrywa z prośbą. Wybieraj najprostsze rozwiązanie, które działa. Decyzje opieraj na pomiarze. Gdy dwie odpowiedzi wydają się równie dobre, te trzy zdania bardzo często wskażą właściwą.
+Gdy wrócisz do pytania, zmieniaj odpowiedź tylko z konkretnego powodu, na przykład gdy zauważysz pominięte wcześniej ograniczenie. Samo przeczucie to za mało.
 
 Powodzenia.

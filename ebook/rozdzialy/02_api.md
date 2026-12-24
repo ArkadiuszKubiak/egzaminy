@@ -1,145 +1,125 @@
 # Rozdział drugi. Claude API w praktyce
 
-Ten rozdział odpowiada na pytanie: jak poprawnie rozmawiać z API? Omówimy budowę żądania i odpowiedzi, strumieniowanie, przetwarzanie wsadowe, buforowanie promptu, odpowiedzi o ustalonej strukturze i obsługę błędów. Same mechanizmy API to prawie siedem procent egzaminu, a przetwarzanie wsadowe było tematem jednego z oficjalnych pytań przykładowych.
+Wiesz już, jak zachowuje się model. Teraz nauczymy się rozmawiać z nim z poziomu programu. Zbudujemy żądanie i odczytamy odpowiedź. Potem poznamy dwa sposoby na niższy rachunek, a na końcu zajmiemy się błędami.
 
-## Część pierwsza. Wykład
+## Trzy drogi do modelu
 
-### Trzy drogi do modelu
+Zacznijmy od tego, którędy się łączysz. Pierwsza droga to oficjalna biblioteka, po angielsku SDK. Istnieje między innymi dla Pythona, TypeScriptu, Javy i Go. To domyślny wybór, bo biblioteka sama ponawia nieudane żądania i zgłasza czytelne błędy. Klienta tej biblioteki tworzysz raz i używasz go we wszystkich żądaniach.
 
-Do Claude prowadzą trzy drogi. Pierwsza to oficjalne biblioteki, czyli SDK, między innymi dla Pythona, TypeScriptu, Javy i Go. Druga to bezpośrednie żądanie HTTP do punktu końcowego messages. Trzeba wtedy samodzielnie wysłać nagłówek z kluczem oraz nagłówek anthropic version z wersją API. Trzecia to platformy chmurowe: Amazon Bedrock, Google Vertex AI i Microsoft Foundry. Mają własne klasy klienta, własne uwierzytelnianie i własne formaty identyfikatorów modeli.
+Druga droga to żądanie HTTP, które budujesz samodzielnie. Musisz wtedy dodać dwa nagłówki. Pierwszy nagłówek zawiera klucz, a drugi, o nazwie anthropic version, zawiera wersję API.
 
-SDK jest domyślnym wyborem. Daje typy, automatyczne ponowienia, obsługę strumienia i czytelne wyjątki. Klucz pobiera ze zmiennej środowiskowej. Klucza nigdy nie wpisuje się w kod.
+Trzecia droga to platforma chmurowa: Amazon Bedrock, Google Vertex AI albo Microsoft Foundry. Każda ma własny sposób logowania i własny zapis nazw modeli. Kiedy warto ją wybrać, powiemy w rozdziale dziewiątym.
 
-### Żądanie
+## Budowa żądania
 
-Wymagane są trzy elementy. Model, czyli dokładny identyfikator. Max tokens, czyli twardy limit długości odpowiedzi. Oraz messages, czyli lista wiadomości, która zaczyna się od wiadomości użytkownika.
+Niezależnie od drogi żądanie wygląda podobnie. Wymaga trzech rzeczy. Pierwsza rzecz to dokładna nazwa modelu. Druga rzecz to limit długości odpowiedzi, po angielsku max tokens. Trzecia rzecz to lista wiadomości. Zaczyna się od wiadomości użytkownika, a dalej wiadomości użytkownika i modelu się przeplatają.
 
-Do tego dochodzą elementy opcjonalne. System to prompt systemowy. Podaje się go w osobnym parametrze, a nie jako pierwszą wiadomość na liście. Tools to definicje narzędzi. Output config zawiera poziom wysiłku i format odpowiedzi. Stop sequences to ciągi znaków, na których generowanie ma się zatrzymać. Metadata pozwala przekazać identyfikator użytkownika końcowego, ale nieprzejrzysty, bez adresu e-mail i innych danych osobowych.
+Do tego możesz dodać prompt systemowy, czyli stałe instrukcje dla modelu. Podajesz go w osobnym polu o nazwie system, a nie jako pierwszą wiadomość na liście. Możesz też dołączyć definicje narzędzi, poziom wysiłku i format odpowiedzi. Możesz nawet podać znaki, po których model ma przerwać pisanie, po angielsku stop sequences. W polu metadata przekazujesz identyfikator użytkownika. Ma to być przypadkowy ciąg znaków, nigdy adres e-mail ani inne dane osobowe.
 
-O limicie max tokens zapamiętaj trzy rzeczy. Obejmuje także myślenie. Model o nim nie wie, więc nie skróci odpowiedzi, żeby się zmieścić. A jego przekroczenie ucina tekst w pół zdania. Rozsądne wartości to około szesnastu tysięcy bez strumieniowania i około sześćdziesięciu czterech tysięcy ze strumieniowaniem.
+Najwięcej kłopotów sprawia limit długości, więc zapamiętaj o nim trzy fakty. Pierwszy fakt: limit obejmuje także myślenie. Drugi fakt: po przekroczeniu limitu odpowiedź urywa się w pół zdania. Trzeci fakt: model nie wie o limicie, więc nie skróci odpowiedzi, żeby się zmieścić. Dlatego oczekiwaną długość podajesz w prompcie, a limit zostawiasz jako zabezpieczenie. Nie myl go też z oknem kontekstu, które obejmuje całe żądanie razem z odpowiedzią.
 
-### Odpowiedź
+## Obrazy, dokumenty i pliki
 
-Odpowiedź nie jest pojedynczym tekstem. To lista bloków różnych typów: tekst, myślenie, prośba o użycie narzędzia. Kod przechodzi po blokach i sprawdza typ każdego. Założenie, że pierwszy blok jest zawsze tekstem, to częsty błąd, bo przed tekstem może stać blok myślenia.
+W wiadomości możesz przesłać nie tylko tekst. Model czyta też obrazy i dokumenty PDF. W dokumencie widzi zarówno tekst, jak i wygląd stron, więc rozumie wykresy i tabele. Obraz umieszczasz przed pytaniem, którego dotyczy. Gdy obrazów jest kilka, każdy podpisujesz, na przykład słowami obraz pierwszy i obraz drugi. Duże zdjęcia zmniejszasz i przycinasz, bo większy obraz to więcej tokenów.
 
-Pole usage pokazuje zużycie tokenów: wejście, wyjście, zapis do bufora i odczyt z bufora. To podstawa monitorowania kosztu.
+Jeśli ten sam plik wraca w wielu żądaniach, wgraj go raz przez Files API i podawaj tylko jego identyfikator. Oszczędzasz w ten sposób przesyłanie, ale nie tokeny. Za treść pliku nadal płacisz w każdym żądaniu.
 
-Pole stop reason mówi, dlaczego model skończył. End turn oznacza naturalny koniec. Max tokens oznacza ucięcie. Stop sequence oznacza trafienie na zadany ciąg. Tool use oznacza, że model prosi o wykonanie narzędzia. Pause turn oznacza wstrzymanie długiej pracy z narzędziami po stronie serwera, którą trzeba wznowić. Refusal oznacza odmowę. Dobra integracja ma osobną ścieżkę dla każdego z tych przypadków.
+## Co jest w odpowiedzi
 
-### Strumieniowanie
+Żądanie jest wysłane, więc czas odczytać odpowiedź. Nie jest to pojedynczy tekst, tylko lista bloków różnych typów. Blok może zawierać tekst, myślenie albo prośbę o użycie narzędzia. Kod przechodzi po liście i sprawdza typ każdego bloku. Częsty błąd to założenie, że pierwszy blok jest zawsze tekstem. Przed nim może stać blok myślenia.
 
-Streaming, czyli strumieniowanie, wysyła odpowiedź kawałkami, w miarę jak powstaje. Technicznie są to zdarzenia wysyłane przez serwer. Najpierw początek wiadomości, potem dla każdego bloku jego początek, kolejne przyrosty i koniec, następnie podsumowanie z powodem zakończenia i zużyciem, a na końcu zamknięcie wiadomości.
+Zanim jednak zajrzysz do bloków, sprawdź powód zakończenia, czyli stop reason. Kod dwieście mówi tylko, że serwer obsłużył żądanie. Dopiero powód zakończenia mówi, czy odpowiedź jest kompletna.
 
-Strumieniowanie ma dwa zastosowania. W interfejsie użytkownik od razu widzi pierwsze słowa, więc aplikacja wydaje się szybka. A przy bardzo długich odpowiedziach połączenie nie wygasa z powodu przekroczenia czasu. Strumieniowanie nie skraca całkowitego czasu generowania i nie obniża ceny.
+Najczęściej spotkasz pięć powodów. Powód end turn to normalny koniec. Powód max tokens oznacza, że odpowiedź została ucięta. Powód tool use oznacza, że model prosi o uruchomienie narzędzia. Powód pause turn oznacza, że długa praca została wstrzymana i trzeba ją wznowić. Powód refusal oznacza odmowę ze względów bezpieczeństwa. Szósty powód, stop sequence, zobaczysz tylko wtedy, gdy ustawisz własne znaki końca.
 
-SDK ma gotowe pomocniki, które składają z kawałków kompletną wiadomość. Nie trzeba tego pisać ręcznie. Trzeba za to pamiętać, że błąd albo odmowa mogą przyjść w środku strumienia.
+Dobry kod ma osobną ścieżkę dla każdego powodu. Przy odmowie pokazuje uprzejmy komunikat albo kieruje pytanie do modelu zapasowego.
 
-### Przetwarzanie wsadowe
+### Przypadek. Raporty urwane w pół zdania
 
-Message Batches API służy do pracy dużej i niepilnej. Wysyłasz jedną paczkę z wieloma żądaniami, a wyniki odbierasz później. Kosztuje to około połowy zwykłej ceny. Wyniki często przychodzą szybciej, ale trzeba liczyć się z oknem do dwudziestu czterech godzin.
+Generator raportów rynkowych zapisuje wszystkie raporty jako gotowe. Tymczasem piętnaście procent z nich kończy się w środku zdania. Żądania mają kod dwieście, czyli sukces. Powód zakończenia przy każdym uciętym raporcie to max tokens. Jakie dwie poprawki są potrzebne?
 
-Każde żądanie w paczce ma własny identyfikator, pole custom id. Wyniki przychodzą w dowolnej kolejności, więc łączysz je z danymi po tym identyfikatorze, nigdy po pozycji. Status całej paczki sprawdzasz, aż będzie zakończony. To, że paczka się zakończyła, nie oznacza, że wszystko się udało. Każdy wynik z osobna może być udany, błędny, anulowany albo wygasły.
+### Rozwiązanie
 
-Zasada wyboru jest prosta. Jeśli ktoś czeka na odpowiedź, wysyłasz zwykłe żądanie, zwykle ze strumieniowaniem. Jeśli nikt nie czeka, a liczy się koszt, wybierasz przetwarzanie wsadowe.
+Pierwsza poprawka to wyższy limit długości. Druga poprawka to sprawdzanie powodu zakończenia. Raport ucięty przez limit jest niekompletny i nie wolno zapisać go jako gotowy.
 
-### Buforowanie promptu
+## Strumieniowanie
 
-Prompt caching, czyli buforowanie promptu, pozwala nie płacić pełnej ceny za ten sam początek żądania. Działa na dopasowaniu prefiksu. Żądanie układa się w stałej kolejności: najpierw narzędzia, potem prompt systemowy, potem wiadomości. Jeśli początek jest identyczny co do bajtu, model odczytuje go z bufora.
+Im dłuższa odpowiedź, tym dłużej się na nią czeka. Użytkownik nie musi jednak czekać na całość. Strumieniowanie, po angielsku streaming, wysyła odpowiedź po kawałku, w miarę jak powstaje. Pierwsze słowa widać już po sekundzie lub dwóch, więc aplikacja wydaje się szybka.
 
-Odczyt z bufora kosztuje około jednej dziesiątej ceny wejścia, a na najnowszych modelach nawet mniej. Zapis kosztuje trochę więcej niż zwykłe wejście. Bufor żyje domyślnie pięć minut, a na życzenie godzinę. W jednym żądaniu można ustawić najwyżej cztery punkty buforowania. Prefiks musi też mieć minimalną długość, zależną od modelu. Krótszy po cichu się nie zbuforuje, bez żadnego błędu.
+Strumieniowanie przydaje się też wtedy, gdy nikt nie patrzy na ekran, a odpowiedź jest bardzo długa. Dane płyną cały czas, więc połączenie nie zostaje zerwane z powodu zbyt długiego czekania. Nie skraca to jednak całkowitego czasu pracy i nie obniża ceny.
 
-Najważniejsza zasada projektowa: rzeczy stałe na początek, zmienne na koniec. Znacznik czasu w pierwszym zdaniu promptu systemowego unieważnia cały bufor za nim. Tak samo działa zmienna kolejność narzędzi. A bufor jednego modelu nie służy innemu modelowi.
+Kawałków nie musisz składać samodzielnie, bo biblioteka ma funkcję, która zwraca kompletną wiadomość. Powód zakończenia i zużycie poznasz dopiero pod koniec strumienia. Pamiętaj też, że błąd albo odmowa mogą przyjść w środku strumienia. Użytkownik widzi już wtedy początek odpowiedzi, więc zastępujesz go czytelnym komunikatem.
 
-Działanie bufora sprawdzasz w polu usage. Jeśli odczyt z bufora jest zerowy przy powtarzających się żądaniach, coś po cichu zmienia prefiks albo jest on za krótki. Pamiętaj też, że zwykłe pole tokenów wejściowych nie obejmuje tokenów z bufora. Żeby policzyć całe wejście, trzeba dodać zapis i odczyt.
+## Przetwarzanie wsadowe
 
-### Odpowiedzi o ustalonej strukturze
+Strumieniowanie pomaga, gdy ktoś czeka. Gdy nikt nie czeka, lepsze jest przetwarzanie wsadowe. Służy do niego Message Batches API. Wysyłasz jedną paczkę z wieloma żądaniami, a wyniki odbierasz później. Płacisz mniej więcej połowę zwykłej ceny. Wyniki często są gotowe szybko, ale trzeba liczyć się z czekaniem do dwudziestu czterech godzin. Dlatego paczka nie nadaje się do czatu, choć kusi ceną.
 
-Structured outputs to mechanizm, który gwarantuje odpowiedź zgodną ze schematem JSON. Podajesz schemat w konfiguracji wyjścia albo używasz w SDK metody parse razem z klasą danych. To lepsze niż prośba odpowiedz w formacie JSON i lepsze niż wycinanie danych wyrażeniem regularnym.
+Każdemu żądaniu w paczce nadajesz własny identyfikator, po angielsku custom id. O stan paczki pytasz co jakiś czas, aż będzie zakończona. Zakończona nie znaczy, że wszystko się udało. Każdy wynik sprawdzasz osobno, bo może być udany, błędny, anulowany albo przeterminowany.
 
-Gwarancja dotyczy kształtu, a nie prawdy. Kwota może być poprawną liczbą i jednocześnie złą kwotą. Dlatego nadal sprawdzasz reguły biznesowe. A jeśli odpowiedź została ucięta albo model odmówił, struktura może być niekompletna, więc znów najpierw patrzysz na powód zakończenia.
+### Przypadek. Pięćdziesiąt tysięcy zgłoszeń przed ósmą rano
 
-Zapamiętaj jeszcze dwa ograniczenia. Prefill, czyli rozpoczynanie odpowiedzi za model, w obecnych modelach zwraca błąd czterysta. A funkcja Citations, czyli cytowanie źródeł, nie łączy się ze structured outputs w jednym żądaniu.
+Sklep internetowy co noc streszcza pięćdziesiąt tysięcy zgłoszeń. Zgłoszenia zamykają się o północy, a raport jest potrzebny o ósmej. Skrypt wysyła wszystko równolegle, trafia na limity szybkości i przekracza budżet. Najważniejszy jest koszt. Co zmienić?
 
-### Obrazy, dokumenty i pliki
+### Rozwiązanie
 
-Model przyjmuje obrazy i dokumenty PDF. Obraz można przesłać w treści żądania albo wskazać adresem. Umieszcza się go przed tekstem, którego dotyczy. Przy kilku obrazach każdy podpisujesz, na przykład obraz pierwszy, obraz drugi. Większy obraz oznacza więcej tokenów. W dokumencie PDF model widzi zarówno tekst, jak i wygląd stron.
+Zgłoszenia trzeba wysłać po północy jako paczkę. Praca jest masowa, nikt nie czeka na pojedynczą odpowiedź, a cena spada o połowę. W prawdziwym projekcie warto mieć też plan na spóźnione wyniki, bo paczka może zająć całą dobę.
 
-Jeśli ten sam plik wraca w wielu żądaniach, wgrywasz go raz przez Files API i używasz identyfikatora. Oszczędza to przesyłanie, ale nie tokeny. Koszt powtarzanych tokenów obniża dopiero buforowanie.
+### Przypadek. Streszczenia przy złych zgłoszeniach
 
-### Błędy i ponowienia
+Inny zespół też wysyła zgłoszenia w paczce. Wyniki zapisał do bazy po kolei: pierwszy wynik do pierwszego wiersza, drugi do drugiego. Teraz jedna trzecia streszczeń opisuje niewłaściwe zgłoszenie. Co się stało?
 
-Błędy dzielą się na dwie grupy: te, które trzeba naprawić, i te, które można ponowić.
+### Rozwiązanie
 
-Do naprawy są: czterysta, czyli złe żądanie. Czterysta jeden, czyli zły klucz. Czterysta trzy, czyli brak uprawnień. Czterysta cztery, czyli nie ma takiego modelu albo adresu. Ponowienie takiego samego żądania da ten sam błąd.
+Wyniki mogą wrócić w dowolnej kolejności. Identyfikatorem żądania powinien być numer zgłoszenia, a wynik trzeba zapisać w wierszu o tym numerze. Ponowne wysłanie paczki niczego nie naprawi.
 
-Do ponowienia są: czterysta dwadzieścia dziewięć, czyli przekroczony limit szybkości, oraz błędy serwera, w tym pięćset i pięćset dwadzieścia dziewięć, czyli przeciążenie. Ponawiasz z rosnącym odstępem i losowym rozrzutem. Przy czterysta dwadzieścia dziewięć respektujesz nagłówek retry after, który mówi, ile poczekać.
+## Buforowanie promptu
 
-SDK robi to samo za ciebie. Domyślnie ponawia dwa razy, czyli łącznie są trzy próby. Przekroczenie czasu też jest ponawiane, więc całkowity czas może sięgnąć trzykrotności ustawionego limitu, a nawet trochę więcej.
+Paczki obniżają koszt pracy, która może poczekać. Drugi sposób na niższy rachunek działa także na żywo. Wiele żądań zaczyna się tak samo, od tych samych narzędzi, instrukcji i historii rozmowy. Buforowanie promptu, po angielsku prompt caching, zapamiętuje ten powtarzający się początek. Przy następnym żądaniu płacisz za niego około jednej dziesiątej ceny, a na najnowszych modelach jeszcze mniej. Pierwszy zapis do bufora kosztuje za to trochę więcej niż zwykłe wejście.
 
-W kodzie łapiesz konkretne typy wyjątków, od najbardziej szczegółowego do ogólnego. Gdy ogólny stoi pierwszy, szczegółowe nigdy się nie uruchomią. Do zgłoszeń błędów zapisujesz identyfikator żądania.
+Bufor działa tylko wtedy, gdy początek żądania jest identyczny co do znaku. Żądanie ma stałą kolejność: najpierw narzędzia, potem prompt systemowy, a na końcu wiadomości. Zmiana w jednym miejscu unieważnia wszystko, co stoi za nią. Dlatego rzeczy stałe umieszczasz na początku, a zmienne na końcu. Typowy błąd to bieżąca godzina w pierwszym zdaniu promptu systemowego. Każde żądanie zaczyna się wtedy inaczej i bufor nigdy się nie przydaje.
 
-## Część druga. Pułapki
+Bufor ma też cztery ograniczenia. Pierwsze ograniczenie to czas życia: domyślnie pięć minut, a na życzenie godzina. Drugie ograniczenie to liczba punktów buforowania, najwyżej cztery w jednym żądaniu. Trzecie ograniczenie to minimalna długość. Zbyt krótki początek nie trafi do bufora i nikt cię o tym nie zawiadomi. Czwarte ograniczenie jest takie, że każdy model ma własny bufor.
 
-Pierwsza pułapka: przetwarzanie wsadowe do czatu, bo jest o połowę tańsze. Użytkownik nie będzie czekał wielu godzin.
+Czy bufor działa, pokazuje pole usage, czyli zużycie, które wraca w każdej odpowiedzi. Osobno podaje ono tokeny wejściowe, wyjściowe, zapisane do bufora i odczytane z bufora. Jeśli przy powtarzających się żądaniach odczyt wynosi zero, coś zmienia początek żądania albo jest on za krótki.
 
-Druga pułapka: tysiące równoległych żądań na żywo do pracy, na którą nikt nie czeka.
+### Przypadek. Bufor, który miesza w statystykach
 
-Trzecia pułapka: łączenie wyników paczki po kolejności.
+Firma włączyła buforowanie. Na wykresie w panelu kosztów liczba tokenów wejściowych spadła o dziewięćdziesiąt procent. Rachunek też spadł, ale dużo mniej. Czego nie widzi panel?
 
-Czwarta pułapka: ponawianie błędu czterysta albo natychmiastowe ponawianie bez przerwy.
+### Rozwiązanie
 
-Piąta pułapka: rotowanie kluczy API, żeby ominąć limit. Limity dotyczą organizacji, więc kolejny klucz nic nie daje.
+Panel sumuje tylko zwykłe tokeny wejściowe, a to pole nie obejmuje tokenów z bufora. Trzeba dodać tokeny zapisane i odczytane, każde po swojej cenie. Dopiero wtedy wykres pokaże prawdziwy koszt.
 
-Szósta pułapka: status dwieście uznany za sukces bez sprawdzenia powodu zakończenia.
+## Odpowiedzi o ustalonej strukturze
 
-Siódma pułapka: data albo identyfikator żądania na początku promptu systemowego.
+Umiesz już wysyłać żądania tanio. Teraz zadbajmy o to, żeby odpowiedź pasowała do twojego programu. Program często oczekuje danych w ściśle określonym formacie JSON. Prośba w prompcie zwykle działa, ale czasem zawiedzie. Pewność daje mechanizm o angielskiej nazwie structured outputs. Podajesz schemat, czyli opis wymaganych pól, a model odpowiada zgodnie z nim.
 
-Ósma pułapka: strumieniowanie jako sposób na tańsze albo szybsze zadanie w tle.
+Schemat gwarantuje kształt, ale nie prawdę. Kwota może być poprawnie zapisaną liczbą i jednocześnie złą kwotą. Dlatego reguły biznesowe nadal sprawdza twój kod. Ucięta odpowiedź albo odmowa też może nie pasować do schematu, więc powód zakończenia sprawdzasz jak zawsze.
 
-Dziewiąta pułapka: poprawny JSON uznany za poprawne dane.
+Na egzaminie uważaj na dwie rzeczy. Dawniej wymuszało się format, zaczynając odpowiedź za model, co po angielsku nazywa się prefill. Nowe modele odrzucają takie żądanie. Schematu nie da się też połączyć w jednym żądaniu z cytowaniem źródeł.
 
-## Część trzecia. Scenariusze
+## Błędy i ponawianie
 
-### Scenariusz pierwszy. Pięćdziesiąt tysięcy zgłoszeń przed ósmą rano
+Do tej pory zakładaliśmy, że żądanie dochodzi do skutku. Czasem jednak zamiast odpowiedzi dostajesz kod błędu. Od tego kodu zależy, czy warto próbować jeszcze raz.
 
-Sklep internetowy co noc streszcza pięćdziesiąt tysięcy zgłoszeń. Raport jest potrzebny o ósmej, a zgłoszenia zamykają się o północy. Skrypt wysyła wszystko równolegle, trafia na limity i przekracza budżet.
+Pierwsza grupa to błędy, które trzeba naprawić. Kod czterysta oznacza źle zbudowane żądanie. Kod czterysta jeden to zły klucz, a czterysta trzy to brak uprawnień. Kod czterysta cztery oznacza, że nie ma takiego modelu albo adresu. To samo żądanie wysłane drugi raz skończy się tak samo.
 
-Najtańsze właściwe rozwiązanie to Message Batches API uruchomione po północy. Praca jest masowa, nikt nie czeka na pojedynczą odpowiedź i liczy się koszt. W prawdziwym projekcie warto jeszcze śledzić status i mieć plan na spóźnione wyniki, bo okno przetwarzania może sięgnąć doby.
+Druga grupa to błędy przejściowe, które można ponowić. Kod czterysta dwadzieścia dziewięć oznacza przekroczony limit szybkości, czyli za dużo żądań albo tokenów na minutę. Kody od pięciuset w górę to kłopoty po stronie serwera, na przykład pięćset dwadzieścia dziewięć, czyli przeciążenie.
 
-### Scenariusz drugi. Streszczenia przy złych zgłoszeniach
+Przed każdą następną próbą czekasz trochę dłużej. Do czasu czekania dodajesz losowy rozrzut, po angielsku jitter, żeby wszystkie programy nie wróciły w tej samej sekundzie. Przy limicie szybkości serwer sam podaje, ile poczekać. Ta informacja jest w nagłówku retry after.
 
-Po zakończeniu nocnej paczki wyniki zapisano do bazy po kolei: pierwszy wynik do pierwszego wiersza i tak dalej. Jedna trzecia streszczeń opisywała inne zgłoszenie.
+Biblioteka robi to wszystko za ciebie. Domyślnie ponawia dwa razy, czyli razem są trzy próby. Tak samo traktuje przekroczenie czasu oczekiwania. Jeśli ustawisz ten czas na dziesięć sekund, użytkownik może czekać ponad trzydzieści.
 
-Przyczyna: wyniki mogą wrócić w dowolnej kolejności. Rozwiązanie: identyfikator zgłoszenia jako custom id i łączenie po nim. Ponowne wysłanie paczki niczego nie naprawi.
+Jeśli obsługujesz błędy we własnym kodzie, zacznij od najbardziej szczegółowych, a ogólny zostaw na koniec. Gdy ogólny stoi pierwszy, przechwyci wszystko i szczegółowe nigdy się nie uruchomią.
 
-### Scenariusz trzeci. Raporty urwane w pół zdania
+### Przypadek. Kampania i błąd czterysta dwadzieścia dziewięć
 
-Generator raportów rynkowych zapisuje wszystkie raporty jako gotowe, ale piętnaście procent z nich kończy się w środku zdania. Status to dwieście, limit odpowiedzi to około czterech tysięcy tokenów, a powód zakończenia przy każdym uciętym raporcie to max tokens.
+Podczas kampanii ruch w aplikacji biletowej wzrósł trzykrotnie. Osiem procent wywołań dostaje błąd limitu. Program ponawia je natychmiast, bez żadnej przerwy, i jest coraz gorzej. Ktoś proponuje dodatkowe klucze API, żeby obejść limit. Jak to naprawić?
 
-Potrzebne są dwie poprawki. Pierwsza: podnieść limit i przy dużej wartości włączyć strumieniowanie. Druga: traktować ten powód zakończenia jako wynik niekompletny, którego nie wolno zapisać jako gotowy.
+### Rozwiązanie
 
-### Scenariusz czwarty. Kampania i błąd czterysta dwadzieścia dziewięć
+Program ma odczekać tyle, ile podaje nagłówek retry after, i przy kolejnych próbach czekać coraz dłużej. Ruch trzeba też wygładzić, na przykład kolejką dla żądań, które nie są pilne. Dodatkowe klucze nic nie dadzą, bo limity dotyczą całej organizacji i konkretnego modelu.
 
-Podczas kampanii ruch aplikacji biletowej wzrósł trzykrotnie i osiem procent wywołań dostaje błąd limitu. Własna nakładka ponawia je natychmiast w ciasnej pętli, więc jest coraz gorzej.
+## Na koniec rozdziału
 
-Właściwa odpowiedź: odczekać tyle, ile mówi nagłówek retry after, ponawiać z rosnącym odstępem, a ruch wygładzić, na przykład kolejką dla żądań niepilnych.
-
-### Scenariusz piąty. Bufor, który miesza w statystykach
-
-Panel kosztów sumuje tokeny wejściowe. Po włączeniu buforowania wolumen wejścia spadł na wykresie o dziewięćdziesiąt procent, ale rachunek nie spadł w tym samym stopniu.
-
-Panel nie widzi tokenów z bufora. Trzeba dodać zapis i odczyt, każdy po jego stawce. Dopiero wtedy wykres opisuje rzeczywistość.
-
-## Część czwarta. Powtórka
-
-Żądanie wymaga modelu, limitu odpowiedzi i wiadomości. Prompt systemowy to osobny parametr.
-
-Odpowiedź to lista bloków. Najpierw sprawdzasz powód zakończenia, potem typ bloku.
-
-Strumieniowanie do czatu i długich odpowiedzi. Przetwarzanie wsadowe do pracy niepilnej, za pół ceny, z łączeniem po custom id.
-
-Bufor działa na identycznym prefiksie: narzędzia, system, wiadomości. Stałe na początek, zmienne na koniec.
-
-Structured outputs zamiast prośby o JSON i zamiast prefill. Gwarantują kształt, a nie prawdę.
-
-Błąd czterysta naprawiasz. Czterysta dwadzieścia dziewięć i błędy serwera ponawiasz z odstępem. SDK robi domyślnie dwa ponowienia.
+Po każdym żądaniu zadaj dwa pytania w tej samej kolejności. Czy żądanie się udało, a jeśli nie, to czy błąd minie sam? Jeśli się udało, czy odpowiedź jest kompletna? Dopiero potem czytaj treść. W następnym rozdziale zajmiemy się tym, co do żądania wpisać, czyli promptem.
