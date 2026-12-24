@@ -41,7 +41,10 @@ LEVEL = "Professional"
 CODE = "CCDV-P"
 
 # Pauzy (sekundy) po bloku danego typu – nadają rytm jak u lektora.
-PAUSE = {"h1": 1.6, "h2": 1.2, "h3": 0.9, "p": 0.55}
+# Cisza po bloku i cisza przed nagłówkiem. Przed nagłówkiem jest dłuższa niż po nim, żeby
+# nagłówek otwierał nowy temat, a nie brzmiał jak koniec poprzedniego akapitu.
+PAUSE = {"h1": 1.6, "h2": 0.9, "h3": 0.8, "p": 0.6}
+PAUSE_BEFORE = {"h2": 2.2, "h3": 1.8}
 HEAD, TAIL = 0.8, 2.5
 
 # Wymowa angielskich terminów dla polskich głosów (pl-PL-*). Głosy wielojęzyczne i XTTS
@@ -283,7 +286,12 @@ def xtts_synth(jobs: list[tuple[str, Path]], speaker: str, speed: float) -> None
 
 # ------------------------------------------------------------------ składanie
 
-def silence(path: Path, seconds: float) -> Path:
+def pause_between(kind: str, following: str | None) -> float:
+    return max(PAUSE[kind], PAUSE_BEFORE.get(following, 0.0))
+
+
+def silence(seconds: float) -> Path:
+    path = CACHE / f"sil_{seconds:.2f}.wav"
     if not path.exists():
         run(["-f", "lavfi", "-i", f"anullsrc=r={SR}:cl=mono", "-t", f"{seconds:.2f}", str(path)])
     return path
@@ -379,14 +387,14 @@ def main() -> None:
             xtts_synth(jobs, a.speaker, a.speed)
 
     # 2) rozdziały: pauzy + mastering (filtr dolnoprzepustowy szumu, kompresja, -18 LUFS)
-    sil = {k: silence(CACHE / f"sil_{k}.wav", v) for k, v in {**PAUSE, "head": HEAD, "tail": TAIL}.items()}
     mp3s = []
     for n, (stem, blocks) in enumerate(chapters, 1):
         lst = outdir / f"{stem}.list.txt"
-        lines = [sil["head"]]
-        for kind, _, wav in blocks:
-            lines += [wav, sil[kind]]
-        lines.append(sil["tail"])
+        lines = [silence(HEAD)]
+        for i, (kind, _, wav) in enumerate(blocks):
+            following = blocks[i + 1][0] if i + 1 < len(blocks) else None
+            lines += [wav, silence(pause_between(kind, following))]
+        lines.append(silence(TAIL))
         lst.write_text("".join(f"file '{p.resolve().as_posix()}'\n" for p in lines), encoding="utf-8")
         mp3 = outdir / f"{stem}.mp3"
         run(["-f", "concat", "-safe", "0", "-i", str(lst),

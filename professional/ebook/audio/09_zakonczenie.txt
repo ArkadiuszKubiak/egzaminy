@@ -4,7 +4,7 @@ Znasz już materiał. Teraz potrzebujesz metody, która pomoże użyć go w sto 
 
 Najpierw pytanie, potem historia.
 
-Zacznij od ostatniego zdania. Mówi ono, czego szukasz. Inaczej czyta się historię, gdy pytają o pierwszy krok, a inaczej, gdy pytają o przyczynę albo o dwie zmiany naraz.
+Metoda zaczyna się od końca, czyli od ostatniego zdania pytania. Mówi ono, czego szukasz. Inaczej czyta się historię, gdy pytają o pierwszy krok, a inaczej, gdy pytają o przyczynę albo o dwie zmiany naraz.
 
 Potem przeczytaj historię i znajdź ograniczenie. To zdanie, które mówi, czego nie wolno ruszyć albo co jest najważniejsze. W naszych przypadkach brzmiało na przykład tak: notatek nie można skrócić, bezpiecznik dobrze się sprawdzał, rodzaj formularza jest znany z góry. Każde z nich wskazywało odpowiedź albo skreślało inne.
 
@@ -12,7 +12,7 @@ Sprawdź też, czego już próbowano. Jeśli prompt zawiera regułę wielkimi li
 
 Co skreślać.
 
-Gdy zostają cztery rozsądne odpowiedzi, szukaj trzech wad.
+Kiedy znasz już pytanie i ograniczenie, przechodzisz do odpowiedzi. Zwykle wszystkie cztery wyglądają rozsądnie, więc szukaj w nich trzech wad.
 
 Pierwsza wada to prośba tam, gdzie scenariusz wymaga gwarancji. Odpowiedź dopisuje zdanie do promptu, wysyła przypomnienie do zespołu albo tworzy stronę z zasadami.
 
@@ -24,11 +24,11 @@ Z tego, co zostanie, wybierz odpowiedź, która naprawia przyczynę w miejscu je
 
 Gdy trzeba zaznaczyć dwie odpowiedzi.
 
-Dwie poprawne odpowiedzi zwykle rozwiązują dwie różne części problemu. Tak było z platformą sprzedającą raporty: jedna zmiana naprawiała licznik, a druga rozliczenia. Jeśli dwie wybrane odpowiedzi robią to samo, jedna z nich jest prawdopodobnie zła. Wróć wtedy do historii i sprawdź, czy jakiś kłopot nie został bez rozwiązania.
+Ta sama metoda działa, gdy poprawne są dwie odpowiedzi. Zwykle rozwiązują one dwie różne części problemu. Tak było z platformą sprzedającą raporty: jedna zmiana naprawiała licznik, a druga rozliczenia. Jeśli dwie wybrane odpowiedzi robią to samo, jedna z nich jest prawdopodobnie zła. Wróć wtedy do historii i sprawdź, czy jakiś kłopot nie został bez rozwiązania.
 
 W dniu egzaminu.
 
-Pilnuj tempa. Jeśli po dwóch minutach nadal się wahasz, zaznacz najlepszą odpowiedź, oznacz pytanie do przeglądu i idź dalej. Żadnego pytania nie zostawiaj pustego, bo pusta odpowiedź na pewno nie da punktu.
+Metoda nie pomoże, jeśli zabraknie czasu, więc pilnuj tempa. Jeśli po dwóch minutach nadal się wahasz, zaznacz najlepszą odpowiedź, oznacz pytanie do przeglądu i idź dalej. Żadnego pytania nie zostawiaj pustego, bo pusta odpowiedź na pewno nie da punktu.
 
 Gdy wrócisz do oznaczonych pytań, zmieniaj odpowiedź tylko z konkretnego powodu, na przykład gdy zauważysz pominięte wcześniej ograniczenie. Samo przeczucie to za mało.
 
