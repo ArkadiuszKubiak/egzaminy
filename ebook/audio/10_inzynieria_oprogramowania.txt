@@ -1,145 +1,91 @@
 Rozdział dziesiąty. Podstawy inżynierii oprogramowania.
 
-Ten rozdział odpowiada na pytanie: jaką ogólną wiedzę programistyczną zakłada egzamin? Podstawy inżynierii oprogramowania to ponad siedem procent punktów, a w modułach kursu jest o nich niewiele. Jeśli programujesz na co dzień, potraktuj ten rozdział jako szybkie przypomnienie, od razu powiązane z Claude.
-
-Część pierwsza. Wykład.
+Ten rozdział zbiera ogólną wiedzę programistyczną, o którą pyta egzamin. Daje ona ponad siedem procent punktów. Jeśli programujesz na co dzień, potraktuj go jako przypomnienie. Każdy temat od razu łączymy z Claude.
 
 REST i HTTP.
 
-REST API udostępnia zasoby pod adresami i używa metod HTTP. Get odczytuje. Post tworzy albo uruchamia operację. Put zastępuje całość. Patch zmienia część. Delete usuwa.
+Zacznijmy od sposobu, w jaki programy rozmawiają przez sieć. Wiele interfejsów działa w stylu REST. Dane mają adresy, a czynność wskazuje metoda. Metoda get odczytuje, a post tworzy coś nowego albo uruchamia operację. Metoda put zastępuje całość, patch zmienia część, a delete usuwa. Żądanie do Claude to właśnie post. Klucz wysyłasz w nagłówku, nigdy w adresie, bo adresy trafiają do logów.
 
-Ważne jest pojęcie idempotencji. Get, put i delete można powtórzyć bez dodatkowego skutku. Post zwykle nie, więc ponowienie może utworzyć drugi obiekt. Stąd klucz idempotencji przy płatnościach.
-
-Kody odpowiedzi czytasz po pierwszej cyfrze. Dwieście i dalej oznacza sukces. Czterysta i dalej to błąd po stronie klienta, czyli zwykle trzeba poprawić żądanie. Pięćset i dalej to błąd serwera, czyli można spróbować ponownie. Wyjątkiem w grupie czterysta jest czterysta dwadzieścia dziewięć, który ponawiasz po odczekaniu.
-
-Żądanie do Claude to właśnie post z treścią w formacie JSON, z nagłówkami uwierzytelnienia i wersji. Klucz jest w nagłówku, nigdy w adresie, bo adresy trafiają do logów.
+Metody różnią się też tym, co się stanie po powtórzeniu żądania. Get, put i delete można powtórzyć bez dodatkowego skutku. Post zwykle nie, bo drugie wywołanie utworzy drugi obiekt. Dlatego podwójny zwrot pieniędzy z rozdziału siódmego wymagał osobnego klucza.
 
 JSON i schematy.
 
-JSON to tekstowy format danych: obiekty, listy, teksty, liczby, wartości logiczne i null. JSON Schema opisuje, jak dane mają wyglądać: jakie pola, jakich typów, które wymagane. Claude używa schematów w dwóch miejscach: w wejściu narzędzi i w odpowiedziach o ustalonej strukturze.
+Żądania i odpowiedzi mają swój format. Najczęściej jest to JSON, czyli tekst, w którym dane są zapisane jako nazwane pola z wartościami. Jak te dane mają wyglądać, opisuje schemat, po angielsku JSON Schema. Mówi, jakie są pola, jakich typów i które są wymagane. Claude używa takich schematów w narzędziach i w odpowiedziach o ustalonej strukturze.
 
-JSON czytasz parserem, nie wyrażeniem regularnym. Po sparsowaniu sprawdzasz zgodność ze schematem, a potem reguły biznesowe. To trzy różne poziomy: poprawna składnia, poprawny kształt, poprawna treść.
+Odebrane dane czytaj gotową funkcją do JSON, a nie wyszukiwaniem w tekście. Potem zadaj trzy pytania. Czy składnia jest poprawna? Czy dane zgadzają się ze schematem? Czy wartości mają sens dla firmy? Nowe, nieznane pole nie powinno psuć twojego kodu, bo interfejsy z czasem się rozrastają.
 
-Dobre API jest wyrozumiałe dla rozszerzeń. Nowe pole w odpowiedzi nie powinno psuć twojego kodu.
+Wiele wywołań naraz.
 
-Programowanie asynchroniczne.
+Jedno żądanie do modelu trwa kilka sekund, a program przez ten czas głównie czeka. Programowanie asynchroniczne pozwala mu w tym czasie robić coś innego. W Pythonie służą do tego słowa async i await oraz asynchroniczna wersja klienta. Zysk pojawia się dopiero przy wielu niezależnych wywołaniach. Pojedyncze wywołanie nie przyspieszy.
 
-Wywołanie modelu trwa sekundy, a przez większość tego czasu program tylko czeka na sieć. Programowanie asynchroniczne pozwala w tym czasie robić coś innego. W Pythonie służą do tego słowa async i await oraz asynchroniczna wersja klienta.
+Uważaj na zwykłe, blokujące wywołanie w kodzie asynchronicznym. Zatrzymuje ono całą aplikację, a nie tylko jedno zadanie.
 
-Zysk pojawia się, gdy masz wiele niezależnych wywołań. Dziesięć zapytań po trzy sekundy, wykonanych po kolei, to pół minuty. Wykonane równolegle to niewiele ponad trzy sekundy. Pojedyncze wywołanie nie przyspieszy.
+Przypadek. Dwieście recenzji po kolei.
 
-Równoległość trzeba ograniczać. Semafor pozwala najwyżej na określoną liczbę wywołań naraz. Bez niego tysiąc jednoczesnych żądań skończy się błędami limitu. Drugi częsty błąd to blokujące wywołanie w kodzie asynchronicznym, które zatrzymuje całą aplikację.
+Skrypt analizuje dwieście recenzji, jedną po drugiej, po trzy sekundy każda. Trwa to dziesięć minut, a menedżer czeka przed ekranem. Zespół uruchomił więc wszystkie naraz i dostał błędy czterysta dwadzieścia dziewięć. Jak przyspieszyć pracę bez błędów?
 
-Zdarzenia, websockety i webhooki.
+Rozwiązanie.
 
-Są trzy sposoby na dane, które przychodzą z czasem. Zdarzenia wysyłane przez serwer, po angielsku server sent events, płyną w jedną stronę, od serwera do klienta, zwykłym połączeniem HTTP. Tak działa strumieniowanie w Messages API. Websocket to stałe połączenie w obie strony, przydatne na przykład w rozmowie głosowej albo wspólnej edycji. Webhook odwraca kierunek: to serwer wywołuje twój adres, gdy coś się stanie, więc nie musisz ciągle pytać o status.
+Uruchamiać równolegle, ale z ograniczeniem, na przykład dziesięć wywołań naraz. Służy do tego semafor, czyli licznik, który przepuszcza tylko określoną liczbę zadań. Czas spadnie do około minuty. Gdyby nikt nie czekał, lepsza byłaby paczka.
 
-Kontrola wersji.
+Dane, które przychodzą z czasem.
 
-Git zapisuje historię zmian. Pracujesz na gałęzi, robisz małe commity z jasnym opisem, a przez pull request prosisz o przegląd. Mały pull request ktoś naprawdę przeczyta. Ogromny zostanie zatwierdzony na oko.
+Nie zawsze pytasz i od razu dostajesz całą odpowiedź. Gdy dane pojawiają się stopniowo, masz trzy sposoby. Pierwszy sposób to zdarzenia wysyłane przez serwer, po angielsku server sent events. Płyną w jedną stronę, od serwera do klienta. Tak działa strumieniowanie odpowiedzi Claude. Drugi sposób to websocket, czyli stałe połączenie w obie strony. Pasuje do rozmowy głosowej albo wspólnej edycji. Trzeci sposób to webhook. Serwer sam wywołuje twój adres, gdy coś się stanie, więc nie musisz ciągle pytać.
 
-W projekcie z Claude w repozytorium są nie tylko pliki kodu, ale też prompty, definicje narzędzi, zestawy ewaluacji i wspólna konfiguracja. Sekretów tam nie ma. Jeśli sekret trafił do repozytorium, zostaje w historii nawet po usunięciu z pliku. Najpierw unieważniasz klucz, a potem czyścisz historię.
+Git i przegląd kodu.
 
-Polecenia, które przepisują wspólną historię, takie jak wymuszone wypchnięcie, są groźne. Wycofanie zmiany nowym commitem jest bezpieczniejsze.
+Od programów przejdźmy do ludzi, którzy je piszą. Historię ich zmian zapisuje git. Pracujesz na osobnej gałęzi, zapisujesz małe zmiany z jasnym opisem, a potem przez pull request prosisz o przegląd. Nie przepisuj wspólnej historii. Błędną zmianę bezpieczniej wycofać nowym zapisem.
 
-Przegląd kodu.
+Przegląd kodu, po angielsku code review, ma znaleźć błędy i podzielić się wiedzą w zespole. Styl i formatowanie sprawdza automat, żeby ludzie mogli skupić się na logice. Kod napisany przez Claude przechodzi taki sam przegląd jak każdy inny. Odpowiada za niego osoba, która go zatwierdza. Wcześniej może go przejrzeć subagent, który nie widział, jak kod powstawał. Nie zastąpi on jednak człowieka przy ważnych zmianach.
 
-Code review ma znaleźć błędy, sprawdzić bezpieczeństwo i podzielić się wiedzą. Styl i formatowanie sprawdza automat, żeby ludzie mogli skupić się na logice.
+Przypadek. Wielki pull request od agenta.
 
-Kod napisany przez Claude przechodzi taki sam przegląd jak każdy inny. Odpowiada za niego osoba, która go scala. Dobrym uzupełnieniem jest wstępny przegląd przez osobnego subagenta ze świeżym kontekstem, bo nie jest przywiązany do przyjętego wcześniej rozwiązania. Nie zastępuje on jednak człowieka przy ważnych zmianach.
+Agent przygotował jedną zmianę obejmującą sto dwadzieścia plików. Jest w niej przebudowa kodu, nowa funkcja i aktualizacja bibliotek. Wszystkie testy przechodzą. Co zrobić z taką zmianą?
+
+Rozwiązanie.
+
+Podzielić ją na trzy: osobno biblioteki, osobno przebudowa, osobno nowa funkcja. Każdą da się wtedy naprawdę przeczytać i w razie potrzeby wycofać. Testy, które przechodzą, nie wystarczą, bo sprawdzają tylko to, co ktoś przewidział.
 
 Testy.
 
-Testy tworzą piramidę. Na dole jest dużo testów jednostkowych, szybkich i dotyczących małych fragmentów. Wyżej testy integracyjne, które sprawdzają współpracę części. Na górze niewiele testów całej ścieżki użytkownika.
+Testy nie zastąpią przeglądu, ale bez nich trudno cokolwiek bezpiecznie zmienić. Tworzą piramidę. Na dole jest dużo testów jednostkowych, które szybko sprawdzają małe fragmenty. Wyżej są testy integracyjne, które sprawdzają współpracę części. Na szczycie jest kilka testów całej ścieżki użytkownika.
 
-Wywołanie modelu w teście jednostkowym zastępujesz atrapą, żeby test był szybki, darmowy i powtarzalny. Jakość odpowiedzi modelu mierzysz ewaluacją.
+W teście jednostkowym nie wywołujesz prawdziwego modelu, tylko atrapę, która zwraca gotową odpowiedź. Test jest wtedy szybki, darmowy i zawsze daje ten sam wynik. Jakość odpowiedzi modelu mierzy ewaluacja. Potrzebujesz obu.
 
-W podejściu test driven development najpierw piszesz test, potem kod. Dobrze pasuje to do pracy z Claude, bo test jest jednoznacznym celem. Trzeba tylko pilnować, żeby agent nie dopasował testu do błędnego kodu.
+Możesz też najpierw napisać test, a dopiero potem kod. Po angielsku to test driven development. Pasuje do pracy z Claude, bo test jest jasnym celem. Pilnuj tylko, żeby agent nie zmienił testu, zamiast naprawić kod.
 
-Refaktoryzacja.
+Testy uruchamia automat przy każdej zmianie. Nazywa się to ciągłą integracją, w skrócie CI. Drugi skrót, CD, oznacza ciągłe dostarczanie, czyli przygotowanie sprawdzonej wersji do wdrożenia. W projekcie z modelem ten sam automat uruchamia ewaluację. Zmiana promptu, która obniża wynik poniżej progu, nie przechodzi.
 
-Refaktoryzacja zmienia budowę kodu, a nie jego zachowanie. Warunkiem są testy, które to potwierdzą. Małą robisz przy okazji: lepsza nazwa, wydzielona funkcja. Dużą dzielisz na etapy, które można osobno sprawdzić i wycofać.
+Przebudowa kodu.
 
-Gdy testów brakuje, najpierw piszesz testy charakteryzujące, czyli takie, które zapisują obecne zachowanie, nawet dziwne. Refaktoryzacji nie mieszasz z nową funkcją w jednym pull requeście, bo nie wiadomo wtedy, skąd wziął się błąd.
+Testy są szczególnie ważne przy refaktoryzacji, czyli zmianie budowy kodu bez zmiany jego działania. To one potwierdzają, że nic się nie zepsuło. Drobną zmianę, na przykład lepszą nazwę, robisz od ręki. Dużą refaktoryzację dzielisz na etapy, które można osobno sprawdzić i wycofać. Nie łączysz jej z nową funkcją, bo nie będzie wiadomo, skąd wziął się błąd.
 
-Ciągła integracja i wdrażanie.
+Przypadek. Stary moduł bankowy.
 
-Ciągła integracja, w skrócie CI, przy każdej zmianie buduje projekt, uruchamia testy i lintery. Ciągłe dostarczanie, w skrócie CD, przygotowuje sprawdzoną wersję do wdrożenia, a czasem wdraża ją automatycznie.
+Bank przenosi czterdzieści tysięcy linii starego kodu do Javy. Testów nie ma, autorzy odeszli, a wyniki muszą się zgadzać co do grosza. Ktoś proponuje, żeby Claude przepisał wszystko w jeden weekend. Jakie dwa kroki będą lepsze?
 
-W projekcie z modelem dodajesz do tego procesu ewaluację. Zmiana promptu, która obniża wynik poniżej progu, nie przechodzi, tak samo jak zmiana psująca testy.
+Rozwiązanie.
 
-Projektowanie aplikacji.
+Pierwszy krok to utrwalenie obecnego zachowania testami charakteryzującymi. Zapisują one prawdziwe wyniki starego kodu, nawet te dziwne. Drugi krok to przenoszenie kodu małymi częściami i sprawdzanie każdej tymi testami. Po przepisaniu wszystkiego naraz nikt nie znajdzie źródła różnicy.
 
-Kilka zasad pomaga utrzymać aplikację z Claude w dobrym stanie. Kod, który rozmawia z modelem, trzymasz w jednej warstwie. Dzięki temu zmiana modelu albo platformy dotyczy jednego miejsca. Prompty trzymasz poza logiką. Klienta API tworzysz raz i używasz wielokrotnie, zamiast budować go przy każdym żądaniu. Ustawienia pobierasz z konfiguracji.
+Budowa aplikacji z Claude.
 
-Dla wolnych zadań używasz kolejki. Użytkownik od razu dostaje potwierdzenie, a praca dzieje się w tle. Kolejka wygładza też ruch, więc rzadziej trafiasz na limity.
+Dobrze ułożony kod rzadziej wymaga przebudowy, więc od początku trzymaj się kilku zasad. Kod, który rozmawia z modelem, trzymaj w jednym miejscu. Zmiana modelu albo platformy dotyczy wtedy tylko tego miejsca. Prompty trzymaj poza logiką programu, a ustawienia w konfiguracji.
 
-Interfejsy Claude.
+Wolne zadania kieruj do kolejki. Użytkownik od razu dostaje potwierdzenie, a praca trwa w tle.
 
-Egzamin zakłada też orientację w produktach. Aplikacja Claude w przeglądarce i na komputerze służy ludziom do pracy i rozmowy. Claude Code działa na plikach projektu i korzysta z jego ustawień. API i SDK służą do budowania własnych aplikacji.
+Aplikacja Claude, Claude Code i API.
 
-Z tego wynika częsta niespodzianka. Prompt działa w aplikacji Claude, a przez API daje inny wynik. Przez API model dostaje tylko to, co wyślesz. Nie ma instrukcji, pamięci ani narzędzi, które dodaje gotowy produkt. Podobnie Claude Code czyta plik CLAUDE, a zwykłe żądanie do API o nim nie wie.
+Zostało jedno rozróżnienie, które często zaskakuje. Z Claude możesz korzystać w gotowej aplikacji, w Claude Code albo przez API. Gotowe produkty dodają modelowi własne instrukcje, pamięć i narzędzia. Claude Code czyta na przykład plik CLAUDE. Przez API model dostaje tylko to, co mu wyślesz.
 
-Część druga. Pułapki.
+Przypadek. Działa w aplikacji, nie działa w kodzie.
 
-Pierwsza pułapka: ponawianie żądania post ze skutkiem ubocznym bez klucza idempotencji.
+Zespół dopracował prompt w aplikacji Claude, w projekcie z instrukcjami i dołączonymi dokumentami. Potem przeniósł sam prompt do swojego programu. Odpowiedzi są teraz ogólne i nie zawierają danych firmy. Co zginęło po drodze?
 
-Druga pułapka: tysiąc równoległych wywołań bez ograniczenia.
+Rozwiązanie.
 
-Trzecia pułapka: programowanie asynchroniczne jako sposób na szybszą pojedynczą odpowiedź.
+Zginęły instrukcje i dokumenty z projektu, bo API o nich nie wie. Trzeba przekazać je jawnie. Zasady trafiają do promptu systemowego, a dokumenty do wiadomości albo do wyszukiwarki, z której korzysta model.
 
-Czwarta pułapka: testy jednostkowe, które łączą się z prawdziwym modelem i czasem zawodzą.
+Na koniec rozdziału.
 
-Piąta pułapka: duża refaktoryzacja bez testów.
-
-Szósta pułapka: scalenie kodu bez czytania, bo napisał go dobry model i testy przeszły.
-
-Siódma pułapka: założenie, że API zna ustawienia z aplikacji Claude albo z Claude Code.
-
-Część trzecia. Scenariusze.
-
-Te scenariusze nie pochodzą z banku pytań. Powstały po to, żeby przećwiczyć materiał, którego w banku jest mało.
-
-Scenariusz pierwszy. Dwieście recenzji po kolei.
-
-Skrypt analizuje na żywo dwieście recenzji, jedną po drugiej, po trzy sekundy każda. Trwa to dziesięć minut, a menedżer czeka na wynik przed ekranem. Po uruchomieniu wszystkich naraz pojawiły się błędy czterysta dwadzieścia dziewięć.
-
-Dobre rozwiązanie to klient asynchroniczny z semaforem, na przykład dziesięć wywołań naraz, i ponowienia z odstępem. Czas spada do około minuty. Gdyby nikt nie czekał, lepsze byłoby przetwarzanie wsadowe.
-
-Scenariusz drugi. Prompt zmieniony w piątek.
-
-Ktoś poprawił prompt bezpośrednio na serwerze produkcyjnym. W poniedziałek jakość jest gorsza, a nikt nie wie, co się zmieniło i jak wrócić.
-
-Prompt powinien być w repozytorium, przechodzić przegląd i ewaluację, a wdrażać się jak kod. Wtedy różnica jest widoczna, a powrót zajmuje chwilę.
-
-Scenariusz trzeci. Wielki pull request od agenta.
-
-Agent przygotował jedną zmianę obejmującą sto dwadzieścia plików. Zawiera refaktoryzację, nową funkcję i aktualizację bibliotek. Testy przechodzą.
-
-Najlepszy krok to podział na mniejsze zmiany: osobno biblioteki, osobno refaktoryzacja, osobno funkcja. Każdą da się przejrzeć i wycofać. Zielone testy sprawdzają tylko to, co ktoś przewidział.
-
-Scenariusz czwarty. Działa w aplikacji, nie działa w kodzie.
-
-Zespół przygotował prompt w aplikacji Claude, w projekcie z instrukcjami i dołączonymi dokumentami. Po przeniesieniu samego promptu do kodu odpowiedzi są ogólne i bez danych firmy.
-
-Żądanie do API nie zawiera instrukcji ani dokumentów z projektu. Trzeba je przekazać jawnie: zasady w prompcie systemowym, a dokumenty w wiadomości albo przez wyszukiwanie.
-
-Część czwarta. Powtórka.
-
-Get, put i delete można powtórzyć bezpiecznie, post zwykle nie.
-
-Czterysta to błąd żądania, pięćset to błąd serwera, a czterysta dwadzieścia dziewięć każe poczekać.
-
-JSON: najpierw składnia, potem kształt, potem treść.
-
-Asynchroniczność pomaga przy wielu wywołaniach i wymaga limitu.
-
-Strumień Messages API płynie w jedną stronę. Websocket działa w obie. Webhook sam zgłasza zdarzenie.
-
-Prompty i ewaluacje są w repozytorium, sekretów w nim nie ma.
-
-Małe pull requesty, przegląd człowieka, ewaluacja w CI.
-
-Refaktoryzacja nie zmienia zachowania i wymaga testów.
-
-API widzi tylko to, co wyślesz.
+Dobre nawyki nie zmieniają się, gdy w projekcie pojawia się model. Małe zmiany, testy i przegląd działają tak samo jak wcześniej, tylko obok testów stoi jeszcze ewaluacja. To był ostatni rozdział z wiedzą. Zostało krótkie zakończenie o tym, jak czytać pytania na egzaminie.

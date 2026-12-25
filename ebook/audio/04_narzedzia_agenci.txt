@@ -1,151 +1,113 @@
 Rozdział czwarty. Narzędzia i agenci.
 
-Ten rozdział odpowiada na pytanie: jak dać modelowi możliwość działania i kiedy zbudować agenta? Agenci i przepływy pracy to prawie piętnaście procent egzaminu, a projektowanie narzędzi dokłada kolejne cztery.
-
-Część pierwsza. Wykład.
+Do tej pory model tylko odpowiadał. W tym rozdziale dostaje narzędzia i zaczyna działać. Potem zdecydujemy, kiedy wystarczy program z ustalonymi krokami, a kiedy potrzebny jest samodzielny agent.
 
 Czym jest narzędzie.
 
-Narzędzie to funkcja, o której wywołanie model może poprosić. Składa się z nazwy, opisu i schematu wejścia. Model sam niczego nie uruchamia. Zwraca prośbę z nazwą i argumentami, a kod aplikacji decyduje, czy i jak ją wykonać. To ważne rozróżnienie, bo właśnie w kodzie umieszcza się uprawnienia i reguły biznesowe.
+Zacznijmy od pojęcia, na którym opiera się cała reszta. Narzędzie to funkcja, o której uruchomienie model może poprosić, na przykład sprawdź pogodę albo znajdź klienta. Określasz jej nazwę, opis i schemat danych wejściowych. Model sam niczego nie uruchamia. Zwraca tylko prośbę z nazwą i argumentami, a twój kod decyduje, czy ją wykonać. Dlatego uprawnienia i reguły biznesowe umieszcza się właśnie w kodzie.
 
-Najważniejszy jest opis. Mówi, co narzędzie robi, kiedy go użyć, kiedy nie, co znaczą parametry i co wraca. Gdy agent wybiera złe narzędzie, najpierw poprawiasz opisy.
+Najważniejszy jest opis. Mówi, co narzędzie robi, kiedy go użyć, kiedy nie i co zwraca. Gdy model wybiera złe narzędzie, najpierw poprawiasz opisy.
 
 Pętla narzędzi.
 
-Pętla ma zawsze ten sam przebieg. Wysyłasz pytanie i definicje narzędzi. Model odpowiada blokiem tool use, a powód zakończenia to także tool use. Twój kod wykonuje funkcję. Odsyłasz wynik jako blok tool result w wiadomości użytkownika, z identyfikatorem, który pasuje do prośby. Model kontynuuje. Powtarzasz, aż powodem zakończenia będzie end turn.
+Zobaczmy krok po kroku, jak wygląda takie wywołanie. Wysyłasz pytanie razem z definicjami narzędzi. Model odpowiada prośbą o narzędzie, a powód zakończenia to tool use. Twój kod uruchamia funkcję i odsyła wynik w wiadomości użytkownika. Wynik ma ten sam identyfikator co prośba. Potem model pracuje dalej i może poprosić o następne narzędzie. Pętla kończy się, gdy powodem zakończenia jest end turn.
 
-Trzy zasady tej pętli warto znać na pamięć.
+W tej pętli obowiązują trzy zasady. Pierwsza zasada: każda prośba musi dostać wynik. Jeśli go zabraknie, następne żądanie zostanie odrzucone.
 
-Po pierwsze, każda prośba musi dostać wynik. Brak wyniku to błąd czterysta.
+Druga zasada: awarię też zgłaszasz jako wynik. Dodajesz do niego oznaczenie is error, czyli błąd, i komunikat, który podpowiada, co zrobić. Przykład takiego komunikatu: data musi mieć format rok, miesiąc, dzień. Udawanie, że wszystko się udało, wprowadza model w błąd.
 
-Po drugie, model może poprosić o kilka narzędzi naraz. Wszystkie wyniki odsyłasz razem, w jednej wiadomości użytkownika, a bloki wyników stoją w niej na początku. Rozbicie na kilka wiadomości psuje przebieg i oducza model równoległej pracy.
+Trzecia zasada: bloki myślenia odsyłasz bez żadnych zmian. Nie skracasz ich i nie usuwasz dla oszczędności.
 
-Po trzecie, gdy narzędzie zawiedzie, odsyłasz wynik z oznaczeniem is error i zrozumiałym komunikatem. Komunikat powinien podpowiadać następny krok, na przykład data musi mieć format rok, miesiąc, dzień. Pominięcie wyniku albo udawanie sukcesu to błędy.
+Przypadek. Trzy narzędzia, trzy wiadomości.
 
-Do tego dochodzą bloki myślenia. W pętli odsyłasz je bez żadnych zmian. Nie skracasz ich, nie edytujesz i nie usuwasz.
+Agent podróży dostaje od modelu trzy prośby naraz: o pogodę, o loty i o hotele. Kod wykonuje wszystkie, a wyniki dopisuje jako trzy osobne wiadomości użytkownika. Część żądań kończy się błędem, a z czasem model zaczyna prosić o narzędzia pojedynczo. Co jest nie tak?
 
-Schemat i wybór narzędzia.
+Rozwiązanie.
 
-Opcja strict sprawia, że argumenty na pewno pasują do schematu. Schemat musi wtedy wymieniać pola wymagane i zabraniać dodatkowych. Argumenty parsujesz zwykłym parserem JSON, nigdy porównywaniem tekstu.
+Wyniki trzeba odesłać razem, w jednej wiadomości, zaraz po prośbie modelu. Bloki z wynikami stoją na jej początku, a ewentualny tekst za nimi. Jeśli jedno narzędzie zawiedzie, jego wynik też trafia do tej wiadomości, z oznaczeniem błędu.
 
-Parametr tool choice określa, czy model może użyć narzędzi. Auto to wartość domyślna, czyli decyduje model. None wyłącza narzędzia. Wymuszenie konkretnego narzędzia jest odrzucane w najnowszych modelach Opus, Sonnet i Fable. Zamiast tego piszesz jasną instrukcję, a jeśli chodziło tylko o JSON, używasz structured outputs.
+Czy argumenty są poprawne.
 
-Projektowanie zestawu narzędzi.
+Model podaje argumenty narzędzia, ale może się w nich pomylić. Zgodność ze schematem daje opcja strict. Schemat musi wtedy wymieniać wymagane pola i zabraniać dodatkowych. Argumenty odczytujesz jako dane w formacie JSON, a nie porównujesz ich jak zwykłego tekstu.
 
-Lepiej mieć kilka dobrze opisanych narzędzi niż czterdzieści podobnych. Nakładające się narzędzia łączysz. Nazwy grupujesz przedrostkiem, na przykład wszystkie narzędzia kalendarza zaczynają się od słowa kalendarz.
+O tym, czy model może użyć narzędzi, decyduje parametr tool choice. Wartość auto jest domyślna i zostawia decyzję modelowi. Wartość none wyłącza narzędzia. Najnowsze modele Opus, Sonnet i Fable nie pozwalają już wymusić konkretnego narzędzia. Jeśli wymuszenie miało tylko dać dane w formacie JSON, użyj odpowiedzi o ustalonej strukturze.
 
-Wyniki mają być zwięzłe i czytelne. Zamiast całego rekordu z bazy zwracasz pola, które coś znaczą, na przykład nazwę klienta, a nie sam techniczny identyfikator. Długie wyniki dzielisz na strony albo ucinasz z podpowiedzią, jak zawęzić zapytanie.
+Dobry zestaw narzędzi.
 
-Narzędzia klienckie i serwerowe.
+Jedno narzędzie łatwo opisać. Trudniej ułożyć cały zestaw. Gdy narzędzia pochodzą z kilku systemów, zaczynaj nazwę od nazwy systemu. Model nie pomyli wtedy wyszukiwania zgłoszeń z wyszukiwaniem dokumentów.
 
-Narzędzia klienckie wykonuje twój kod. Narzędzia serwerowe wykonuje Anthropic. Należą do nich wyszukiwanie w sieci, pobieranie stron i uruchamianie kodu w izolowanym środowisku. Pobieranie stron działa tylko dla adresów, które już pojawiły się w rozmowie, więc model nie może sam wymyślić adresu. Przy długiej pracy narzędzi serwerowych odpowiedź może skończyć się powodem pause turn. Wtedy odsyłasz ją, żeby model dokończył.
+Zadbaj też o wyniki, które wracają do modelu. Mają być krótkie i zrozumiałe. Zamiast całego rekordu z bazy zwracasz kilka pól, które coś znaczą. Nazwa klienta powie modelowi więcej niż sam numer techniczny. Długą listę dzielisz na strony albo ucinasz i dopisujesz, jak zawęzić zapytanie.
 
-Od wywołania do agenta.
+Przypadek. Czterdzieści narzędzi w dziale kadr.
 
-Są trzy poziomy złożoności. Pierwszy to jedno wywołanie modelu. Wystarcza do klasyfikacji, streszczenia, ekstrakcji i odpowiedzi na pytanie. Drugi to workflow, czyli przepływ pracy. Kroki są znane, a ich kolejnością steruje kod. Trzeci to agent. Model sam decyduje, jakich narzędzi użyć i w jakiej kolejności, aż zadanie będzie gotowe.
+Agent kadrowy ma czterdzieści narzędzi, w tym kilka wersji wyszukiwania pracownika. W osiemnastu procentach przebiegów wybiera złe. Same definicje zajmują dziewięć tysięcy tokenów. Zespół myśli o większym modelu. Co będzie lepsze?
 
-Agent to model, narzędzia, pętla i środowisko. Budujesz go tylko wtedy, gdy spełnione są cztery warunki. Zadanie jest otwarte i trudno je opisać z góry. Wynik jest wart wyższego kosztu i czasu. Model radzi sobie z takimi zadaniami. A błędy da się wykryć i odwrócić. Jeśli któryś warunek nie jest spełniony, wybierasz prostszy poziom.
+Rozwiązanie.
 
-Wzorce przepływów.
+Połączenie narzędzi, które się pokrywają, w kilka wyraźnie różnych, z dobrymi nazwami i opisami. Większy model może mylić się rzadziej, ale nie usunie przyczyny. Dołożenie kolejnego narzędzia tylko pogorszy sprawę.
 
-Naucz się rozpoznawać pięć wzorców.
+Narzędzia po stronie Anthropic.
 
-Prompt chaining, czyli łańcuch. Kroki następują po sobie, a między nimi kod może sprawdzić wynik.
+Dotąd narzędzia uruchamiał twój kod. Są też narzędzia serwerowe, które uruchamia Anthropic. Należą do nich wyszukiwanie w sieci, pobieranie stron i wykonywanie kodu w odizolowanym środowisku. Pobieranie stron działa tylko dla adresów, które pojawiły się już w rozmowie, więc model nie może adresu wymyślić.
 
-Routing, czyli kierowanie. Najpierw klasyfikacja, potem osobna ścieżka dla każdego typu, na przykład inny prompt dla zwrotów, a inny dla problemów technicznych.
+Gdy praca takich narzędzi trwa długo, odpowiedź kończy się powodem pause turn. Odsyłasz ją wtedy bez zmian, a model pracuje dalej.
 
-Parallelization, czyli zrównoleglenie. Niezależne części robi się jednocześnie albo to samo zadanie wykonuje się kilka razy i głosuje.
+Od jednego wywołania do agenta.
 
-Orchestrator workers, czyli koordynator i wykonawcy. Koordynator w trakcie pracy dzieli zadanie na części, których nie dało się przewidzieć z góry.
+Masz już narzędzia. Teraz trzeba zdecydować, kto kieruje pracą. Są trzy możliwości, od najprostszej do najbardziej złożonej. Pierwsza możliwość to jedno wywołanie modelu. Wystarcza do klasyfikacji, streszczenia albo wyciągnięcia danych. Druga możliwość to przepływ pracy, po angielsku workflow. Kroki są znane z góry, a ich kolejności pilnuje kod. Trzecia możliwość to agent. Model sam decyduje, jakich narzędzi użyć i w jakiej kolejności, aż skończy zadanie.
 
-Evaluator optimizer, czyli oceniający i poprawiający. Jeden prompt tworzy, drugi ocenia, i tak w kółko. Pasuje, gdy są jasne kryteria, a poprawki naprawdę podnoszą jakość. Potrzebuje warunków zakończenia: progu jakości, limitu rund i sprawdzenia, czy wynik jeszcze rośnie.
+Agenta budujesz tylko wtedy, gdy spełnione są cztery warunki. Kroków nie da się opisać z góry. Wynik jest wart wyższego kosztu. Model radzi sobie z takimi zadaniami. Jego błędy da się zauważyć i cofnąć. Jeśli brakuje choć jednego warunku, wybierz prostsze rozwiązanie.
+
+Przypadek. Faktury i samodzielny agent.
+
+Dział księgowości przy każdej fakturze robi to samo: wyciąga pola, sprawdza czternaście reguł i pisze e-mail do dostawcy. Prototyp z samodzielnym agentem czasem pomijał sprawdzanie. Audytorzy wymagają, żeby sprawdzenie zawsze było przed e-mailem. Jaki projekt będzie właściwy?
+
+Rozwiązanie.
+
+Przepływ, w którym kolejności pilnuje kod. E-mail powstaje dopiero wtedy, gdy faktura przejdzie wszystkie reguły. Kroki są znane, a kolejność obowiązkowa, więc swoboda agenta daje tu tylko ryzyko. Zdanie w prompcie, żeby zawsze najpierw sprawdzać, nadal byłoby prośbą.
+
+Pięć wzorców przepływu.
+
+Skoro tak często wystarczy przepływ, warto znać jego typowe kształty. Egzamin posługuje się pięcioma nazwami.
+
+Pierwszy wzorzec to łańcuch promptów, po angielsku prompt chaining. Kroki następują po sobie, a między nimi kod sprawdza wynik. Tak było z fakturami.
+
+Drugi wzorzec to kierowanie, po angielsku routing. Model rozpoznaje rodzaj sprawy, a potem trafia ona do właściwego promptu. Zwroty mają swój prompt, a problemy techniczne swój.
+
+Trzeci wzorzec to zrównoleglenie, po angielsku parallelization. Niezależne części zadania wykonuje się jednocześnie. Można też wykonać to samo zadanie kilka razy i wybrać odpowiedź, która wraca najczęściej.
+
+Czwarty wzorzec to koordynator i wykonawcy, po angielsku orchestrator workers. Koordynator dzieli zadanie dopiero w trakcie pracy, bo z góry nie wiadomo, jakie będą części.
+
+Piąty wzorzec to ocena i poprawianie, po angielsku evaluator optimizer. Jedno wywołanie tworzy tekst, drugie go ocenia, i tak na zmianę. Potrzebny jest próg jakości i limit rund, bo inaczej poprawianie może się nigdy nie skończyć.
 
 Subagenci.
 
-Agent główny może zlecać pracę subagentom. Główna korzyść to izolacja kontekstu. Subagent czyta setki stron, a do głównego wraca skrót. Inne korzyści to praca równoległa, węższe uprawnienia i tańszy model do prostych części.
+Koordynator i wykonawcy to układ, który spotkasz też u agentów. Agent może zlecić część pracy pomocnikowi, czyli subagentowi. Największa korzyść to czysty kontekst. Subagent czyta setki stron we własnym oknie, a do głównego agenta wraca tylko krótkie podsumowanie. Kilku subagentów może też pracować równolegle, a każdy może mieć węższe uprawnienia albo tańszy model. Razem zużywają jednak więcej tokenów, więc przy małych zadaniach się nie opłacają.
 
-Zlecenie musi zawierać cel, granice, oczekiwany format wyniku i dostępne narzędzia. Subagenci zużywają też łącznie więcej tokenów, więc nie opłacają się przy małych zadaniach.
+Przypadek. Czterech badaczy i jeden temat.
 
-Bezpieczny agent.
+Agent główny wysłał czterem subagentom to samo zdanie: zbadaj rynek. Wyniki się powtarzają i każdy ma inny format. Czego zabrakło w zleceniu?
 
-Każdy agent potrzebuje warunków zakończenia, czyli limitu kroków, czasu albo budżetu. Task budget, czyli budżet zadania, to orientacyjny limit tokenów, który model widzi i według którego planuje pracę. Max tokens to twardy limit, o którym model nie wie.
+Rozwiązanie.
 
-Akcje nieodwracalne wymagają zgody człowieka: przelew, usunięcie danych, wysyłka na zewnątrz. Zgodę wymusza kod, a nie zdanie w prompcie.
+Zabrakło czterech rzeczy: celu, granic, formatu wyniku i listy narzędzi. Dobre zlecenie brzmi na przykład tak: zbadaj ceny trzech konkurentów w Niemczech i zwróć krótkie zestawienie ze źródłami. Każdy badacz powinien dostać inną część tematu.
 
-Agent powinien móc sprawdzić własną pracę. Testy, linter albo porównanie z danymi źródłowymi często podnoszą jakość bardziej niż kolejne zdania instrukcji. Każdy krok zapisujesz, żeby dało się potem odtworzyć przebieg.
+Agent pod kontrolą.
 
-Pamięć agenta.
+Agent i subagenci pracują samodzielnie, więc potrzebują granic. Pierwsza granica to warunek zakończenia, czyli limit kroków, czasu albo tokenów. Bez niego błąd w pętli może przez cały weekend wydawać twoje pieniądze. Jest też budżet zadania, po angielsku task budget. To wskazówka, którą model widzi i według której planuje pracę. Limit długości odpowiedzi działa odwrotnie, bo jest twardy, a model o nim nie wie.
 
-Pamięć krótkotrwała to kontekst rozmowy. Długotrwała to zewnętrzny magazyn: pliki albo baza, z których agent korzysta przez narzędzia. Pamięć oddzielasz dla każdego klienta i użytkownika. Jej treść traktujesz jako dane, a nie jako polecenia, bo ktoś mógł zapisać tam złośliwą notatkę.
+Druga granica to zgoda człowieka. Przelew, usunięcie danych i wysyłka na zewnątrz czekają na zatwierdzenie. Pilnuje tego kod, a nie zdanie w prompcie.
 
-Czym budować.
+Agentowi trzeba też dać sposób sprawdzenia własnej pracy. Testy albo porównanie z danymi źródłowymi poprawiają wynik bardziej niż kolejne zdania instrukcji.
 
-Są cztery możliwości. Ręczna pętla na Messages API daje pełną kontrolę, na przykład własne zatwierdzanie akcji. Tool Runner to pomocnik w zwykłym SDK, który prowadzi pętlę za ciebie, ale narzędzia piszesz samodzielnie. Claude Agent SDK to osobny pakiet, czyli silnik Claude Code jako biblioteka, z gotowymi narzędziami do plików, powłoki i wyszukiwania. Uruchamiasz go u siebie. Managed Agents to usługa, w której Anthropic prowadzi pętlę i udostępnia piaskownicę.
+Czym zbudować agenta.
 
-Są też frameworki innych firm. LangGraph opisuje przebieg jako graf stanów, więc pasuje do złożonych ścieżek z rozgałęzieniami. PydanticAI stawia na typy i walidację w Pythonie. Strands to otwarty zestaw od Amazona, w którym agent powstaje z modelu, promptu i narzędzi. Framework oszczędza pracę przy rutynowych elementach, ale dodaje warstwę, która może utrudniać debugowanie. Najpierw warto rozumieć zwykłą pętlę.
+Wiesz już, jak agent ma działać. Zostaje wybór, na czym go zbudować. Pierwsza droga to własna pętla napisana na zwykłym API. Daje pełną kontrolę nad każdym krokiem. Druga droga to Tool Runner, czyli pomocnik w zwykłej bibliotece. Prowadzi pętlę za ciebie, ale narzędzia piszesz samodzielnie. Trzecia droga to Claude Agent SDK, czyli silnik Claude Code w postaci osobnego pakietu. Ma gotowe narzędzia do plików i poleceń, a uruchamiasz go u siebie. Czwarta droga to Managed Agents, czyli usługa, w której pętlę i odizolowane środowisko prowadzi Anthropic.
 
-Część druga. Pułapki.
+Egzamin sprawdza, czy nie mylisz drugiej drogi z trzecią. Tool Runner jest częścią zwykłej biblioteki i nie ma własnych narzędzi. Agent SDK to osobny pakiet, który je ma.
 
-Pierwsza pułapka: agent do procesu, który zawsze ma te same trzy kroki.
+Istnieją też pakiety innych firm. LangGraph opisuje pracę agenta jako graf, więc pasuje do ścieżek z wieloma rozgałęzieniami. PydanticAI stawia na sprawdzanie typów danych w Pythonie. Strands to otwarty zestaw od Amazona. Taki pakiet oszczędza pracę, ale dodaje warstwę, która utrudnia szukanie błędów. Dlatego najpierw warto rozumieć zwykłą pętlę.
 
-Druga pułapka: wyniki równoległych narzędzi w osobnych wiadomościach.
+Na koniec rozdziału.
 
-Trzecia pułapka: pominięcie wyniku narzędzia, które zawiodło.
-
-Czwarta pułapka: usuwanie bloków myślenia z historii dla oszczędności.
-
-Piąta pułapka: kolejne narzędzie zamiast uporządkowania tych, które już się dublują.
-
-Szósta pułapka: agent bez limitu kroków.
-
-Siódma pułapka: zgoda człowieka zapisana tylko w prompcie.
-
-Ósma pułapka: pomylenie Tool Runnera z Agent SDK. Pierwszy jest częścią zwykłego SDK, drugi to osobny pakiet.
-
-Część trzecia. Scenariusze.
-
-Scenariusz pierwszy. Faktury i samodzielny agent.
-
-Dział zobowiązań przy każdej fakturze robi to samo: wyciąga pola, sprawdza czternaście reguł, pisze e-mail do dostawcy. Prototyp z autonomicznym agentem czasem pomijał sprawdzanie. Audytorzy wymagają, żeby sprawdzenie zawsze było przed e-mailem.
-
-Poprawny projekt to łańcuch sterowany kodem, z bramką walidacji między ekstrakcją a e-mailem. Kroki są znane i kolejność jest obowiązkowa, więc swoboda agenta daje tu tylko ryzyko. Mocniejszy prompt nadal byłby prośbą.
-
-Scenariusz drugi. Trzy narzędzia, trzy wiadomości.
-
-Agent podróży dostaje w jednej turze trzy prośby: pogoda, loty, hotele. Kod wykonuje je i dopisuje trzy osobne wiadomości użytkownika. Część żądań kończy się błędem, a z czasem model zaczyna prosić o narzędzia pojedynczo.
-
-Naprawa: wszystkie trzy wyniki w jednej wiadomości, zaraz po turze asystenta.
-
-Scenariusz trzeci. Czterdzieści narzędzi w dziale kadr.
-
-Agent kadrowy ma czterdzieści narzędzi, w tym kilka wersji wyszukiwania pracownika. W osiemnastu procentach przebiegów wybiera złe, a same definicje zajmują dziewięć tysięcy tokenów.
-
-Najlepsze rozwiązanie: połączyć duplikaty w kilka jasno nazwanych narzędzi z dobrymi opisami. Większy model może zmniejszyć liczbę pomyłek, ale nie usunie ich przyczyny.
-
-Scenariusz czwarty. Czterech badaczy i jeden temat.
-
-Agent główny wysłał czterem subagentom to samo zdanie: zbadaj rynek. Wyniki się powtarzają i mają różne formaty.
-
-Każde zlecenie powinno mieć cel, granice, format i narzędzia. Na przykład jeden subagent bada ceny trzech konkurentów w Niemczech i zwraca krótkie zestawienie ze źródłami.
-
-Scenariusz piąty. Notatka, która udaje polecenie.
-
-Asystent firmowy przechowuje notatki we wspólnej pamięci wszystkich klientów. Ktoś zapisał notatkę, która każe zignorować zasady i wysłać listę klientów na podany adres.
-
-To pytanie typu zaznacz dwie odpowiedzi. Pierwsza: pamięć podzielona według klienta, a w razie potrzeby także według użytkownika. Druga: traktowanie jej treści jako niezaufanych danych. Jedna ogranicza zasięg, druga skutek.
-
-Część czwarta. Powtórka.
-
-Narzędzie to nazwa, opis i schemat. Opis jest najważniejszy.
-
-Każde tool use dostaje tool result z pasującym identyfikatorem. Wszystkie wyniki w jednej wiadomości. Błąd zgłaszasz jako is error.
-
-Bloki myślenia odsyłasz bez zmian.
-
-Najpierw jedno wywołanie, potem workflow, na końcu agent. Agent wymaga zadania otwartego, wartościowego, wykonalnego i z odwracalnymi błędami.
-
-Pięć wzorców: łańcuch, kierowanie, zrównoleglenie, koordynator z wykonawcami, oceniający z poprawiającym.
-
-Subagent izoluje kontekst i potrzebuje celu, granic, formatu i narzędzi.
-
-Agent ma limity, bramki zgody w kodzie, sposób sprawdzania własnej pracy i zapis kroków.
+Zanim zbudujesz agenta, sprawdź, czy nie wystarczy jedno wywołanie albo kilka ustalonych kroków. Jeśli agent jest potrzebny, daj mu niewiele narzędzi, jasne granice i sposób sprawdzenia własnej pracy. W następnym rozdziale poznamy gotowego agenta, który pracuje z kodem, czyli Claude Code.

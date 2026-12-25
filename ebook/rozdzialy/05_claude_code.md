@@ -1,133 +1,107 @@
 # Rozdział piąty. Claude Code
 
-Ten rozdział odpowiada na pytanie: jak skonfigurować Claude Code, żeby pracował przewidywalnie i bezpiecznie, w pojedynkę i w zespole? Osobna domena Claude Code to tylko trzy procent, ale konfiguracja, hooki i rozszerzenia wracają w pytaniach z integracji, narzędzi i bezpieczeństwa.
+Claude Code to agent, który pracuje na plikach twojego projektu. Czyta kod, zmienia go i uruchamia polecenia. W tym rozdziale nauczymy się nim kierować: ustalać, co mu wolno, przekazywać mu wiedzę o projekcie i rozszerzać jego możliwości.
 
-## Część pierwsza. Wykład
+## Zbadaj, zaplanuj, zakoduj
 
-### Zbadaj, zaplanuj, zakoduj
+Zacznijmy od sposobu pracy, bo od niego zależy większość wyników. Zalecany sposób ma cztery kroki, po angielsku explore, plan, code i commit. Najpierw Claude bada kod i niczego nie zmienia. Potem przedstawia plan, a ty go oceniasz. Dopiero wtedy pisze kod i sprawdza go testami. Na końcu zapisuje zmianę w repozytorium.
 
-Zalecany sposób pracy ma cztery kroki. Explore, czyli zbadaj: Claude czyta potrzebne pliki i niczego nie zmienia. Plan, czyli zaplanuj: przedstawia plan, a ty go oceniasz. Code, czyli zakoduj: wprowadza zmiany i sprawdza je testami. Na końcu commit.
+Kto pomija dwa pierwsze kroki, często dostaje dobrze napisane rozwiązanie niewłaściwego problemu. Przy poprawce literówki plan jest zbędny, ale przy zmianie w wielu plikach bardzo się przydaje. Najwięcej daje jednak sprawdzanie. Daj Claude testy albo oczekiwany wynik do porównania. Bez tego każdy błąd musisz znaleźć samodzielnie.
 
-Pominięcie dwóch pierwszych kroków kończy się często dobrze napisanym rozwiązaniem niewłaściwego problemu. Przy drobnej poprawce literówki plan nie jest potrzebny. Przy zmianie w wielu plikach jest.
+## Tryby uprawnień
 
-Największa dźwignia jakości to weryfikacja. Daj Claude testy, oczekiwany wynik albo zrzut ekranu do porównania. Bez tego jedynym sprawdzeniem jesteś ty.
+Podczas pracy Claude pyta o zgodę na ryzykowne działania. Jak często pyta, zależy od trybu. Tryb domyślny pyta przed edycją pliku i przed ryzykownym poleceniem. Tryb accept edits sam przyjmuje edycje plików, ale o polecenia nadal pyta. Tryb plan tylko czyta i proponuje plan. Tryb auto oddaje decyzję klasyfikatorowi, który przepuszcza albo blokuje każde działanie.
 
-### Tryby uprawnień
+Ostatni tryb nazywa się bypass permissions i pomija wszystkie pytania. Nadaje się wyłącznie do odizolowanego kontenera, w którym nie ma haseł ani cennych danych. Na zwykłym laptopie jest błędną odpowiedzią, nawet jeśli ciągłe pytania przeszkadzają.
 
-Tryb domyślny pyta o zgodę przed edycją i ryzykownym poleceniem. Tryb accept edits sam przyjmuje edycje plików, ale o pozostałe ryzykowne akcje pyta. Tryb plan tylko czyta i planuje. Tryb auto używa klasyfikatora, który zatwierdza lub blokuje akcje. Tryb bypass permissions pomija pytania i nadaje się wyłącznie do odizolowanego kontenera, bez cennych danych i sekretów.
+## Reguły uprawnień
 
-Do tego dochodzą reguły: allow, czyli zezwól, ask, czyli zapytaj, i deny, czyli zabroń. Reguła wskazuje narzędzie i opcjonalnie wzorzec, na przykład konkretne polecenie testów. Zakaz zawsze wygrywa z zezwoleniem.
+Tryb ustawia ogólne zachowanie. Dokładniejsze zasady zapisujesz w regułach. Reguła może zezwalać, kazać zapytać albo zabraniać, po angielsku allow, ask i deny. Dotyczy narzędzia, konkretnego polecenia albo pliku, na przykład pliku z hasłami. Zakaz zawsze wygrywa z zezwoleniem.
 
-Uważaj na zbyt szerokie reguły. Zezwolenie na wszystkie polecenia git obejmuje też wymuszone wypchnięcie i twardy reset. Lepiej zezwolić na status, różnice i historię, a o resztę pytać.
+Uważaj na zbyt szerokie zezwolenia. Zgoda na wszystkie polecenia git obejmuje też takie, które kasują historię. Lepiej zezwolić na sprawdzanie stanu i różnic, a o resztę pytać.
 
-### Hierarchia ustawień
+## Gdzie zapisać ustawienia
 
-Ustawienia pochodzą z kilku miejsc i mają ustaloną kolejność ważności. Najwyżej stoją ustawienia zarządzane przez organizację, czyli managed settings. Potem argumenty wiersza poleceń. Potem lokalne ustawienia projektu, osobiste i niewysyłane do repozytorium. Potem wspólne ustawienia projektu, zapisane w repozytorium. Najniżej ustawienia użytkownika dla wszystkich projektów.
+Reguły mogą leżeć w kilku miejscach, więc trzeba wiedzieć, które miejsce wygrywa. Najważniejsze są ustawienia zarządzane przez organizację, po angielsku managed settings. Nikt nie może ich nadpisać. Po nich idą argumenty wpisane przy uruchomieniu. Trzecie są lokalne ustawienia projektu, czyli twoje prywatne, których nie wysyłasz do repozytorium. Czwarte są wspólne ustawienia projektu, zapisane w repozytorium dla całego zespołu. Na końcu stoją ustawienia użytkownika, które działają we wszystkich twoich projektach.
 
-Wynika z tego praktyczna wskazówka. Zasada, której nikt nie może obejść, trafia do ustawień zarządzanych. Zasada zespołu do wspólnych ustawień projektu. Prywatne preferencje do lokalnych albo użytkownika.
+Miejsce wybierasz więc według tego, kogo zasada dotyczy. Zakaz dla całej firmy trafia do ustawień zarządzanych, a zasada zespołu do wspólnych. Twoje własne upodobania trafiają do lokalnych albo do ustawień użytkownika.
 
-### Plik CLAUDE
+### Przypadek. Prywatne zezwolenie i zakaz firmy
 
-Plik CLAUDE, z rozszerzeniem em de, to trwały kontekst projektu, wczytywany na początku sesji. Może istnieć na poziomie użytkownika, projektu i podkatalogu. Plik z podkatalogu ładuje się dopiero wtedy, gdy Claude pracuje w tym miejscu. Jeden plik może importować inny za pomocą znaku małpy i ścieżki.
+Ktoś w swoich lokalnych ustawieniach zezwolił na usuwanie całych katalogów. Zasady organizacji tego zabraniają. Claude próbuje usunąć katalog z plikami tymczasowymi. Co się stanie?
 
-Zapisujesz w nim to, czego nie da się łatwo odgadnąć z kodu: polecenia budowania i testów, zasady stylu, decyzje architektoniczne, znane pułapki. Trzymasz go krótko, bo każda linia zajmuje kontekst w każdej sesji. Plik na dwa tysiące linii sprawia, że ważne zasady giną. Polecenie init przygotowuje pierwszą wersję.
+### Rozwiązanie
 
-Instrukcje dla wybranych części projektu można wydzielić do plików reguł w osobnym katalogu. Regułę można powiązać z wzorcem ścieżek, na przykład tylko dla plików z testami. Wtedy ładuje się tylko tam, gdzie ma sens.
+Polecenie zostanie zablokowane. Ustawienia zarządzane mają pierwszeństwo, a do tego zakaz wygrywa z zezwoleniem. Lokalnym ustawieniem nie da się obejść decyzji organizacji.
 
-### Hooki
+## Plik CLAUDE
 
-Hook to polecenie, które Claude Code uruchamia automatycznie przy określonym zdarzeniu. Tu leży najważniejsze rozróżnienie tego rozdziału. Plik CLAUDE to wskazówki, których model zwykle słucha. Hook to mechanizm, który uruchamia się zawsze.
+Ustawienia mówią, co wolno. Wiedzę o projekcie zapisujesz gdzie indziej, w pliku o nazwie CLAUDE. Claude Code czyta go na początku każdej sesji. Wpisujesz tam to, czego nie widać w kodzie: polecenia budowania i testów, zasady stylu, decyzje architektoniczne i znane pułapki. Pierwszą wersję przygotuje polecenie init.
 
-Pre tool use działa przed użyciem narzędzia i może je zablokować. Post tool use działa po użyciu. Nadaje się do formatowania, sprawdzania i zapisu, ale niczego już nie zatrzyma, bo akcja się wykonała. User prompt submit działa, gdy użytkownik wyśle polecenie. Session start działa na początku sesji i może dodać kontekst. Stop działa, gdy Claude chce skończyć, i może kazać kontynuować, na przykład dopóki testy nie przejdą.
+Plik powinien być krótki, bo zajmuje miejsce w każdej sesji. W pliku na dwa tysiące linii ważne zasady giną. Dłuższy dokument, na przykład opis architektury, możesz do niego dołączyć, wpisując znak małpy i ścieżkę.
 
-Kod wyjścia dwa oznacza blokadę, a komunikat z wyjścia błędów trafia do Claude jako wyjaśnienie. Dzięki temu model może poprawić działanie, zamiast powtarzać tę samą próbę.
+Zasady dla części projektu wydziel do osobnych plików reguł. Możesz powiązać je ze ścieżką, na przykład tylko z testami. Podobnie działa plik CLAUDE w podkatalogu, który wczytuje się dopiero wtedy, gdy Claude tam pracuje. Możesz też mieć własny plik na poziomie użytkownika. Obejmuje on wszystkie twoje projekty i nikt inny go nie widzi.
 
-### Subagenci, skille, komendy i pluginy
+## Hooki
 
-Subagent to pomocnik z własnym oknem kontekstu, własnym promptem i własnym zestawem narzędzi. Definiuje się go w pliku w katalogu agents. Jeśli nie wymienisz narzędzi, odziedziczy wszystkie. Subagentowi do przeglądu kodu dajesz więc jawnie tylko odczyt.
+Plik CLAUDE ma jedną słabość. Zawiera wskazówki, a model zwykle ich słucha, ale nie zawsze. Gdy coś ma się dziać za każdym razem, potrzebujesz hooka. Hook to polecenie, które Claude Code uruchamia automatycznie w określonym momencie. Nie zależy od decyzji modelu.
 
-Skill to folder z plikiem opisującym procedurę i z opcjonalnymi skryptami. Działa zasada progressive disclosure, czyli stopniowego odsłaniania. W kontekście stale jest tylko nazwa i opis, a pełna treść ładuje się dopiero wtedy, gdy jest potrzebna. Opis decyduje o tym, czy skill zostanie użyty, więc musi mówić, co robi i kiedy.
+Przy hooku najważniejszy jest moment uruchomienia. Hook pre tool use działa przed użyciem narzędzia i może je zablokować. Hook post tool use działa po użyciu, więc nadaje się do porządków i zapisu, ale niczemu już nie zapobiegnie. Hook stop działa, gdy Claude chce skończyć, i może kazać mu pracować dalej.
 
-Slash command, czyli komenda z ukośnikiem, to zapisany prompt, który uruchamia użytkownik. Może przyjmować argumenty.
+Są też hooki, które działają wcześniej. Hook session start dodaje informacje na początku sesji. Hook user prompt submit sprawdza wiadomość użytkownika. Może na przykład zatrzymać ją, gdy ktoś przez pomyłkę wkleił klucz.
 
-Plugin to paczka, która łączy komendy, skille, subagentów, hooki i serwery MCP. Służy do rozpowszechniania sprawdzonego zestawu w zespole, przez marketplace, czyli katalog pluginów.
+Hook blokuje działanie, gdy kończy się kodem wyjścia dwa. Powód blokady wypisuje na wyjście błędów. Claude go czyta i może poprawić działanie, zamiast powtarzać tę samą próbę.
 
-### Zarządzanie sesją
+### Przypadek. Formatowanie, które czasem się nie dzieje
 
-Polecenie clear czyści kontekst i pasuje między niezwiązanymi zadaniami. Polecenie compact streszcza rozmowę i pozwala kontynuować to samo zadanie. Punkty kontrolne pozwalają cofnąć edycje plików, ale nie cofną skutków zewnętrznych, takich jak zapis do bazy czy wdrożenie. Nie zastępują też systemu git.
+System testów odrzuca niesformatowany kod. Plik CLAUDE każe uruchamiać formater po każdej edycji, a mimo to jedna sesja na dziesięć o tym zapomina. Zespół chce, żeby działo się to zawsze. Którego mechanizmu użyć?
 
-Kilka sesji równoległych powinno pracować na osobnych kopiach roboczych, czyli git worktree, żeby nie nadpisywać sobie plików.
+### Rozwiązanie
 
-### Tryb bez interfejsu
+Hooka post tool use, dopasowanego do narzędzi edycji. Działanie po fakcie jest tu dokładnie tym, czego trzeba. Powtórzenie zasady wielkimi literami w pliku CLAUDE niczego nie gwarantuje.
 
-Claude Code można uruchomić bez rozmowy, jednym poleceniem z opcją print. To tryb headless, przydatny w skryptach i w systemach ciągłej integracji. Wynik można odebrać w formacie JSON. Dozwolone narzędzia ustawiasz z góry i wąsko, bo nikt nie odpowie na pytanie o zgodę.
+### Przypadek. Strażnik, który przychodzi za późno
 
-### Gdzie postawić człowieka
+Inny zespół użył tego samego hooka post tool use, żeby blokować niebezpieczne polecenia. Groźne polecenie i tak uszkodziło pliki. Dlaczego, i co powinno je zatrzymać?
 
-Przegląd człowieka stawiasz tam, gdzie błąd jest drogi albo nieodwracalny: scalenie zmian, wdrożenie, usuwanie danych, wysyłka na zewnątrz, wydawanie pieniędzy. Tanie i odwracalne kroki automatyzujesz. Jeśli o zgodę trzeba prosić przy każdej drobnostce, ludzie zaczynają klikać bez czytania.
+### Rozwiązanie
 
-## Część druga. Pułapki
+Hook uruchomił się dopiero po wykonaniu polecenia. Zatrzymać je może hook pre tool use z kodem wyjścia dwa albo reguła zakazu. Porównaj oba przypadki: ten sam hook jest dobry do formatowania i zły do ochrony.
 
-Pierwsza pułapka: jeszcze mocniejsze zdanie w pliku CLAUDE, gdy coś ma się dziać zawsze.
+### Przypadek. Nie kończ, dopóki testy nie przejdą
 
-Druga pułapka: post tool use do zapobiegania szkodom.
+Zespół chce, żeby Claude nie kończył pracy, gdy testy nie przechodzą. Prośba w prompcie działa tylko czasami. Co zadziała zawsze?
 
-Trzecia pułapka: tryb bypass na zwykłym laptopie, bo pytania przeszkadzają.
+### Rozwiązanie
 
-Czwarta pułapka: lokalne zezwolenie jako sposób na obejście zakazu organizacji.
+Hook stop, który uruchamia testy. Gdy nie przechodzą, blokuje zakończenie i podaje powód, więc Claude pracuje dalej. Warto dodać limit prób, bo test niemożliwy do naprawienia zatrzymałby go w pętli bez końca.
 
-Piąta pułapka: cała dokumentacja projektu w pliku CLAUDE.
+## Skille, komendy i pluginy
 
-Szósta pułapka: subagent bez listy narzędzi uznany za bezpieczny.
+Hook pilnuje zasad. Do rozszerzania możliwości służą inne dodatki i na egzaminie trzeba je odróżniać.
 
-Siódma pułapka: punkty kontrolne traktowane jako kopia zapasowa wszystkiego.
+Pierwszy dodatek to skill, czyli folder z opisem procedury i ze skryptami. Na stałe w kontekście jest tylko jego nazwa i opis, a pełna treść ładuje się dopiero w razie potrzeby. Po angielsku nazywa się to progressive disclosure, czyli stopniowe odsłanianie. Opis musi mówić, co skill robi i kiedy go użyć, bo na tej podstawie Claude po niego sięga.
 
-Jak rozpoznać typ pytania? Słowa zawsze i bez wyjątku kierują do hooka albo reguły zakazu. Słowa wskazówka i styl do pliku CLAUDE. Powtarzalna procedura ładowana w razie potrzeby to skill. Osobny kontekst to subagent. Rozpowszechnienie w wielu zespołach to plugin.
+Drugi dodatek to komenda z ukośnikiem, po angielsku slash command. To zapisany prompt, który uruchamia użytkownik, na przykład z numerem zgłoszenia.
 
-## Część trzecia. Scenariusze
+Trzeci dodatek to subagent, którego znasz z poprzedniego rozdziału. W Claude Code opisujesz go w pliku w repozytorium. Jeśli nie wymienisz narzędzi, dostanie wszystkie, które ma główny agent. Dlatego subagentowi do przeglądu kodu dajesz jawnie tylko odczyt.
 
-### Scenariusz pierwszy. Formatowanie, które czasem się nie dzieje
+Czwarty dodatek to plugin. To paczka, która łączy skille, komendy, subagentów, hooki i połączenia z innymi systemami. Pluginy rozprowadza się przez katalog, po angielsku marketplace. Wybierz plugin, gdy kilka elementów ma trafić razem do wielu zespołów.
 
-System ciągłej integracji odrzuca niesformatowany kod. Plik CLAUDE mówi, żeby zawsze uruchamiać formater po edycji, a mimo to jedna sesja na dziesięć zostawia niesformatowane pliki. Zespół chce, żeby działo się to po każdej edycji, bez wyjątku.
+## Porządek w sesji
 
-Odpowiedź: hook post tool use dopasowany do narzędzi edycji. Tutaj działanie po fakcie jest właśnie tym, czego trzeba. Powtórzenie zasady wielkimi literami niczego nie gwarantuje.
+Dodatki pomagają, ale nie zastąpią porządku w samej rozmowie. Między zadaniami, które nie mają ze sobą związku, wyczyść kontekst poleceniem clear. W trakcie jednego długiego zadania użyj polecenia compact, które streszcza rozmowę i pozwala pracować dalej.
 
-### Scenariusz drugi. Strażnik, który przychodzi za późno
+Claude Code zapisuje też punkty kontrolne, więc możesz cofnąć zmiany w plikach. Nie cofniesz w ten sposób zapisu do bazy ani wdrożenia. Punkty kontrolne nie zastępują też systemu git.
 
-Inny zespół użył post tool use, żeby zablokować niebezpieczne polecenia powłoki. Destrukcyjne polecenie i tak uszkodziło pliki.
+Jeśli uruchamiasz kilka sesji naraz, każda powinna mieć własną kopię roboczą, po angielsku git worktree. Inaczej sesje będą nadpisywać sobie pliki.
 
-Przyczyna: hook uruchomił się po wykonaniu. Blokadę daje pre tool use z kodem wyjścia dwa albo reguła zakazu. Zestaw te dwa scenariusze. Ten sam hook jest dobry do formatowania i zły do ochrony.
+## Claude Code bez rozmowy
 
-### Scenariusz trzeci. Prywatne zezwolenie i zakaz firmy
+Nie każda sesja potrzebuje człowieka przy klawiaturze. Claude Code można uruchomić jednym poleceniem z opcją print, bez rozmowy. Po angielsku to tryb headless. Przydaje się w skryptach i w automatycznych testach projektu, a wynik można odebrać w formacie JSON. Dozwolone narzędzia ustawiasz wtedy z góry i wąsko, bo nikt nie odpowie na pytanie o zgodę.
 
-W lokalnych ustawieniach ktoś zezwolił na rekurencyjne usuwanie plików. Zasady organizacji tego zabraniają. Claude próbuje usunąć katalog z plikami budowania.
+Człowiek nie znika jednak całkiem. Jego przegląd stawiasz tam, gdzie błąd jest drogi albo nieodwracalny: przed scaleniem zmian, przed wdrożeniem i przed usunięciem danych. Drobne, odwracalne kroki automatyzujesz. Kto musi zatwierdzać każdą drobnostkę, szybko zaczyna klikać bez czytania.
 
-Polecenie zostanie zablokowane. Ustawienia zarządzane mają pierwszeństwo, a zakaz wygrywa z zezwoleniem.
+## Na koniec rozdziału
 
-### Scenariusz czwarty. Nie kończ, dopóki testy nie przejdą
-
-Zespół chce, żeby Claude nie kończył pracy z czerwonymi testami. Prośba w prompcie działa tylko czasami.
-
-Właściwy mechanizm to hook stop, który uruchamia testy i przy niepowodzeniu blokuje zakończenie, podając powód. Warto dodać limit prób, żeby niemożliwe do naprawienia testy nie stworzyły pętli bez końca.
-
-### Scenariusz piąty. Stary moduł bankowy
-
-Bank przenosi czterdzieści tysięcy linii starego kodu do Javy. Nie ma testów, autorzy odeszli, a wyniki muszą się zgadzać co do grosza. Padł pomysł, żeby Claude przepisał wszystko w jeden weekend.
-
-To pytanie typu zaznacz dwie odpowiedzi. Pierwsza: opisać obecne zachowanie i utrwalić je testami charakteryzującymi, które zapisują prawdziwe wyniki starego kodu. Druga: przenosić małe części i każdą sprawdzać tymi testami. Przepisanie na raz nie zostawia sposobu, żeby znaleźć źródło różnicy.
-
-## Część czwarta. Powtórka
-
-Najpierw zbadaj, potem zaplanuj, potem zakoduj. Zawsze daj sposób weryfikacji.
-
-Zakaz wygrywa z zezwoleniem. Kolejność ustawień: zarządzane, wiersz poleceń, lokalne, projektowe, użytkownika.
-
-Plik CLAUDE to krótkie wskazówki. Hook to egzekwowanie.
-
-Pre tool use blokuje, post tool use reaguje, stop pilnuje zakończenia. Kod wyjścia dwa oznacza blokadę.
-
-Subagent izoluje kontekst, skill opisuje procedurę, komendę uruchamia użytkownik, plugin pakuje całość.
-
-Clear między zadaniami, compact w trakcie jednego.
-
-Tryb bypass tylko w izolacji. Człowiek tam, gdzie błąd jest nieodwracalny.
+W pytaniach o Claude Code szukaj jednego słowa. Jeśli coś ma się dziać zawsze albo nigdy, odpowiedzią jest hook albo reguła zakazu. Jeśli to tylko wskazówka, wystarczy plik CLAUDE. W następnym rozdziale wyjdziemy poza pliki projektu i połączymy Claude z systemami firmy.
