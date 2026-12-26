@@ -15,6 +15,6 @@ python build_ebook.py
 python make_audiobook.py --engine edge --voice pl-PL-MarekNeural --name CCDV-F_audiobook_Marek
 ```
 
-Oba skrypty korzystają z kodu w `professional/ebook/` i przyjmują te same opcje. Wymowę poprawia wspólny słownik `LEXICON_PL` z książki Professional, a terminy, których w nim nie ma, dopisuje `LEXICON` w tutejszym `make_audiobook.py`. Nowy angielski termin w tekście wymaga wpisu w jednym z nich. Po zmianie tekstu lub słownika syntezowane są tylko zmienione fragmenty.
+Oba skrypty korzystają z kodu w `professional/ebook/` i przyjmują te same opcje. Wymowę poprawia wspólny słownik `LEXICON_PL` z książki Professional, a terminy, których w nim nie ma, dopisuje `LEXICON` w tutejszym `make_audiobook.py`. Nowy angielski termin odsłuchaj i dodaj wpis w jednym z nich tylko wtedy, gdy lektor czyta go źle. Lista sprawdzonych słów: `wymowa_angielskich_slow.md`. Po zmianie tekstu lub słownika syntezowane są tylko zmienione fragmenty.
 
 Zasady pisania rozdziałów i wymagania (edge-tts, mutagen, pillow, ffmpeg) są te same co w książce Professional: `professional/ebook/README.md`. Uwaga: edge-tts wysyła tekst do usługi Microsoft.

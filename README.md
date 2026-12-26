@@ -45,10 +45,10 @@ The question bank and summaries work without a key.
 
 A Polish study e-book for the Professional exam lives in `professional/ebook/`: an introduction, one chapter per exam domain (each topic explained once, followed by cases from the question bank) and an exam-day strategy. It is written as plain prose so it reads well aloud; English terms are named once and explained.
 
-**Download the audiobook:** [Release `audiobook-v1`](https://github.com/ArkadiuszKubiak/egzaminy/releases/tag/audiobook-v1)
+**Download the audiobook:** [Release `audiobook-v2`](https://github.com/ArkadiuszKubiak/egzaminy/releases/tag/audiobook-v2)
 
-- `CCDV-P_audiobook_Marek.m4b`: the whole book in one file (2 h 51 min) with chapter markers and a cover, for audiobook apps
-- `00`–`09` `*.mp3`: one file per chapter (6–23 min), with ID3 tags
+- `CCDV-P_audiobook_Marek_v2.m4b`: the whole book in one file (2 h 10 min) with chapter markers and a cover, for audiobook apps
+- `00`–`09` `*.mp3`: one file per chapter (4–21 min), with ID3 tags
 
 The narrator is a synthetic voice (`pl-PL-MarekNeural` via edge-tts), mastered to -18 LUFS. The audio files are not stored in git, only in the release.
 
@@ -72,6 +72,8 @@ cd ebook
 python build_ebook.py
 python make_audiobook.py --engine edge --voice pl-PL-MarekNeural --name CCDV-F_audiobook_Marek
 ```
+
+**Download the audiobook:** [Release `audiobook-foundations-v2`](https://github.com/ArkadiuszKubiak/egzaminy/releases/tag/audiobook-foundations-v2) (2 h 13 min)
 
 The audio files are written to `ebook/audiobook/`, which is not stored in git. See `ebook/README.md`.
 

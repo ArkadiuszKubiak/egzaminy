@@ -17,7 +17,7 @@ Po edycji rozdziałów przebuduj wszystko: `python build_ebook.py`.
 - Każda część (`##`) zaczyna się od zdania, które łączy ją z poprzednią. Słuchacz nie widzi nagłówków ani odstępów, więc nowy temat trzeba zapowiedzieć słowami.
 - Przy wyliczaniu powtarzaj rzeczownik („Druga rzecz to narzędzia”, nie „Druga to narzędzia”).
 - Przypadek (`### Przypadek. …`) kończy się pytaniem, a odpowiedź stoi pod nagłówkiem `### Rozwiązanie`. Po rozwiązaniu nie wraca się do wykładu bez nowego nagłówka `##`.
-- Nowy angielski termin w tekście wymaga wpisu w słowniku wymowy `LEXICON_PL` w `make_audiobook.py`.
+- Nowy angielski termin w tekście odsłuchaj w wykonaniu lektora. Jeśli czyta go źle, dodaj wpis do słownika wymowy `LEXICON_PL` w `make_audiobook.py`.
 
 ## Gotowy audiobook (skrypt)
 
